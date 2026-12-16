@@ -1,0 +1,8 @@
+{% load autivo %}
+<table class="druck-summen">
+  <tr><td>Summe netto</td><td class="zahl">{{ summen.netto|euro }}</td></tr>
+  {% for s in summen.saetze %}
+  <tr><td>zzgl. {{ s.satz|zahl }} % MwSt. auf {{ s.netto|euro }}</td><td class="zahl">{{ s.steuer|euro }}</td></tr>
+  {% endfor %}
+  <tr class="gesamt"><td>Gesamtbetrag</td><td class="zahl">{{ summen.brutto|euro }}</td></tr>
+</table>

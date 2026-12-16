@@ -1,0 +1,22 @@
+{% extends "werkstatt/oeffentlich/basis.html" %}{% load autivo %}
+{% block titel %}Freigabe Zusatzarbeit – {{ firma.name }}{% endblock %}
+{% block untertitel %}Freigabe einer Zusatzarbeit{% endblock %}
+{% block oe_inhalt %}
+{% if fehler %}<div class="karte hinweis-rot">{{ fehler }}</div>{% endif %}
+<div class="karte">
+  <p>Bei deinem Fahrzeug{% if a.fahrzeug %} <strong>{{ a.fahrzeug.kennzeichen }}</strong>{% endif %} haben wir Folgendes festgestellt:</p>
+  <p class="pre" style="font-size:1.1em">{{ z.text }}</p>
+  <p>Preis: <strong style="font-size:1.3em">{{ z.betrag_brutto|euro }}</strong> <span class="gedimmt">inkl. MwSt.</span></p>
+  {% if z.status == 'offen' %}
+    <form method="post" class="aktionen" style="margin-top:16px">{% csrf_token %}
+      <button class="btn primaer gross" name="antwort" value="ja">✅ Ja, bitte ausführen</button>
+      <button class="btn gross" name="antwort" value="nein">Nein, danke</button>
+    </form>
+    <p class="gedimmt klein-text">Fragen? Ruf uns an{% if firma.telefon %}: <a href="tel:{{ firma.telefon }}">{{ firma.telefon }}</a>{% endif %}.</p>
+  {% elif z.status == 'freigegeben' %}
+    <div class="hinweis-gruen karte">✅ Danke! Du hast die Arbeit freigegeben – wir legen los.</div>
+  {% else %}
+    <div class="karte">Du hast die Arbeit abgelehnt. Wir führen sie nicht aus.</div>
+  {% endif %}
+</div>
+{% endblock %}

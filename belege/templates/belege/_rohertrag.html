@@ -1,0 +1,8 @@
+{% load autivo %}{% intern %}{% with r=b.rohertrag %}
+<div class="rohertrag-box">
+  <span>{% if b.typ == 'GU' %}Rohertrag-Minderung{% else %}Rohertrag{% endif %} <strong>{{ r.betrag|euro }}</strong></span>
+  <span>Marge <strong class="{% if r.marge is not None and r.marge < mindestmarge %}preis-warnung{% endif %}">{{ r.marge|prozent }}</strong></span>
+  {% if r.ohne_ek %}<span class="gedimmt">{{ r.ohne_ek }} Position{{ r.ohne_ek|pluralize:"en" }} ohne EK nicht berücksichtigt</span>{% endif %}
+  <span class="gedimmt klein-text">intern – erscheint nie auf dem Ausdruck</span>
+</div>
+{% endwith %}{% endintern %}

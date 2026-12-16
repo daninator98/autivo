@@ -1,0 +1,4 @@
+# Nur für die Entwicklung (Code-Prüfung), nicht für den Server
+-r requirements.txt
+ruff>=0.6
+vulture>=2.11

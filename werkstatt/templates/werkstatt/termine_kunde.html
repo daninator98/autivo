@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block titel %}Neuer Termin{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>📅 Neuer Termin</h1><div class="unter">Für welchen Kunden? Name, Kundennummer oder Telefon.</div></div>
+  <div class="aktionen"><a class="btn" href="{% url 'werkstatt:termine' %}">Zurück</a></div></div>
+<form class="filter" method="get">
+  <input type="search" name="q" value="{{ q }}" placeholder="z. B. Müller oder K10003" autofocus>
+  <button class="btn primaer" type="submit">Suchen</button>
+  {% if darf.theke %}<a class="btn" href="{% url 'kunden:neu' %}">+ Neuer Kunde</a>{% endif %}
+</form>
+{% if q %}
+<div class="karte"><table>
+  {% for k in kunden %}
+    <tr><td><strong>{{ k.name }}</strong> <span class="gedimmt">{{ k.kundennummer }} · {{ k.ort }}</span><br>
+      <span class="gedimmt">{% for f in k.fahrzeuge.all %}{{ f.kennzeichen }}{% if not forloop.last %}, {% endif %}{% endfor %}</span></td>
+      <td class="zahl"><a class="btn klein primaer" href="?kunde={{ k.pk }}">Wählen</a></td></tr>
+  {% empty %}<tr><td class="gedimmt">Kein Kunde gefunden.</td></tr>{% endfor %}
+</table></div>
+{% endif %}
+{% endblock %}

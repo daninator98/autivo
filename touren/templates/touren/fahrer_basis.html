@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{# Fahrer-App: eigener, schlanker Rahmen – keine Apps, keine Suche, nur die eigene Tour #}
+{% block koerper %}
+<header class="appkopf fahrer-appkopf">
+  <a class="appkopf-home" href="{% url 'touren:fahrer' %}" aria-label="Fahrer-App">
+    {% if design.logo_dunkel %}<img class="appkopf-logo" src="{% url 'design_datei' 'logo_dunkel' %}?v={{ design.geaendert_am|date:'U' }}" alt="">{% endif %}
+    <span class="appkopf-firma">🚚 {{ design_name|default:"Fahrer-App" }}</span></a>
+  <div class="appkopf-rechts">
+    {% if not nur_fahrer %}<a class="kopf-knopf" href="{% url 'start' %}" title="Zur Startseite">🏠</a>{% endif %}
+    <span class="fahrer-wer">{{ user.fahrer_profil.kuerzel|default:user.username }}</span>
+    <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="kopf-knopf" title="Abmelden" aria-label="Abmelden">🚪</button></form>
+  </div>
+</header>
+<main class="inhalt">
+  {% if messages %}<ul class="meldungen">{% for m in messages %}<li class="{{ m.tags }}">{{ m }}</li>{% endfor %}</ul>{% endif %}
+  {% block inhalt %}{% endblock %}
+</main>
+{% endblock %}

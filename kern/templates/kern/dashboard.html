@@ -1,0 +1,37 @@
+{% extends "base.html" %}{% load static autivo %}
+{% block titel %}Dashboard{% endblock %}
+{% block inhalt %}
+<div class="kopf">
+  <div><h1>Dashboard</h1><div class="unter">{{ heute|date:"l, d. F Y" }}{% if verdeckt %} · Kundenansicht: Beträge und Namen ausgeblendet{% endif %}</div></div>
+  <div class="aktionen">
+    {% if darf.theke %}
+    <form method="post" action="{% url 'belege:neu' 'AN' %}">{% csrf_token %}<button class="btn">+ Angebot</button></form>
+    <form method="post" action="{% url 'belege:neu' 'RE' %}">{% csrf_token %}<button class="btn primaer">+ Neue Rechnung</button></form>
+    {% endif %}
+    <button type="button" class="btn" id="dash-anpassen" aria-pressed="false" title="Kacheln ein-/ausblenden und verschieben">⚙ Anpassen</button>
+  </div>
+</div>
+
+<div class="start-anordnen-hinweis" id="dash-hinweis" hidden role="status">
+  <span>Kacheln am Griff ⠿ verschieben, mit dem Haken ein- oder ausblenden.</span>
+  <button type="button" class="btn klein" id="dash-standard">Standard wiederherstellen</button>
+  <button type="button" class="btn klein primaer" id="dash-fertig">Fertig</button>
+</div>
+
+<div class="dash-raster" id="dash-raster" data-url-speichern="{% url 'dashboard_anpassen' %}">
+{% for k in kacheln %}
+  <section class="dash-kachel dash-{{ k.schluessel }}{% if k.aus %} aus{% endif %}" data-kachel="{{ k.schluessel }}"
+           {% if k.d.link %}data-href="{{ k.d.link }}"{% endif %} aria-labelledby="dash-titel-{{ k.schluessel }}"{% if k.aus %} hidden{% endif %}>
+    <header class="dash-kopf">
+      <span class="dash-griff" aria-hidden="true" title="Ziehen zum Verschieben">⠿</span>
+      <h2 id="dash-titel-{{ k.schluessel }}">{% if k.d.link %}<a href="{{ k.d.link }}">{{ k.titel }} <span aria-hidden="true">→</span></a>{% else %}{{ k.titel }}{% endif %}</h2>
+      <label class="dash-schalter"><input type="checkbox" {% if not k.aus %}checked{% endif %}> anzeigen</label>
+    </header>
+    {% if not k.aus %}{% with d=k.d %}<div class="dash-inhalt">{% include "kern/dashboard/"|add:k.schluessel|add:".html" %}</div>{% endwith %}{% endif %}
+  </section>
+{% endfor %}
+</div>
+{% csrf_token %}
+<script src="{% static 'js/sortieren.js' %}" defer></script>
+<script src="{% static 'js/dashboard.js' %}" defer></script>
+{% endblock %}

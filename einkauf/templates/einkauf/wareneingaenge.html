@@ -1,0 +1,39 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Wareneingänge{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>Einkauf</h1><div class="unter">Lieferschein einlesen und Wareneingänge auswerten.</div></div></div>
+{% include "einkauf/_reiter.html" %}
+{% if darf.lager %}
+<div class="karte">
+  <h2>📄 Lieferschein einlesen</h2>
+  <form method="post" action="{% url 'einkauf:lieferschein' %}" enctype="multipart/form-data" class="filter" style="margin:0"
+        onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='Liest …'">{% csrf_token %}
+    <select name="lieferant" required aria-label="Lieferant"><option value="">Lieferant wählen …</option>{% for l in lieferanten %}<option value="{{ l.pk }}"{% if request.GET.lieferant == l.pk|stringformat:'s' %} selected{% endif %}>{{ l.name }}</option>{% endfor %}</select>
+    <input type="file" name="datei" required accept=".csv,.txt,.xlsx,.pdf,image/*">
+    <input type="text" name="lieferschein_nr" placeholder="Lieferschein-Nr. (falls nicht in der Datei)" style="min-width:200px">
+    <button class="btn primaer">Einlesen</button>
+  </form>
+  <p class="gedimmt" style="margin:8px 0 0">CSV/Excel mit Spalten für Artikelnummer (oder EAN/Herstellernummer) und Menge, optional Bestellnummer.
+    PDF oder Foto liest die KI. Danach zeigt Autivo die Zuordnung zu den offenen Bestellungen – gebucht wird erst nach Bestätigung.</p>
+</div>
+{% endif %}
+<form class="filter" method="get">
+  <label>von <input type="date" name="von" value="{{ von|date:'Y-m-d' }}"></label>
+  <label>bis <input type="date" name="bis" value="{{ bis|date:'Y-m-d' }}"></label>
+  <select name="lieferant" aria-label="Lieferant"><option value="">Alle Lieferanten</option>{% for l in lieferanten %}<option value="{{ l.pk }}"{% if request.GET.lieferant == l.pk|stringformat:'s' %} selected{% endif %}>{{ l.name }}</option>{% endfor %}</select>
+  <button class="btn">Anzeigen</button>
+  <a class="btn" href="?{{ request.GET.urlencode }}&amp;format=csv">CSV-Export</a>
+</form>
+<div class="tabelle-rahmen"><table>
+  <thead><tr><th>Datum</th><th>Lieferant</th><th>Bestellung</th><th>Lieferschein</th><th>Positionen</th><th class="zahl">Wert netto</th><th>Von</th></tr></thead>
+  <tbody>
+  {% for we in liste %}<tr>
+    <td>{{ we.zeit|date:"d.m.Y H:i" }}</td><td>{{ we.bestellung.lieferant }}</td>
+    <td><a href="{% url 'einkauf:bestellung' we.bestellung_id %}">{{ we.bestellung.nummer }}</a></td><td>{{ we.lieferschein_nr|default:"–" }}</td>
+    <td>{% with ps=we.positionen.all %}{% if ps %}<details><summary>{{ ps|length }} Artikel</summary><ul style="margin:4px 0 0;padding-left:18px">{% for p in ps %}<li>{{ p.menge|zahl }} × {% if p.artikel %}{{ p.artikel.artikelnummer }} {% endif %}{{ p.bestellposition.bezeichnung }}</li>{% endfor %}</ul></details>{% else %}<span class="gedimmt">–</span>{% endif %}{% endwith %}</td>
+    <td class="zahl">{{ we.wert|euro }}</td><td class="gedimmt">{{ we.benutzer|default:"–" }}</td></tr>
+  {% empty %}<tr><td colspan="7" class="leer">Keine Wareneingänge im Zeitraum.</td></tr>{% endfor %}
+  </tbody>
+  {% if liste %}<tfoot><tr><td colspan="5"><strong>Summe</strong></td><td class="zahl"><strong>{{ summe|euro }}</strong></td><td></td></tr></tfoot>{% endif %}
+</table></div>
+{% endblock %}

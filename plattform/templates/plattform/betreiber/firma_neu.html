@@ -1,0 +1,6 @@
+{% extends "plattform/betreiber/basis.html" %}
+{% block titel %}Neue Firma{% endblock %}
+{% block inhalt %}
+<h1>Neue Firma anlegen</h1>
+<div class="karte" style="max-width:560px"><form method="post" data-warten="Firma wird eingerichtet …">{% csrf_token %}{{ form.as_p }}<button class="btn primaer">Firma anlegen</button></form></div>
+{% endblock %}

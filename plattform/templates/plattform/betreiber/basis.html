@@ -1,0 +1,13 @@
+{% load static %}<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>{% block titel %}Betreiber{% endblock %} – Autivo Betreiber</title>
+<link rel="stylesheet" href="{% static 'css/autivo.css' %}"></head>
+<body class="schlicht betreiber">
+{% if request.betreiber %}<header class="appkopf"><a class="appkopf-home" href="{% url 'betreiber:uebersicht' %}"><span class="appkopf-firma">Autivo · Betreiber</span></a>
+  <nav class="betreiber-nav"><a href="{% url 'betreiber:uebersicht' %}">Firmen</a> <a href="{% url 'betreiber:firma_neu' %}">Neue Firma</a>
+    <a href="{% url 'betreiber:module' %}">Module &amp; Preise</a> <a href="{% url 'betreiber:gutscheine' %}">Gutscheine</a> <a href="{% url 'betreiber:shops' %}">Shops</a> <a href="{% url 'betreiber:system' %}">Entwickler</a>
+    <a href="{% url 'betreiber:abmelden' %}">Abmelden ({{ request.betreiber.benutzername }})</a></nav></header>{% endif %}
+<main class="inhalt schlicht-inhalt" style="max-width:1200px">
+{% if messages %}{% for m in messages %}<div class="meldung {{ m.tags }}">{{ m }}</div>{% endfor %}{% endif %}
+{% block inhalt %}{% endblock %}</main></body></html>

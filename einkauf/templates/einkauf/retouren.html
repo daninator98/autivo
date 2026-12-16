@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Lieferanten-Retouren{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>Einkauf</h1><div class="unter">Rücksendungen an Lieferanten – Retourenschein, Lagerabgang, Gutschrift.</div></div></div>
+{% include "einkauf/_reiter.html" %}
+<form method="post" class="filter">{% csrf_token %}
+  <select name="lieferant" required aria-label="Lieferant"><option value="">Lieferant wählen …</option>{% for l in lieferanten %}<option value="{{ l.pk }}">{{ l.name }}</option>{% endfor %}</select>
+  <button class="btn primaer">+ Neue Retoure</button>
+</form>
+<form class="filter" method="get">
+  <select name="status" aria-label="Status" onchange="this.form.submit()"><option value="">Alle</option>{% for k, n in status %}<option value="{{ k }}"{% if request.GET.status == k %} selected{% endif %}>{{ n }}</option>{% endfor %}</select>
+</form>
+<div class="tabelle-rahmen"><table>
+  <thead><tr><th>Nr.</th><th>Lieferant</th><th>Datum</th><th class="zahl">Positionen</th><th class="zahl">Wert netto</th><th>Status</th><th class="zahl">Gutschrift</th></tr></thead>
+  <tbody>
+  {% for r in seite %}<tr>
+    <td><a href="{% url 'einkauf:retoure' r.pk %}">{{ r.nummer|default:"(Entwurf)" }}</a></td><td>{{ r.lieferant }}</td>
+    <td>{{ r.versendet_am|default:r.erstellt_am|date:"d.m.Y" }}</td><td class="zahl">{{ r.positionen.all|length }}</td>
+    <td class="zahl">{{ r.summe_netto|euro }}</td>
+    <td><span class="marke-status {% if r.status == 'entwurf' %}entwurf{% elif r.status == 'versendet' %}offen{% elif r.status == 'abgelehnt' %}grau{% else %}abgeschlossen{% endif %}">{{ r.get_status_display }}</span></td>
+    <td class="zahl">{% if r.gutschrift_betrag is not None %}{{ r.gutschrift_betrag|euro }}{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="7" class="leer">Keine Retouren.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% include "teile/seiten.html" %}
+{% endblock %}

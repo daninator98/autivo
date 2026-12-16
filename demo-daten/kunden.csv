@@ -1,0 +1,21 @@
+﻿kundennummer;typ;name;ansprechpartner;strasse;plz;ort;telefon;mobil;email;kontaktkanal;einwilligung_am;zahlungsart;sammelrechnung;mandatsreferenz;mandat_datum;iban;lastschriftart
+K10010;Privatkunde;Lena Hoffbauer;;Lindenweg 14;48143;Münster;030 23125100;0171 3920010;lena.hoffbauer@example.com;E-Mail;2026-10-25;Bar;;;;;
+K10011;Privatkunde;Jonas Brettschneider;;Am Kastanienhain 3;48155;Münster;069 90009101;0176 04069011;jonas.brettschneider@example.com;WhatsApp;2026-10-02;EC-/Kreditkarte;;;;;
+K10012;Privatkunde;Mira Feldkamp;;Brunnenstraße 27;48147;Münster;040 66969102;0171 3920012;mira.feldkamp@example.com;keiner;;Bar;;;;;
+K10013;Privatkunde;Tobias Wennemann;;Ahornallee 8;48149;Münster;0221 4710103;0176 04069013;tobias.wennemann@example.com;E-Mail;2026-08-17;Rechnung (Überweisung);;;;;
+K10014;Privatkunde;Sabine Overkamp;;Mühlenbach 41;48291;Telgte;089 99998104;0171 3920014;sabine.overkamp@example.com;WhatsApp;2026-07-25;SEPA-Lastschrift;;M-K10014-1;2026-09-07;DE89370400440532013000;CORE
+K10015;Privatkunde;Kemal Aydemir;;Gartenstraße 5;48165;Münster;030 23125105;0176 04069015;kemal.aydemir@example.com;E-Mail;2026-07-02;EC-/Kreditkarte;;;;;
+K10016;Privatkunde;Anna-Lena Rosendahl;;Bergstraße 19;48268;Greven;069 90009106;0171 3920016;anna.lena.rosendahl@example.com;keiner;;Bar;;;;;
+K10017;Privatkunde;Peter Hülsbusch;;Wiesengrund 2;48231;Warendorf;040 66969107;0176 04069017;peter.huelsbusch@example.com;E-Mail;2026-05-17;SEPA-Lastschrift;;M-K10017-1;2026-08-17;DE89370400440532013000;CORE
+K10018;Privatkunde;Julia Terhorst;;Eichenkamp 11;48163;Münster;0221 4710108;0171 3920018;julia.terhorst@example.com;WhatsApp;2026-04-24;EC-/Kreditkarte;;;;;
+K10019;Privatkunde;Michael Kortenbrede;;Sonnenhang 6;48308;Senden;089 99998109;0176 04069019;michael.kortenbrede@example.com;keiner;;Rechnung (Überweisung);;;;;
+K10020;Privatkunde;Svenja Lammersmann;;Kirchplatz 1a;48159;Münster;030 23125110;0171 3920020;svenja.lammersmann@example.com;E-Mail;2026-03-09;Bar;;;;;
+K10021;Privatkunde;Daniel Ostendorp;;Feldweg 23;48161;Münster;069 90009111;0176 04069021;daniel.ostendorp@example.com;WhatsApp;2026-02-14;EC-/Kreditkarte;;;;;
+K10022;Privatkunde;Ingrid Schulze-Beckum;;Parkallee 30;48151;Münster;040 66969112;0171 3920022;ingrid.schulze.beckum@example.com;keiner;;Bar;;;;;
+K10023;Privatkunde;Marco Venhaus;;Hohe Geest 52;48165;Münster;0221 4710113;0176 04069023;marco.venhaus@example.com;E-Mail;2025-12-30;Rechnung (Überweisung);;;;;
+K10024;Firma;Pflegedienst Lindenhof Demo GmbH;Frau Bergmann (Fuhrpark);Lindenhofstraße 4;48145;Münster;089 99998114;0171 3920024;pflegedienst.lindenhof@example.com;E-Mail;2025-12-07;SEPA-Lastschrift;monatlich;M-K10024-1;2026-06-29;DE89370400440532013000;CORE
+K10025;Firma;Taxi-Zentrale Aasee Demo;Herr Okafor;Bahnhofsplatz 9;48143;Münster;030 23125115;0176 04069025;taxi.zentrale.aasee@example.com;WhatsApp;2025-11-14;SEPA-Lastschrift;monatlich;M-K10025-1;2026-06-22;DE89370400440532013000;CORE
+K10026;Firma;Haustechnik Brinkhaus Demo e.K.;Herr Brinkhaus;Handwerkerhof 12;48157;Münster;069 90009116;0171 3920026;haustechnik.brinkhaus.e.k@example.com;E-Mail;2025-10-22;SEPA-Lastschrift;monatlich;M-K10026-1;2026-06-15;DE89370400440532013000;B2B
+K10027;Firma;Autovermietung Prinzipalmarkt Demo GmbH;Frau Nguyen (Disposition);Ludgeristraße 80;48143;Münster;040 66969117;0176 04069027;autovermietung.prinzipalmarkt@example.com;E-Mail;2025-09-29;Rechnung (Überweisung);;;;;
+K10028;Firma;Kurierdienst Westfalen Express Demo;Herr Wolters;Gewerbestraße 17;48249;Dülmen;0221 4710118;0171 3920028;kurierdienst.westfalen.express@example.com;keiner;;Rechnung (Überweisung);;;;;
+K10029;Firma;Gartenbau Grünwerk Demo GbR;Frau Pieper;Gärtnerweg 3;48346;Ostbevern;089 99998119;0176 04069029;gartenbau.gruenwerk.gbr@example.com;WhatsApp;2025-08-14;EC-/Kreditkarte;;;;;

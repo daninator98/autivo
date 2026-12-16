@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block titel %}Kundenliste{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>Kundenliste</h1><div class="unter">{{ anzahl }} Kunden</div></div>
+  <div class="aktionen">{% include "auswertung/_ausgabe.html" %}</div></div>
+{% include "auswertung/_reiter.html" %}
+<form class="filter" method="get">
+  <select name="gruppe" aria-label="Kundengruppe"><option value="">Alle Gruppen</option>{% for g in gruppen %}<option value="{{ g.pk }}"{% if request.GET.gruppe == g.pk|stringformat:'s' %} selected{% endif %}>{{ g }}</option>{% endfor %}</select>
+  <select name="vertreter" aria-label="Vertreter"><option value="">Alle Vertreter</option>{% for v in vertreter %}<option value="{{ v.pk }}"{% if request.GET.vertreter == v.pk|stringformat:'s' %} selected{% endif %}>{{ v }}</option>{% endfor %}</select>
+  <select name="typ" aria-label="Kundentyp"><option value="">Alle Typen</option>{% for k, n in typen %}<option value="{{ k }}"{% if request.GET.typ == k %} selected{% endif %}>{{ n }}</option>{% endfor %}</select>
+  <select name="aktiv" aria-label="Aktiv"><option value="1">nur aktive</option><option value="0"{% if request.GET.aktiv == '0' %} selected{% endif %}>auch inaktive</option></select>
+  <button class="btn">Anzeigen</button>
+</form>
+<div class="tabelle-rahmen"><table>
+  <thead><tr><th>Nr.</th><th>Name</th><th>Ort</th><th>Telefon</th><th>E-Mail</th><th>Gruppe</th><th>Vertreter</th></tr></thead>
+  <tbody>{% for k in kunden %}<tr><td>{{ k.kundennummer }}</td><td><a href="{% url 'kunden:detail' k.pk %}">{{ k.name }}</a></td><td>{{ k.plz }} {{ k.ort }}</td>
+    <td>{{ k.telefon|default:k.mobil }}</td><td>{{ k.email }}</td><td>{{ k.kundengruppe|default:"–" }}</td><td>{{ k.vertreter|default:"–" }}</td></tr>
+  {% empty %}<tr><td colspan="7" class="leer">Keine Kunden.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% if anzahl > 500 %}<p class="gedimmt">Angezeigt: 500 von {{ anzahl }} – vollständig im CSV/Druck.</p>{% endif %}
+{% endblock %}

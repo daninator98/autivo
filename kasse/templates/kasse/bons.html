@@ -1,0 +1,34 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Bons{% endblock %}
+{% block inhalt %}
+<div class="kopf">
+  <div><h1>Bons – {{ k.name }}</h1><div class="unter">Stornieren dürfen nur Büro und Chef. Ein Storno erzeugt einen eigenen Bon mit negativen Beträgen.</div></div>
+  <div class="aktionen">
+    <a class="btn" href="?offen=1">Nur seit letztem Z-Bon</a>
+    <a class="btn primaer" href="{% url 'kasse:kasse' %}">Zur Kasse</a>
+  </div>
+</div>
+<div class="tabelle-rahmen">
+<table>
+  <thead><tr><th>Bon</th><th>Zeit</th><th>Bediener</th><th>Zahlart</th><th>TSE</th><th class="zahl">Betrag</th><th></th></tr></thead>
+  <tbody>
+  {% for v in seite %}
+    <tr>
+      <td><a href="{% url 'kasse:bon' v.beleg.pk %}">{{ v.beleg.nummer }}</a>
+        {% if v.training %}<span class="marke-status grau">Training</span>{% endif %}
+        {% if v.storno_von %}<span class="marke-status offen">Storno zu {{ v.storno_von.beleg.nummer }}</span>{% endif %}
+        {% if v.pk in stornierte %}<span class="marke-status grau">storniert</span>{% endif %}</td>
+      <td>{{ v.beleg.abgeschlossen_am|date:"d.m.Y H:i" }}</td>
+      <td>{{ v.kassierer|default:"–" }}</td>
+      <td>{{ v.get_zahlart_display }}</td>
+      <td>{% if v.tse.status == 'ausfall' %}<span class="marke-status offen">Ausfall</span>{% elif v.tse %}Nr. {{ v.tse.transaktionsnummer }}{% endif %}</td>
+      <td class="zahl {% if v.beleg.summe_brutto < 0 %}minus{% endif %}">{{ v.beleg.summe_brutto|euro }}</td>
+      <td class="zahl">{% if darf.buero and not v.storno_von and v.pk not in stornierte %}
+        <form method="post" action="{% url 'kasse:storno' v.pk %}" onsubmit="return confirm('Bon {{ v.beleg.nummer }} wirklich stornieren?')">{% csrf_token %}<button class="btn klein gefahr">Stornieren</button></form>{% endif %}</td>
+    </tr>
+  {% empty %}<tr><td colspan="7" class="leer">Noch keine Bons.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "teile/seiten.html" %}
+{% endblock %}

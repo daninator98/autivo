@@ -1,0 +1,40 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Lastschriftlauf{% endblock %}
+{% block inhalt %}
+<div class="kopf">
+  <div><h1>🏦 Lastschriftlauf {{ l.faellig|date:"d.m.Y" }}</h1>
+    <div class="unter">{{ l.anzahl }} Lastschriften · {{ l.summe|euro }} · erstellt {{ l.erstellt|date:"d.m.Y H:i" }} von {{ l.benutzer }} · {{ l.get_status_display }}</div></div>
+  <div class="aktionen">
+    <a class="btn primaer" href="{% url 'sepa:bankdatei' l.pk %}">Bankdatei herunterladen</a>
+    {% if l.status == 'erstellt' %}
+    <form method="post">{% csrf_token %}<button name="aktion" value="eingezogen" class="btn erfolg"
+      onclick="return confirm('Hat die Bank den Betrag gutgeschrieben? Dann werden jetzt die Zahlungen gebucht.')">Eingezogen – Zahlungen buchen</button></form>
+    {% endif %}
+  </div>
+</div>
+<div class="karte gedimmt">So geht's: Bankdatei herunterladen → im Online-Banking „SEPA-Sammellastschrift (Datei) einreichen“ →
+  nach Gutschrift auf dem Konto hier „Eingezogen“ klicken. Kommt eine Lastschrift zurück, bei der Position „Rücklastschrift“ wählen.</div>
+<div class="tabelle-rahmen"><table>
+  <thead><tr><th>Rechnung</th><th>Kunde</th><th>Mandat</th><th>Einzug</th><th class="zahl">Betrag</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for p in posten %}
+    <tr><td><a href="{% url 'belege:detail' p.rechnung_id %}">{{ p.rechnung.nummer }}</a></td><td>{{ p.rechnung.kunde.name }}</td>
+      <td>{{ p.mandat.referenz }} <span class="gedimmt">{{ p.mandat.iban_kurz }}</span></td>
+      <td class="gedimmt">{{ p.mandat.art }} {{ p.sequenz }} · {{ p.end_to_end_id }}</td><td class="zahl">{{ p.betrag|euro }}</td>
+      <td><span class="marke-status {% if p.ergebnis == 'eingezogen' %}abgeschlossen{% elif p.ergebnis == 'rueck' %}offen{% else %}grau{% endif %}">{{ p.get_ergebnis_display }}</span></td>
+      <td class="zahl">{% if p.ergebnis != 'rueck' %}<form method="post">{% csrf_token %}<input type="hidden" name="posten" value="{{ p.pk }}">
+        <button name="aktion" value="rueck" class="btn klein gefahr" onclick="return confirm('Rücklastschrift erfassen?')">Rücklastschrift</button></form>{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% if l.zusammengefasst %}<p class="gedimmt">Rechnungen mit gleicher Einzugs-ID werden in einer Abbuchung eingezogen; eine Rücklastschrift betrifft dann alle.</p>{% endif %}
+<div class="karte">
+  <h2>Vorabankündigungen</h2>
+  <table>{% for n in vorab %}
+    <tr><td><a href="{% url 'kunden:detail' n.kunde_id %}">{{ n.kunde.name }}</a></td><td>{{ n.get_kanal_display }} {{ n.empfaenger }}</td>
+      <td><span class="marke-status {% if n.status == 'uebersprungen' or n.status == 'fehler' %}offen{% else %}grau{% endif %}">{{ n.get_status_display }}</span>
+        {% if n.fehler %}<span class="gedimmt">{{ n.fehler }}</span>{% endif %}</td></tr>
+  {% empty %}<tr><td class="gedimmt">Keine (Lauf vor dieser Funktion erstellt).</td></tr>{% endfor %}</table>
+  <p class="gedimmt" style="margin-bottom:0">Ohne Kontaktkanal/E-Mail gilt die Ankündigung auf der Rechnung. Versand im Hintergrund (Benachrichtigungen).</p>
+</div>
+{% endblock %}

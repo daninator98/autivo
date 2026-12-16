@@ -1,0 +1,4 @@
+{% load autivo %}<table>{% for b in d.liste %}<tr><td><a href="{% url 'belege:detail' b.pk %}">Auftrag (Entwurf)</a></td><td>{{ b.kunde.name|verdeckt:verdeckt }}</td>
+  <td class="gedimmt">{{ b.erstellt_am|date:"d.m. H:i" }}</td><td class="zahl">{{ b.summen.brutto|euro|verdeckt:verdeckt }}</td></tr>
+{% empty %}<tr><td class="gedimmt">Keine neuen Webbestellungen.</td></tr>{% endfor %}</table>
+{% if d.anzahl %}<p class="gedimmt" style="margin-bottom:0">Neue Webbestellungen aus dem Werkstattportal: prüfen und abschließen = Bestellung bestätigt.</p>{% endif %}

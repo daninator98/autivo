@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block titel %}Termine {{ tag|date:"d.m.Y" }}{% endblock %}
+{% block inhalt %}
+<div class="kopf">
+  <div><h1>📅 Termine {{ tag|date:"l, d.m.Y" }}</h1>
+    <div class="unter">{% if feiertag %}🎉 Feiertag: {{ feiertag }} – geschlossen{% elif geschlossen %}Geschlossen (keine Öffnungszeit){% else %}{{ termine|length }} Termin{{ termine|length|pluralize:"e" }}{% endif %}
+      {% if angefragt %} · <strong class="minus">{{ angefragt }} Online-Anfrage{{ angefragt|pluralize:"n" }} offen</strong>{% endif %}</div></div>
+  <div class="aktionen">
+    {% if darf.buero %}<a class="btn" href="{% url 'werkstatt:termine_einstellungen' %}">Einstellungen</a>{% endif %}
+    <a class="btn primaer" href="{% url 'werkstatt:termin_neu' %}">+ Termin</a>
+  </div>
+</div>
+<form class="filter" method="get">
+  <a class="btn" href="?tag={{ gestern|date:'Y-m-d' }}" aria-label="Vortag">←</a>
+  <a class="btn{% if tag == heute %} primaer{% endif %}" href="?tag={{ heute|date:'Y-m-d' }}">Heute</a>
+  <a class="btn" href="?tag={{ morgen|date:'Y-m-d' }}" aria-label="Nächster Tag">→</a>
+  <input type="date" name="tag" value="{{ tag|date:'Y-m-d' }}" onchange="this.form.submit()" style="width:auto">
+</form>
+
+{% if aufgaben %}
+<div class="karte hinweis-gelb">
+  <h2>📋 Aufgaben</h2>
+  {% for a in aufgaben %}
+    <form method="post" action="{% url 'werkstatt:aufgabe_erledigt' a.pk %}" class="aufgabe">{% csrf_token %}
+      <input type="hidden" name="weiter" value="{{ request.get_full_path }}">
+      <button class="btn klein erfolg" title="Erledigt">✓</button>
+      <span>{{ a.text }}{% if a.faellig_am < tag %} <span class="minus">(überfällig seit {{ a.faellig_am|date:"d.m." }})</span>{% endif %}</span>
+      {% if a.reifensatz_id %}<a class="btn klein" href="{% url 'werkstatt:reifen_detail' a.reifensatz_id %}">Satz öffnen</a>{% endif %}
+    </form>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="karte kalender-karte">
+  <div class="kalender" style="--spalten: {{ spalten|length }}">
+    <div class="kal-zeiten" style="height:{{ hoehe|floatformat:0 }}px">
+      {% for s in stunden %}<div class="kal-stunde" style="top:{{ s.top|floatformat:0 }}px">{{ s.zeit|time:"H:i" }}</div>{% endfor %}
+    </div>
+    {% for sp in spalten %}
+      <div class="kal-spalte">
+        <div class="kal-kopf">{{ sp.platz.name }}</div>
+        <div class="kal-flaeche" style="height:{{ hoehe|floatformat:0 }}px">
+          {% for s in stunden %}<div class="kal-linie" style="top:{{ s.top|floatformat:0 }}px"></div>{% endfor %}
+          {% for b in sp.bloecke %}
+            {% if b.pause %}
+              <div class="kal-sperre kal-pause" style="top:{{ b.top|floatformat:0 }}px;height:{{ b.hoehe|floatformat:0 }}px">Pause</div>
+            {% elif b.sperre %}
+              <div class="kal-sperre" style="top:{{ b.top|floatformat:0 }}px;height:{{ b.hoehe|floatformat:0 }}px">{{ b.sperre.grund|default:"gesperrt" }}</div>
+            {% else %}
+              <a class="kal-termin termin-{{ b.t.status }}" href="{% url 'werkstatt:termin' b.t.pk %}" style="top:{{ b.top|floatformat:0 }}px;height:{{ b.hoehe|floatformat:0 }}px">
+                <strong>{{ b.t.beginn|time:"H:i" }} {{ b.t.fahrzeug.kennzeichen|default:b.t.kunde.name }}</strong>
+                <span>{% for l in b.t.leistungen.all %}{{ l.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</span>
+                {% if b.t.quelle == 'online' %}<em>online</em>{% endif %}
+              </a>
+            {% endif %}
+          {% endfor %}
+        </div>
+      </div>
+    {% empty %}<div class="leer">Noch keine Arbeitsplätze – unter Einstellungen anlegen.</div>{% endfor %}
+  </div>
+</div>
+
+<div class="karte">
+  <h2>Liste</h2>
+  <div class="tabelle-rahmen"><table>
+    <thead><tr><th>Zeit</th><th>Platz</th><th>Kunde / Fahrzeug</th><th>Leistungen</th><th>Status</th></tr></thead>
+    <tbody>{% for t in termine %}
+      <tr><td><a href="{% url 'werkstatt:termin' t.pk %}"><strong>{{ t.beginn|time:"H:i" }}–{{ t.ende|time:"H:i" }}</strong></a></td>
+        <td>{{ t.arbeitsplatz }}</td><td>{{ t.kunde.name }}<br><span class="gedimmt">{{ t.fahrzeug|default:"" }}</span></td>
+        <td>{% for l in t.leistungen.all %}{{ l.name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% if t.reifensatz %}<br><span class="gedimmt">🛞 {{ t.reifensatz.lagerort|default:"" }}</span>{% endif %}</td>
+        <td><span class="marke-status termin-{{ t.status }}">{{ t.get_status_display }}</span>{% if t.quelle == 'online' %} <span class="gedimmt">online</span>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="5" class="leer">Keine Termine an diesem Tag.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+<p class="gedimmt">Buchungsseite für Kunden: <a href="{{ buchungslink }}" target="_blank">{{ buchungslink }}</a></p>
+{% endblock %}

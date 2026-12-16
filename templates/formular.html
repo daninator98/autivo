@@ -1,0 +1,21 @@
+{% extends basis|default:"base.html" %}
+{% block titel %}{{ titel }}{% endblock %}
+{% block inhalt %}
+<div class="kopf">
+  <div><h1>{{ titel }}</h1>{% if untertitel %}<div class="unter">{{ untertitel }}</div>{% endif %}</div>
+  {% if kopf_links %}<div class="aktionen">{% for text, url in kopf_links %}<a class="btn" href="{{ url }}">{{ text }}</a>{% endfor %}</div>{% endif %}
+</div>
+{% if scan %}<form method="get" class="filter">
+  <input type="search" name="code" placeholder="Artikel scannen: EAN, Art.-Nr. oder Herstellernr." data-scan="absenden" autocomplete="off" style="flex:1;min-width:200px"{% if not form.is_bound %} autofocus{% endif %}>
+  <button class="btn" type="submit">Übernehmen</button>
+</form>{% endif %}
+<form method="post" enctype="multipart/form-data" class="karte"{% if warten %} data-warten="{{ warten }}"{% endif %}{% if aktion %} action="{{ aktion }}"{% endif %}>
+  {% csrf_token %}
+  {% include "teile/felder.html" with form=form %}
+  <div class="aktionen">
+    <button type="submit" class="btn primaer">{{ knopf|default:"Speichern" }}</button>
+    {% if inline %}<button type="button" class="btn" data-inline-schliessen>Abbrechen</button>{% elif zurueck %}<a class="btn" href="{{ zurueck }}">Abbrechen</a>{% endif %}
+  </div>
+</form>
+{% if hinweis %}<div class="karte gedimmt pre">{{ hinweis }}</div>{% endif %}
+{% endblock %}

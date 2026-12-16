@@ -1,0 +1,22 @@
+<div class="nur-bildschirm" style="max-width:820px;margin:16px auto 0;display:flex;gap:8px">
+  {% if druck_zurueck %}<a class="btn" href="{{ druck_zurueck }}">← Zurück</a>{% endif %}
+  <button class="btn primaer" onclick="window.print()">🖨 Drucken{% if not druck_pdf %} / als PDF speichern{% endif %}</button>
+  {% if druck_pdf %}<a class="btn" href="{{ druck_pdf }}">⬇ PDF herunterladen</a>{% endif %}
+  {% if not druck_zurueck %}<button class="btn" onclick="window.close()">Schließen</button>{% endif %}
+</div>
+{% load autivo %}{% beleg_design as bd %}{% firstof bd.farbe firma.druck_farbe "#1f2937" as druckfarbe %}
+<style>.druck-seite h1 { color: {{ druckfarbe }}; }
+  .druck-seite thead th { border-bottom: 2px solid {{ druckfarbe }}; }</style>
+<div class="druck-kopf">
+  <div>
+    <div class="absenderzeile">{{ firma.name }} · {{ firma.strasse }} · {{ firma.plz }} {{ firma.ort }}</div>
+    <div class="pre">{{ anschrift }}</div>
+  </div>
+  <div class="firma">
+    {% if firma.logo %}<img class="druck-logo" src="{{ firma.logo_data_uri }}" alt="{{ firma.name }}"><br>{% endif %}
+    <strong>{{ firma.name }}</strong><br>
+    {{ firma.strasse }}<br>{{ firma.plz }} {{ firma.ort }}<br>
+    {% if firma.telefon %}Tel. {{ firma.telefon }}<br>{% endif %}
+    {% if firma.email %}{{ firma.email }}{% endif %}
+  </div>
+</div>

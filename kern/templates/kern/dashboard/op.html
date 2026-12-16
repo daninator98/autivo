@@ -1,0 +1,6 @@
+{% load autivo %}<div class="dash-zahlen">
+  <div class="kennzahl"><div class="titel">Offen gesamt</div><div class="wert">{{ d.summe|euro|verdeckt:verdeckt }}</div>
+    <div class="gedimmt">{{ d.anzahl }} Rechnung{{ d.anzahl|pluralize:"en" }}</div></div>
+  <div class="kennzahl {% if d.ueberfaellig %}warnung{% endif %}"><div class="titel">Davon überfällig</div><div class="wert">{{ d.ueberfaellig_summe|euro|verdeckt:verdeckt }}</div>
+    <div class="gedimmt">{% if d.ueberfaellig %}<span class="minus">{{ d.ueberfaellig }} Rechnung{{ d.ueberfaellig|pluralize:"en" }} überfällig</span>{% else %}nichts überfällig{% endif %}</div></div>
+</div>

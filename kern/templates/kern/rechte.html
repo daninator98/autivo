@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block titel %}Rechte-Tabelle{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>Rechte-Tabelle</h1><div class="unter">Welche Rolle welche App nutzen darf – direkt aus dem Rechteschutz der Seiten gelesen. Chef darf alles.</div></div>
+  <div class="aktionen"><a class="btn" href="{% url 'benutzer_liste' %}">Benutzer & Rollen</a><a class="btn" href="{% url 'startvorlagen' %}">Startseiten-Vorlagen</a></div></div>
+
+<form method="post" class="karte">{% csrf_token %}
+  <h2>Sonderrechte je Rolle</h2>
+  <p class="gedimmt">Gelten für alle Benutzer der Rolle; hat jemand mehrere Rollen, reicht eine, die es darf. Chef darf immer alles.</p>
+  <div class="tabelle-rahmen"><table class="rechte-sonder">
+    <thead><tr><th>Rolle</th><th>EK, Rohertrag & Marge sehen</th><th>Startseite selbst anpassen</th></tr></thead>
+    <tbody>{% for r, v in vorgaben.items %}<tr><th scope="row">{{ r }}</th>
+      <td><label class="schalter"><input type="checkbox" name="ek_{{ r }}" value="1"{% if v.ek_sehen %} checked{% endif %}> {% if v.ek_sehen %}ja{% else %}nein{% endif %}</label></td>
+      <td><label class="schalter"><input type="checkbox" name="anpassen_{{ r }}" value="1"{% if v.anpassen_erlaubt %} checked{% endif %}> {% if v.anpassen_erlaubt %}ja{% else %}nein{% endif %}</label></td></tr>{% endfor %}
+    </tbody></table></div>
+  <p class="gedimmt">Ohne „EK sehen“ ist für die Rolle die Kundenansicht dauerhaft an: EK, Rohertrag, Marge und interne Notizen werden serverseitig weggelassen.
+    Preise ändern, Rabatte, Storno und Kasse hängen weiter an den Rollen (Tabelle unten).</p>
+  <button class="btn primaer">Sonderrechte speichern</button>
+</form>
+
+<div class="karte">
+  <h2>Apps je Rolle</h2>
+  <div class="tabelle-rahmen"><table class="rechte-tabelle">
+    <thead><tr><th>App</th>{% for r in rollen %}<th scope="col">{{ r }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for z in zeilen %}{% ifchanged z.gruppe %}<tr class="rechte-gruppe"><th colspan="{{ rollen|length|add:1 }}">{{ z.gruppe }}</th></tr>{% endifchanged %}
+      <tr><th scope="row"><span aria-hidden="true">{{ z.icon }}</span> {{ z.titel }}</th>
+        {% for w in z.werte %}<td class="{% if w %}ja{% else %}nein{% endif %}">{% if w %}✓<span class="sr">ja</span>{% else %}–<span class="sr">nein</span>{% endif %}</td>{% endfor %}</tr>
+    {% endfor %}
+    </tbody></table></div>
+  <p class="gedimmt">Ändern: Rollen eines Benutzers unter „Benutzer & Rollen“. Wird einer Rolle ein Recht entzogen, verschwindet das Icon und der direkte Link ist gesperrt.</p>
+</div>
+{% endblock %}

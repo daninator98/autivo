@@ -1,0 +1,47 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}{{ rek }}{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>Reklamation {{ rek.nummer }} <span class="marke-status {% if rek.ist_offen %}offen{% elif rek.status == 'abgelehnt' %}grau{% else %}abgeschlossen{% endif %}">{{ rek.get_status_display }}</span></h1>
+  <div class="unter">{{ rek.get_art_display }} · angelegt {{ rek.erstellt_am|date:"d.m.Y H:i" }} von {{ rek.erstellt_von|default:"–" }}</div></div>
+  <div class="aktionen"><a class="btn" href="{% url 'einkauf:reklamationen' %}">Zur Liste</a></div></div>
+{% include "einkauf/_reiter.html" %}
+<div class="raster">
+  <div class="karte"><h2>Teil &amp; Kunde</h2><dl class="daten">
+    <dt>Teil</dt><dd>{{ rek.menge|zahl }} × {% if rek.artikel %}<a href="{% url 'artikel:detail' rek.artikel_id %}">{{ rek.artikel.artikelnummer }}</a> {% endif %}{{ rek.bezeichnung }}</dd>
+    <dt>Kunde</dt><dd>{% if rek.kunde %}<a href="{% url 'kunden:detail' rek.kunde_id %}">{{ rek.kunde.name }}</a>{% else %}–{% endif %}</dd>
+    <dt>Kundenbeleg</dt><dd>{% if rek.kundenbeleg %}<a href="{% url 'belege:detail' rek.kundenbeleg_id %}">{{ rek.kundenbeleg.nummer|default:rek.kundenbeleg }}</a>{% else %}–{% endif %}</dd>
+    <dt>Kunden-Gutschrift</dt><dd>{% if rek.kunden_gutschrift %}<a href="{% url 'belege:detail' rek.kunden_gutschrift_id %}">{{ rek.kunden_gutschrift.nummer }}</a>{% else %}–{% endif %}</dd>
+    <dt>Fehler</dt><dd class="pre">{{ rek.beschreibung|default:"–" }}</dd>
+  </dl>
+  {% if rek.kundenbeleg and not rek.kunden_gutschrift and darf.buero %}<p class="gedimmt" style="margin-bottom:0">Gutschrift für den Kunden: im <a href="{% url 'belege:detail' rek.kundenbeleg_id %}">Kundenbeleg</a> „Gutschrift“ erzeugen und die Nummer unten beim Status eintragen.</p>{% endif %}
+  </div>
+  <div class="karte"><h2>Lieferant</h2>
+    <form method="post" class="filter" style="margin:0">{% csrf_token %}<input type="hidden" name="aktion" value="lieferant">
+      <select name="lieferant" aria-label="Lieferant"><option value="">– kein Lieferant –</option>{% for l in lieferanten %}<option value="{{ l.pk }}"{% if rek.lieferant_id == l.pk %} selected{% endif %}>{{ l.name }}</option>{% endfor %}</select>
+      <button class="btn klein">Speichern</button></form>
+    {% for r in retouren %}<p>Retoure <a href="{% url 'einkauf:retoure' r.pk %}">{{ r.nummer|default:"(Entwurf)" }}</a> – {{ r.get_status_display }}</p>{% endfor %}
+    {% if not retouren and rek.ist_offen and darf.lager %}<form method="post" style="margin-top:10px">{% csrf_token %}
+      <button class="btn primaer" name="aktion" value="retoure"{% if not rek.lieferant %} disabled title="Zuerst Lieferant wählen"{% endif %}>↩ Retoure an Lieferant</button></form>{% endif %}
+  </div>
+</div>
+<div class="karte"><h2>Status &amp; Notiz</h2>
+  <form method="post" class="filter" style="margin:0">{% csrf_token %}<input type="hidden" name="aktion" value="status">
+    <select name="status" aria-label="Status">{% for k, n in status %}<option value="{{ k }}"{% if rek.status == k %} selected{% endif %}>{{ n }}</option>{% endfor %}</select>
+    <input type="text" name="text" placeholder="Notiz (z. B. Rückruf Kunde, Antwort Lieferant)" style="flex:1;min-width:220px">
+    <input type="text" name="gutschrift" placeholder="Gutschrift-Nr. (optional)" style="width:180px">
+    <button class="btn">Eintragen</button></form>
+</div>
+<div class="raster">
+  <div class="karte"><h2>Zeitleiste</h2>
+    <ul class="zeitleiste" style="list-style:none;padding:0;margin:0">{% for e in ereignisse %}
+      <li style="padding:6px 0;border-bottom:1px solid var(--linie)"><span class="gedimmt">{{ e.zeit|date:"d.m.Y H:i" }} · {{ e.benutzer|default:"System" }}</span><br>{{ e.text }}</li>{% endfor %}</ul>
+  </div>
+  <div class="karte"><h2>Fotos</h2>
+    <div style="display:flex;flex-wrap:wrap;gap:8px">{% for f in fotos %}<a href="{% url 'einkauf:reklamation_foto' f.pk %}" target="_blank" rel="noopener">
+      {% if f.datei.name|lower|slice:"-4:" == ".pdf" %}📄 PDF{% else %}<img src="{% url 'einkauf:reklamation_foto' f.pk %}" alt="Foto {{ forloop.counter }}" style="width:120px;height:90px;object-fit:cover;border-radius:6px">{% endif %}</a>
+    {% empty %}<span class="gedimmt">Noch keine Fotos.</span>{% endfor %}</div>
+    <form method="post" enctype="multipart/form-data" class="filter" style="margin:10px 0 0">{% csrf_token %}<input type="hidden" name="aktion" value="foto">
+      <input type="file" name="foto" accept="image/*,.pdf" capture="environment" required><button class="btn klein">Hochladen</button></form>
+  </div>
+</div>
+{% endblock %}

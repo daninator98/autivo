@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block titel %}Widerruf & Rücksendung{% endblock %}
+{% block inhalt %}
+{% include "shop/_kopf.html" %}
+<div class="karte tabelle-rahmen"><table>
+  <thead><tr><th>Eingang</th><th>Art</th><th>Bestellung</th><th>Kunde</th><th>Text</th><th>Reklamation</th><th></th></tr></thead>
+  <tbody>{% for a in liste %}<tr{% if a.erledigt %} class="gedimmt"{% endif %}>
+    <td>{{ a.angelegt|date:"d.m.Y H:i" }}</td><td>{{ a.get_art_display }}</td><td>{{ a.bestellnummer|default:"–" }}{% if a.bestellung %} ✓{% endif %}</td>
+    <td>{{ a.name }}<br><span class="gedimmt">{{ a.email }}</span></td><td style="white-space:pre-line">{{ a.text|truncatechars:300 }}</td>
+    <td>{% if a.reklamation %}<a href="{% url 'einkauf:reklamation' a.reklamation.pk %}">{{ a.reklamation.nummer }}</a>{% endif %}</td>
+    <td>{% if not a.erledigt %}<form method="post">{% csrf_token %}<button class="btn" name="erledigt" value="{{ a.pk }}">Erledigt</button></form>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="7" class="leer">Keine Anfragen.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

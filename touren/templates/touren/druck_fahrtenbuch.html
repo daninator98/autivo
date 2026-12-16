@@ -1,0 +1,23 @@
+{% load static autivo %}<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><title>Fahrtenbuch {{ fb.fahrzeug.kennzeichen }} {{ fb.monat_text }}</title>
+<link rel="stylesheet" href="{% static 'css/autivo.css' %}">{% include "touren/_druck_seiten.html" %}
+<style>@page { size: A4 landscape; }</style></head>
+<body><div class="druck-seite" style="max-width:none">
+  {% include "belege/_druck_kopf.html" with anschrift="" %}
+  <h1>Fahrtenbuch {{ fb.monat_text }}</h1>
+  <p><strong>{{ fb.fahrzeug.name }}</strong> · {{ fb.fahrzeug.kennzeichen }} · Kilometersatz {{ fb.fahrzeug.km_satz|euro }}/km
+    {% if fb.abgeschlossen %}· Monat abgeschlossen am {{ fb.abgeschlossen.abgeschlossen_am|date:"d.m.Y" }}{% else %}· <strong>Monat noch nicht abgeschlossen</strong>{% endif %}</p>
+  <table>
+    <thead><tr><th>Datum</th><th>Fahrer</th><th>Abfahrt</th><th>Rückkehr</th><th class="zahl">km Start</th><th class="zahl">km Ende</th><th class="zahl">gefahren</th><th class="zahl">berechnet</th><th>Zweck</th><th>Angefahrene Ziele</th></tr></thead>
+    <tbody>{% for r in fb.zeilen %}<tr><td>{{ r.f.datum|date:"d.m.Y" }}</td><td>{{ r.fahrer }}</td><td>{{ r.abfahrt|time:"H:i"|default:"" }}</td><td>{{ r.rueckkehr|time:"H:i"|default:"" }}</td>
+      <td class="zahl">{{ r.f.km_start }}</td><td class="zahl">{{ r.f.km_ende|default:"–" }}</td><td class="zahl">{{ r.km|default:"–" }}</td><td class="zahl">{{ r.f.km_berechnet|default:"" }}{% if r.f.km_gps %}<br><small>GPS {{ r.f.km_gps }}</small>{% endif %}</td>
+      <td>{{ r.zweck }}</td>
+      <td>{% for s in r.stopps %}{% if s.zeit %}{{ s.zeit|time:"H:i" }} {% endif %}{{ s.name }}, {{ s.adresse }}{% if not forloop.last %}<br>{% endif %}{% endfor %}
+        {% if r.f.km_hinweis %}<br><em>{{ r.f.km_hinweis }}</em>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="10">Keine Fahrten.</td></tr>{% endfor %}</tbody>
+    <tfoot class="summen"><tr><td colspan="6">Summe gefahrene Kilometer</td><td class="zahl">{{ fb.km_summe }}</td><td colspan="3"></td></tr>
+      <tr><td colspan="6">Kilometergeld ({{ fb.km_summe }} km × {{ fb.fahrzeug.km_satz|euro }})</td><td class="zahl">{{ fb.km_geld|euro }}</td><td colspan="3"></td></tr></tfoot>
+  </table>
+  <div class="unterschrift-zeile"><div>Datum, Unterschrift Fahrer/in</div><div>Datum, Unterschrift Arbeitgeber</div></div>
+  <p class="gedimmt" style="font-size:10px;margin-top:20px">Kilometerstände vom Tacho, berechnete Strecke zum Vergleich. Erstellt {{ jetzt|date:"d.m.Y H:i" }}.</p>
+</div></body></html>

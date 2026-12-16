@@ -1,0 +1,47 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Belege{% endblock %}
+{% block inhalt %}
+<div class="kopf">
+  <div><h1>Belege</h1><div class="unter">Angebot → Auftrag → Lieferschein → Rechnung → Gutschrift</div></div>
+  {% if not nur_steuerberater %}<div class="aktionen">
+    <a class="btn" href="{% url 'belege:ki_bestellung' %}">Aus Nachricht (KI)</a>
+    <form method="post" action="{% url 'belege:neu' 'AN' %}">{% csrf_token %}<button class="btn">+ Angebot</button></form>
+    <form method="post" action="{% url 'belege:neu' 'AU' %}">{% csrf_token %}<button class="btn">+ Auftrag</button></form>
+    <form method="post" action="{% url 'belege:neu' 'LS' %}">{% csrf_token %}<button class="btn">+ Lieferschein</button></form>
+    <form method="post" action="{% url 'belege:neu' 'RE' %}">{% csrf_token %}<button class="btn primaer">+ Rechnung</button></form>
+  </div>{% endif %}
+</div>
+<div class="reiter">
+  <a href="?" class="{% if not typ %}aktiv{% endif %}">Alle</a>
+  {% for wert, name in typen %}<a href="?typ={{ wert }}" class="{% if typ == wert %}aktiv{% endif %}">{{ name }}</a>{% endfor %}
+</div>
+<form class="filter" method="get">
+  {% if typ %}<input type="hidden" name="typ" value="{{ typ }}">{% endif %}
+  <input type="search" name="q" value="{{ q }}" placeholder="Belegnummer, Kunde oder Artikelnummer">
+  <select name="status">
+    <option value="">Alle Status</option>
+    <option value="entwurf" {% if status == 'entwurf' %}selected{% endif %}>Entwürfe</option>
+    <option value="abgeschlossen" {% if status == 'abgeschlossen' %}selected{% endif %}>Abgeschlossen</option>
+  </select>
+  <button class="btn" type="submit">Filtern</button>
+</form>
+<div class="tabelle-rahmen">
+<table>
+  <thead><tr><th>Beleg</th><th>Kunde</th><th>Datum</th><th>Status</th><th class="zahl">Brutto</th>{% intern %}<th class="zahl">Rohertrag</th>{% endintern %}<th class="zahl">Offen</th></tr></thead>
+  <tbody>
+  {% for b in seite %}
+    <tr>
+      <td><a href="{% url 'belege:detail' b.pk %}">{{ b }}</a></td>
+      <td>{% if b.kunde %}{{ b.kunde.name }}{% else %}<span class="gedimmt">Barverkauf</span>{% endif %}</td>
+      <td>{{ b.datum|date:"d.m.Y"|default:"–" }}</td>
+      <td><span class="marke-status {{ b.status }}">{{ b.get_status_display }}</span></td>
+      <td class="zahl">{% if b.ist_entwurf %}<span class="gedimmt">{{ b.summen.brutto|euro }}</span>{% else %}{{ b.summe_brutto|euro }}{% endif %}</td>
+      {% intern %}<td class="zahl">{% with r=b.rohertrag %}{% if r.ohne_ek and not r.betrag %}<span class="gedimmt">–</span>{% else %}{% if b.typ == 'GU' %}−{% endif %}{{ r.betrag|euro }}{% endif %}{% endwith %}</td>{% endintern %}
+      <td class="zahl">{% if b.offen > 0 %}<span class="minus">{{ b.offen|euro }}</span>{% endif %}</td>
+    </tr>
+  {% empty %}<tr><td colspan="7" class="leer">Keine Belege gefunden.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "teile/seiten.html" %}
+{% endblock %}

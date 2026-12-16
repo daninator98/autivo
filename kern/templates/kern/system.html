@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block titel %}System{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>System</h1><div class="unter">Server, Verbindung, Sicherungen, Import/Export und Updates</div></div>
+  <div class="aktionen"><a class="btn" href="{% url 'einstellungen' %}?k=system">‹ Einstellungen</a></div></div>
+<div class="raster">
+  <div class="karte"><h2>Server & Verbindung</h2>
+    <table class="schlicht">{% for k, v in info.items %}<tr><th>{{ k }}</th><td>{{ v }}</td></tr>{% endfor %}</table>
+    <p class="gedimmt">Alle Geräte (Browser, PC-Programm, Apps) laden die Oberfläche von diesem Server.</p></div>
+  <div class="karte"><h2>Sicherungen</h2>
+    {% if sicherungen %}<table class="schlicht">{% for s in sicherungen %}<tr><td>{{ s.name }}</td><td>{{ s.zeit|date:"d.m.Y H:i" }}</td><td class="zahl">{{ s.kb }} KB</td></tr>{% endfor %}</table>
+    {% else %}<p class="gedimmt">Noch keine Sicherung im Ordner daten/backups.</p>{% endif %}
+    <p><a href="{% url 'dienste' %}">Zeitplan & letzte Läufe (Hintergrunddienste) ›</a></p></div>
+  <div class="karte"><h2>Import & Export</h2>
+    <ul class="link-liste"><li><a href="{% url 'artikel:import' %}">Artikel aus CSV importieren</a></li>
+      <li><a href="{% url 'einkauf:lieferanten' %}">Preislisten der Lieferanten (CSV/Excel/Datanorm)</a></li>
+      <li><a href="{% url 'datev' %}">DATEV-Export</a></li><li><a href="{% url 'kasse:export_zeitraum' %}">DSFinV-K-Export (Kasse)</a></li>
+      <li><a href="{% url 'design' %}">Firmen-Design exportieren/importieren</a></li></ul></div>
+  <div class="karte"><h2>Updates</h2>
+    <p>Server-Version <strong>{{ info.Autivo }}</strong>. Browser und Apps sind nach einem Server-Update sofort aktuell;
+      das PC-Programm aktualisiert sich selbst.</p>
+    <p><a href="{% url 'meine_geraete' %}">PC-Programm & Apps herunterladen ›</a></p></div>
+</div>
+{% endblock %}

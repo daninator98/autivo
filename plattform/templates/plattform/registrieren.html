@@ -1,0 +1,20 @@
+{% extends "plattform/schlicht.html" %}
+{% block titel %}{% if kaufen %}Autivo kaufen{% else %}Kostenlos testen{% endif %}{% endblock %}
+{% block inhalt %}
+<div class="karte" style="max-width:640px;margin:0 auto">
+  {% if kaufen %}<h1>Autivo kaufen</h1>
+  <p class="gedimmt">Erst richten wir Ihren Zugang ein (E-Mail bestätigen, Passwort festlegen), danach geht es direkt zur
+    Bezahlung per Karte oder SEPA-Lastschrift. Bis zur Zahlung können Sie Autivo bereits nutzen.</p>
+  {% else %}<h1>Autivo 30 Tage kostenlos testen</h1>
+  <p class="gedimmt">Ohne Zahlungsdaten. Die Testphase endet automatisch – Sie gehen kein Abo ein.</p>{% endif %}
+  <form method="post" novalidate>{% csrf_token %}
+    {% if form.non_field_errors %}<ul class="meldungen">{% for f in form.non_field_errors %}<li class="error">{{ f }}</li>{% endfor %}</ul>{% endif %}
+    {% for f in form %}{% if f.name == "website" %}<div style="position:absolute;left:-5000px" aria-hidden="true">{{ f }}</div>
+    {% elif f.is_hidden %}{{ f }}
+    {% else %}<div class="feld{% if f.errors %} fehler{% endif %}"><label{% if f.name != "agb" %} for="{{ f.id_for_label }}"{% endif %}>{% if f.name == "agb" %}{{ f }} {{ f.label }} (<a href="/web/agb/" target="_blank">AGB</a>, <a href="/web/avv/" target="_blank">AVV</a>, <a href="/web/datenschutz/" target="_blank">Datenschutz</a>){% else %}{{ f.label }}{% endif %}</label>
+      {% if f.name != "agb" %}{{ f }}{% endif %}{% for e in f.errors %}<small class="fehlertext">{{ e }}</small>{% endfor %}</div>{% endif %}{% endfor %}
+    <button class="btn primaer" style="width:100%;justify-content:center">{% if kaufen %}Weiter zur Einrichtung{% else %}Kostenlos registrieren{% endif %}</button>
+  </form>
+  <p class="gedimmt" style="text-align:center">Schon registriert? <a href="{% url 'login' %}">Anmelden</a></p>
+</div>
+{% endblock %}

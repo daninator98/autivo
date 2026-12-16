@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Preisliste{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>Preisliste{% if kunde %} für {{ kunde.name }}{% endif %}</h1>
+  <div class="unter">Verkaufspreise nach den Konditionen des Kunden (Gruppe, Rabatte, Festpreise, Aktionen). Ohne Kunde: Listenpreise.</div></div>
+  {% if gefiltert %}<div class="aktionen">{% include "auswertung/_ausgabe.html" %}</div>{% endif %}</div>
+{% include "auswertung/_reiter.html" %}
+<form class="filter" method="get">
+  <input type="hidden" name="zeigen" value="1">
+  <input type="text" name="kunde" value="{{ request.GET.kunde }}" placeholder="Kundennummer (optional)" style="width:180px">
+  <select name="warengruppe" aria-label="Warengruppe"><option value="">Alle Warengruppen</option>{% for w in warengruppen %}<option{% if request.GET.warengruppe == w %} selected{% endif %}>{{ w }}</option>{% endfor %}</select>
+  <select name="hersteller" aria-label="Marke"><option value="">Alle Marken</option>{% for h in hersteller %}<option{% if request.GET.hersteller == h %} selected{% endif %}>{{ h }}</option>{% endfor %}</select>
+  <label class="checkbox" style="font-weight:400;display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" name="vorraetig" value="1"{% if request.GET.vorraetig %} checked{% endif %}> nur vorrätig</label>
+  <button class="btn">Anzeigen</button>
+</form>
+{% if request.GET.kunde and not kunde %}<p class="minus">Kundennummer „{{ request.GET.kunde }}“ nicht gefunden – es werden Listenpreise gezeigt.</p>{% endif %}
+{% if gefiltert %}<div class="tabelle-rahmen"><table>
+  <thead><tr><th>Artikelnr.</th><th>Bezeichnung</th><th>Marke</th><th>Warengruppe</th><th class="zahl">Netto</th><th class="zahl">Brutto</th></tr></thead>
+  <tbody>{% for z in zeilen %}<tr><td>{{ z.0 }}</td><td>{{ z.1 }}</td><td>{{ z.2 }}</td><td>{{ z.4 }}</td><td class="zahl">{{ z.5|euro }}</td><td class="zahl">{{ z.6|euro }}</td></tr>
+  {% empty %}<tr><td colspan="6" class="leer">Keine Artikel.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% if anzahl > 300 %}<p class="gedimmt">Angezeigt: 300 von {{ anzahl }} – vollständig im CSV/Druck.</p>{% endif %}{% endif %}
+{% endblock %}

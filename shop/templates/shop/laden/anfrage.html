@@ -1,0 +1,13 @@
+{% extends "shop/laden/basis.html" %}
+{% block titel %}{{ art_titel }}{% endblock %}
+{% block inhalt %}
+<div class="sh-schmal"><h1>{{ art_titel }}</h1>
+{% if fehler %}<div class="sh-meldung error">{{ fehler }}</div>{% endif %}
+<form method="post" class="sh-box sh-felder">{% csrf_token %}
+  <label>Bestellnummer (z. B. S10001)<input name="bestellnummer" value="{{ daten.bestellnummer }}"></label>
+  <label>Name *<input name="name" value="{{ daten.name }}" required></label>
+  <label>E-Mail *<input type="email" name="email" value="{{ daten.email }}" required></label>
+  <label>{% if art == 'widerruf' %}Hiermit widerrufe(n) ich/wir den Vertrag über folgende Waren:{% else %}Welche Artikel, warum?{% endif %}<textarea name="text" rows="5">{{ daten.text }}</textarea></label>
+  <input name="website" tabindex="-1" autocomplete="off" class="sh-honig" aria-hidden="true">
+  <button class="sh-knopf">Absenden</button></form></div>
+{% endblock %}

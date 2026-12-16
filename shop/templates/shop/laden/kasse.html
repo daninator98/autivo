@@ -1,0 +1,38 @@
+{% extends "shop/laden/basis.html" %}{% load autivo %}
+{% block titel %}Kasse{% endblock %}
+{% block inhalt %}
+<h1>Bestellung abschließen</h1>
+{% if fehler %}<div class="sh-meldung error">{{ fehler }}</div>{% endif %}
+{% if not kunde %}<p class="sh-grau">Schon Kunde? <a href="/konto/anmelden/?weiter=/kasse/">Anmelden</a> – oder einfach als Gast bestellen.</p>{% endif %}
+<form method="post" class="sh-kasse">{% csrf_token %}
+  <div class="sh-box">
+    <h2>1. Lieferung</h2>
+    {% if e.abholung %}<label class="sh-wahl"><input type="radio" name="lieferart" value="abholung"{% if daten.lieferart == 'abholung' %} checked{% endif %} onchange="this.form.submit()"> Abholung im Laden (kostenlos)</label>{% endif %}
+    {% if e.versand %}<label class="sh-wahl"><input type="radio" name="lieferart" value="versand"{% if daten.lieferart == 'versand' %} checked{% endif %} onchange="this.form.submit()"> Versand ({% if versand_preis %}{{ versand_preis|euro }}{% else %}kostenlos{% endif %})</label>{% endif %}
+    <h2>2. Ihre Angaben</h2>
+    <div class="sh-felder">
+      <label>Name / Firma *<input name="name" value="{{ daten.name }}" required autocomplete="name"></label>
+      <label>E-Mail *<input type="email" name="email" value="{{ daten.email }}" required autocomplete="email"></label>
+      <label>Telefon<input name="telefon" value="{{ daten.telefon }}" autocomplete="tel"></label>
+      <label>Straße{% if daten.lieferart == 'versand' %} *{% endif %}<input name="strasse" value="{{ daten.strasse }}" autocomplete="street-address"{% if daten.lieferart == 'versand' %} required{% endif %}></label>
+      <label>PLZ{% if daten.lieferart == 'versand' %} *{% endif %}<input name="plz" value="{{ daten.plz }}" autocomplete="postal-code" inputmode="numeric"{% if daten.lieferart == 'versand' %} required{% endif %}></label>
+      <label>Ort{% if daten.lieferart == 'versand' %} *{% endif %}<input name="ort" value="{{ daten.ort }}" autocomplete="address-level2"{% if daten.lieferart == 'versand' %} required{% endif %}></label>
+      {% if b2b %}<label>Kommission / Kennzeichen<input name="kommission" value="{{ daten.kommission }}" maxlength="100"></label>{% endif %}
+      <label>Hinweis<textarea name="hinweis" rows="2">{{ daten.hinweis }}</textarea></label>
+      <input name="website" tabindex="-1" autocomplete="off" class="sh-honig" aria-hidden="true">
+    </div>
+    <h2>3. Zahlung</h2>
+    {% for k, n in zahlarten %}<label class="sh-wahl"><input type="radio" name="zahlart" value="{{ k }}"{% if daten.zahlart == k or forloop.first and not daten.zahlart %} checked{% endif %}> {{ n }}</label>{% empty %}<p>Keine Zahlungsart verfügbar – bitte rufen Sie uns an.</p>{% endfor %}
+    <label>Gutschein-Code<input name="gutschein" value="{{ daten.gutschein }}" maxlength="30"></label>
+  </div>
+  <div class="sh-box">
+    <h2>Übersicht</h2>
+    <table class="sh-tabelle klein">{% for p in positionen %}<tr><td>{{ p.menge|zahl }} × {{ p.artikel.bezeichnung }}</td><td class="zahl">{{ p.summe|euro }}</td></tr>{% endfor %}
+      {% if summen.pfand_brutto %}<tr><td>Pfand</td><td class="zahl">{{ summen.pfand_brutto|euro }}</td></tr>{% endif %}
+      <tr><td>Versand</td><td class="zahl">{{ versand|euro }}</td></tr>
+      <tr class="sh-gesamt"><td>Gesamt (inkl. MwSt.)</td><td class="zahl">{{ gesamt|euro }}</td></tr></table>
+    <label class="sh-wahl"><input type="checkbox" name="agb" value="1" required> Ich habe die <a href="/info/agb/" target="_blank">AGB</a> und die <a href="/info/widerruf/" target="_blank">Widerrufsbelehrung</a> gelesen. Hinweise zum <a href="/info/datenschutz/" target="_blank">Datenschutz</a>.</label>
+    <button class="sh-knopf gross" name="absenden" value="1">Zahlungspflichtig bestellen</button>
+  </div>
+</form>
+{% endblock %}

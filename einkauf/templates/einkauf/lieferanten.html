@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block titel %}Lieferanten-Register{% endblock %}
+{% block inhalt %}
+<div class="kopf">
+  <div><h1>Einkauf</h1><div class="unter">Jeder Lieferant bekommt die beste Anbindung, die er anbietet. Ohne Schnittstelle wird per E-Mail oder Ausdruck bestellt.</div></div>
+  <div class="aktionen">
+    <a class="btn" href="{% url 'einkauf:preisliste_vorlage' %}">Preisliste-Vorlage</a>
+    {% if darf.buero %}<a class="btn primaer" href="{% url 'einkauf:lieferant_neu' %}">+ Lieferant</a>{% endif %}
+  </div>
+</div>
+{% include "einkauf/_reiter.html" %}
+<div class="tabelle-rahmen">
+<table>
+  <thead><tr><th>Lieferant</th><th>Typ</th><th>Ansprechpartner</th><th>Anbindungsart</th><th>Status</th><th class="zahl">Angebote</th><th class="zahl">Lieferzeit</th><th></th></tr></thead>
+  <tbody>
+  {% for l in liste %}
+    <tr class="{% if not l.aktiv %}gedimmt{% endif %}">
+      <td><strong>{{ l.name }}</strong>{% if l.prioritaet == 1 %} <span class="marke-status abgeschlossen">Hauptlieferant</span>{% endif %}
+        {% if l.kundennummer %}<br><span class="gedimmt">Kd.-Nr. {{ l.kundennummer }}</span>{% endif %}</td>
+      <td>{{ l.get_typ_display }}</td>
+      <td>{{ l.ansprechpartner }}{% if l.telefon %}<br><span class="gedimmt">{{ l.telefon }}</span>{% endif %}</td>
+      <td>{{ l.get_anbindung_display }}</td>
+      <td><span class="marke-status {% if l.status == 'live' %}abgeschlossen{% elif l.status == 'nicht_angefragt' %}grau{% else %}entwurf{% endif %}">{{ l.get_status_display }}</span></td>
+      <td class="zahl">{{ l.angebote }}</td>
+      <td class="zahl">{% if l.lieferzeit_tage == 0 %}gleicher Tag{% else %}{{ l.lieferzeit_tage }} T.{% endif %}</td>
+      <td class="zahl">{% if darf.buero %}<a class="btn klein" href="{% url 'einkauf:preisliste' l.pk %}">Preisliste</a>
+        <a class="btn klein" href="{% url 'einkauf:importprofil' l.pk %}" title="Spalten der Preisliste zuordnen">Importprofil{% if l.importprofil %} ✓{% endif %}</a>
+        <a class="btn klein" href="{% url 'einkauf:lieferant' l.pk %}">Bearbeiten</a>{% endif %}</td>
+    </tr>
+  {% empty %}<tr><td colspan="8" class="leer">Noch keine Lieferanten. Mit „+ Lieferant“ anlegen oder per <code>manage.py lieferanten_vorlage</code> die Liste aus dem Konzept übernehmen.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

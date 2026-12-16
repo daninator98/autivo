@@ -1,0 +1,24 @@
+{% load static autivo %}<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><title>{{ m.titel }} zu {{ r.nummer }}</title>
+<link rel="stylesheet" href="{% static 'css/autivo.css' %}"></head>
+<body>
+<div class="druck-seite">
+  {% include "belege/_druck_kopf.html" with anschrift=r.anschrift %}
+  <h1>{{ m.titel }}</h1>
+  <p class="gedimmt">Datum: {{ m.datum|date:"d.m.Y" }}{% if r.kunde %} · Kundennummer {{ r.kunde.kundennummer }}{% endif %}</p>
+  <p>Sehr geehrte Damen und Herren,</p>
+  {% if m.stufe == 1 %}
+  <p>sicher haben Sie es im Alltag übersehen: Für die folgende Rechnung konnten wir noch keinen vollständigen Zahlungseingang feststellen.</p>
+  {% else %}
+  <p>trotz unserer Zahlungserinnerung ist die folgende Rechnung weiterhin offen. Wir bitten Sie dringend, den Betrag umgehend zu begleichen.</p>
+  {% endif %}
+  <table style="margin:20px 0">
+    <thead><tr><th>Rechnung</th><th>Datum</th><th>Fällig seit</th><th class="zahl">Rechnungsbetrag</th><th class="zahl">Offen</th></tr></thead>
+    <tbody><tr><td>{{ r.nummer }}</td><td>{{ r.datum|date:"d.m.Y" }}</td><td>{{ r.faellig_am|date:"d.m.Y" }}</td>
+      <td class="zahl">{{ r.summe_brutto|euro }}</td><td class="zahl"><strong>{{ m.offener_betrag|euro }}</strong></td></tr></tbody>
+  </table>
+  <p>Bitte überweisen Sie den offenen Betrag innerhalb von 7 Tagen. Sollten Sie inzwischen bezahlt haben, betrachten Sie dieses Schreiben bitte als gegenstandslos.</p>
+  <p>Mit freundlichen Grüßen<br>{{ firma.name }}</p>
+  {% include "belege/_druck_fuss.html" %}
+</div>
+</body></html>

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block titel %}Fahrer-Anmeldung{% endblock %}
+{% block koerper %}
+<div class="anmelde-flaeche"><div class="anmeldung">
+  <div class="anmelde-kopf">
+    <div class="marke">🚚 Fahrer-App<small>{{ design_name|default:"Autivo" }}</small></div>
+  </div>
+  <form method="post" class="karte fahrer-form" autocomplete="off">
+    {% csrf_token %}
+    {% if messages %}<ul class="meldungen">{% for m in messages %}<li class="{{ m.tags }}">{{ m }}</li>{% endfor %}</ul>{% endif %}
+    <div class="feld"><label for="kuerzel">Kürzel</label>
+      <input type="text" id="kuerzel" name="kuerzel" value="{{ kuerzel }}" maxlength="6" autocapitalize="characters" required autofocus class="fahrer-eingabe"></div>
+    <div class="feld"><label for="pin">PIN</label>
+      <input type="password" id="pin" name="pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" required class="fahrer-eingabe" autocomplete="current-password"></div>
+    <input type="hidden" name="next" value="{{ next }}">
+    <button type="submit" class="btn primaer fahrer-knopf">Anmelden</button>
+  </form>
+  <p class="gedimmt" style="text-align:center"><a href="{% url 'login' %}">Anmeldung mit Benutzername und Passwort</a></p>
+  <p class="gedimmt" style="text-align:center;font-size:12px">PIN vergessen? Bitte im Büro melden.</p>
+</div></div>
+{% endblock %}

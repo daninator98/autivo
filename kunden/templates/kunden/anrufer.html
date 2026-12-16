@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Anrufer-Suche{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>📞 Wer ruft an?</h1>
+  <div class="unter">Telefonnummer eingeben – Autivo zeigt den Kunden mit letzten Belegen und Fahrzeugen.</div></div></div>
+<form class="karte" method="get" style="display:flex;gap:8px;flex-wrap:wrap" autocomplete="off">
+  <input type="tel" name="nummer" value="{{ nummer }}" placeholder="z. B. 0171 1234567" aria-label="Telefonnummer" autofocus style="flex:1;min-width:200px">
+  <button class="btn primaer">Suchen</button>
+</form>
+{% if nummer %}
+  {% for c in karten %}{% with k=c.k %}
+  <div class="karte">
+    <h2 style="margin-top:0"><a href="{% url 'kunden:detail' k.pk %}">{{ k.name }}</a> <span class="gedimmt">{{ k.kundennummer }}{% if k.ort %} · {{ k.ort }}{% endif %}</span></h2>
+    <p class="gedimmt">{% if k.telefon %}☎ {{ k.telefon }} {% endif %}{% if k.mobil %}📱 {{ k.mobil }}{% endif %}</p>
+    <div class="raster">
+      <div><h3>Letzte Belege</h3>
+        <table>{% for b in c.belege %}<tr><td><a href="{% url 'belege:detail' b.pk %}">{{ b.get_typ_display }} {{ b.nummer|default:"Entwurf" }}</a></td>
+          <td>{{ b.erstellt_am|date:"d.m.Y" }}</td><td class="zahl">{{ b.summe_brutto|euro }}</td></tr>
+        {% empty %}<tr><td class="gedimmt">Keine Belege.</td></tr>{% endfor %}</table></div>
+      <div><h3>Fahrzeuge</h3>
+        <table>{% for f in c.fahrzeuge %}<tr><td>{{ f }}</td></tr>{% empty %}<tr><td class="gedimmt">Keine Fahrzeuge.</td></tr>{% endfor %}</table></div>
+    </div>
+  </div>
+  {% endwith %}{% empty %}
+  <div class="karte"><p>Kein Kunde mit der Nummer „{{ nummer }}“.</p>
+    <a class="btn" href="{% url 'kunden:neu' %}">+ Neuen Kunden anlegen</a></div>
+  {% endfor %}
+{% endif %}
+<p class="gedimmt">Für die Telefonanlage: <code>/kunden/anrufer/?nummer=…</code> öffnet diese Seite direkt
+(<code>&amp;direkt=1</code> springt bei genau einem Treffer in den Kunden, <code>&amp;format=json</code> liefert die Treffer als JSON).</p>
+{% endblock %}

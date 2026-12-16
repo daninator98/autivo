@@ -1,0 +1,10 @@
+{% extends "plattform/schlicht.html" %}
+{% block titel %}E-Mail bestätigen{% endblock %}
+{% block inhalt %}
+<div class="karte plattform-hinweis"><div class="plattform-schloss" aria-hidden="true">✉️</div>
+  <h1>Fast geschafft!</h1>
+  <p>Wir haben eine E-Mail an <strong>{{ email }}</strong> geschickt. Bitte klicken Sie auf den Link darin – danach wird
+    Ihr Zugang sofort eingerichtet.</p>
+  {% if testlink %}<p class="meldung warning">Testbetrieb ohne Mailserver: <a href="{{ testlink }}">Bestätigungslink öffnen</a></p>{% endif %}
+</div>
+{% endblock %}

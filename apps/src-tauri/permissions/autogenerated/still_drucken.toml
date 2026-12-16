@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-still-drucken"
+description = "Enables the still_drucken command without any pre-configured scope."
+commands.allow = ["still_drucken"]
+
+[[permission]]
+identifier = "deny-still-drucken"
+description = "Denies the still_drucken command without any pre-configured scope."
+commands.deny = ["still_drucken"]

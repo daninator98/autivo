@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block titel %}Anmelden{% endblock %}
+{% block koerper %}
+<div class="anmelde-flaeche"><div class="anmeldung">
+  <div class="anmelde-kopf">
+    {% if design.logo_hell %}<img class="anmelde-logo" src="{% url 'design_datei' 'logo_hell' %}?v={{ design.geaendert_am|date:'U' }}" alt="">{% endif %}
+    <div class="marke">{{ design_name|default:"Autivo" }}<small>{% if design.slogan %}{{ design.slogan }}{% else %}Warenwirtschaft Kfz-Teile{% endif %}</small></div>
+    {% if design.begruessung %}<p class="gedimmt">{{ design.begruessung }}</p>{% endif %}
+  </div>
+  <form method="post" class="karte" novalidate>
+    {% csrf_token %}
+    {% if messages %}<ul class="meldungen">{% for m in messages %}<li class="{{ m.tags }}">{{ m }}</li>{% endfor %}</ul>{% endif %}
+    {% if form.non_field_errors %}<ul class="meldungen">{% for f in form.non_field_errors %}<li class="error">{{ f }}</li>{% endfor %}</ul>{% endif %}
+    <div class="feld"><label for="{{ form.username.id_for_label }}">{{ form.username.label }}</label>{{ form.username }}</div>
+    <div class="feld"><label for="{{ form.password.id_for_label }}">{{ form.password.label }}</label>{{ form.password }}</div>
+    <details class="anmelde-firma"{% if form.firma.value %} open{% endif %}><summary class="gedimmt">Fahrer: Firmenkennung angeben</summary>
+      <div class="feld"><label for="{{ form.firma.id_for_label }}">{{ form.firma.label }}</label>{{ form.firma }}
+      <small class="gedimmt">{{ form.firma.help_text }}</small></div></details>
+    <input type="hidden" name="next" value="{{ next }}">
+    <button type="submit" class="btn primaer" style="width:100%;justify-content:center">Anmelden</button>
+  </form>
+  <p class="gedimmt" style="text-align:center;font-size:12px">Passwort vergessen? Bitte beim Administrator melden.</p>
+  <p class="gedimmt" style="text-align:center;font-size:12px">Fahrer: einfach Kürzel und PIN eingeben.</p>
+  <p class="powered-by">Powered by <strong>Autivo</strong> · Version {{ autivo_version }}</p>
+</div></div>
+{% endblock %}

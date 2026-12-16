@@ -1,0 +1,7 @@
+{% if gesendet %}<p class="w-ok">Vielen Dank! Ihre Anfrage ist angekommen – wir melden uns in Kürze.</p>{% endif %}
+<form method="post" class="w-form" novalidate>{% csrf_token %}
+  {% for e in form.non_field_errors %}<p class="w-fehler">{{ e }}</p>{% endfor %}
+  {% for f in form %}{% if f.name == "website" %}<div class="w-versteckt" aria-hidden="true"><label>Webseite {{ f }}</label></div>
+  {% elif f.is_hidden %}{{ f }}{% elif f.name == "einwilligung" %}<div><label style="font-weight:400">{{ f }} {{ f.label }}</label>{% for e in f.errors %}<span class="w-fehler">{{ e }}</span>{% endfor %}</div>
+  {% else %}<div><label for="{{ f.id_for_label }}">{{ f.label }}{% if f.field.required %} *{% endif %}</label>{{ f }}{% for e in f.errors %}<span class="w-fehler">{{ e }}</span>{% endfor %}</div>{% endif %}{% endfor %}
+  <div><button class="w-knopf">{{ knopf }}</button></div></form>

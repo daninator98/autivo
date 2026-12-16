@@ -1,0 +1,33 @@
+{% extends "plattform/betreiber/basis.html" %}{% load autivo %}
+{% block titel %}Firmen{% endblock %}
+{% block inhalt %}
+<h1>Übersicht</h1>
+<div class="kennzahlen">
+  <div class="karte kennzahl"><span class="gedimmt">Zahlende Kunden</span><strong>{{ k.kunden }}</strong></div>
+  <div class="karte kennzahl"><span class="gedimmt">MRR (netto)</span><strong>{{ k.mrr|euro }}</strong></div>
+  <div class="karte kennzahl"><span class="gedimmt">In Testphase</span><strong>{{ k.tests }}</strong></div>
+  <div class="karte kennzahl"><span class="gedimmt">Gekündigt (laufend)</span><strong>{{ k.gekuendigt }}</strong></div>
+  <div class="karte kennzahl"><span class="gedimmt">Kündigungen diesen Monat</span><strong>{{ k.kuendigungen_monat }}</strong></div>
+  <div class="karte kennzahl"><span class="gedimmt">Neue Firmen diesen Monat</span><strong>{{ k.neu_monat }}</strong></div>
+  <div class="karte kennzahl"><span class="gedimmt">Rechnungen diesen Monat</span><strong>{{ k.umsatz_monat|euro }}</strong></div>
+  <div class="karte kennzahl"><span class="gedimmt">Offene Anfragen</span><strong>{{ k.anfragen }}</strong></div>
+</div>
+<form class="zeile" method="get"><input name="q" value="{{ q }}" placeholder="Suche Name, E-Mail, Kennung"> <select name="status"><option value="">alle</option>{% for s, t in stati %}<option value="{{ s }}"{% if s == status %} selected{% endif %}>{{ t }}</option>{% endfor %}</select> <button class="btn">Filtern</button></form>
+<div class="tabelle-wrap"><table class="liste">
+  <thead><tr><th>Nr.</th><th>Firma</th><th>Status</th><th>Paket</th><th class="zahl">Add-ons</th><th class="zahl">Preis/Monat</th><th class="zahl">Umsatz gesamt</th><th>Test bis / bezahlt bis</th><th>Letzte Anmeldung</th></tr></thead>
+  <tbody>{% for z in zeilen %}<tr>
+    <td>{{ z.m.nr }}</td><td><a href="{% url 'betreiber:firma' z.m.nr %}">{{ z.m.name }}</a><br><small class="gedimmt">{{ z.m.kennung }} · {{ z.m.email }}</small></td>
+    <td><span class="abo-status {% if z.zugriff == 'voll' %}ok{% elif z.zugriff == 'lesend' %}warn{% else %}aus{% endif %}">{{ z.m.get_status_display }}</span>{% if z.m.eigenbetrieb %} <small>eigener Betrieb</small>{% endif %}</td>
+    <td>{{ z.m.grundpaket.name|default:"–" }}</td><td class="zahl">{{ z.m.addons }}</td>
+    <td class="zahl">{% if z.preis %}{{ z.preis.netto_nach_rabatt|euro }}{% if z.m.intervall == "jahr" %}/J{% endif %}{% else %}–{% endif %}</td>
+    <td class="zahl">{{ z.umsatz|euro }}</td>
+    <td>{% if z.m.status == "test" %}{{ z.m.test_bis|date:"d.m.Y" }}{% else %}{{ z.m.periode_bis|date:"d.m.Y"|default:"–" }}{% endif %}</td>
+    <td>{{ z.m.letzte_anmeldung|date:"d.m.Y H:i"|default:"–" }}</td></tr>{% endfor %}</tbody></table></div>
+<div class="raster" style="margin-top:16px">
+  <div class="karte"><h2>Anfragen von der Webseite</h2>{% for a in anfragen %}<div style="border-bottom:1px solid #e3e7ee;padding:6px 0">
+    <strong>{{ a.get_art_display }}</strong> · {{ a.angelegt|date:"d.m.Y H:i" }} · {{ a.name }}{% if a.firma %} ({{ a.firma }}){% endif %} · <a href="mailto:{{ a.email }}">{{ a.email }}</a> {{ a.telefon }}
+    <div>{{ a.text|linebreaksbr }}</div><form method="post" action="{% url 'betreiber:anfrage_erledigt' a.pk %}">{% csrf_token %}<button class="btn klein">Erledigt</button></form></div>
+    {% empty %}<p class="gedimmt">Keine offenen Anfragen.</p>{% endfor %}</div>
+  <div class="karte"><h2>Letzte Ereignisse</h2><table class="schlicht">{% for e in ereignisse %}<tr><td>{{ e.zeit|date:"d.m. H:i" }}</td><td>{{ e.mandant.name|default:"–" }}</td><td>{{ e.art }}</td><td>{{ e.text|truncatechars:60 }}</td></tr>{% endfor %}</table></div>
+</div>
+{% endblock %}

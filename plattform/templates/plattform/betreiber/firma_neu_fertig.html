@@ -1,0 +1,9 @@
+{% extends "plattform/betreiber/basis.html" %}
+{% block titel %}Firma angelegt{% endblock %}
+{% block inhalt %}
+<div class="karte" style="max-width:640px"><h1>{{ m.name }} ist angelegt (Nr. {{ m.nr }})</h1>
+  <table class="schlicht"><tr><th>Anmeldung</th><td>/anmelden/</td></tr><tr><th>Benutzername</th><td><code>{{ benutzer }}</code></td></tr>
+    <tr><th>Startpasswort</th><td><code style="font-size:18px">{{ passwort }}</code></td></tr><tr><th>Firmenkennung</th><td><code>{{ m.kennung }}</code></td></tr></table>
+  <p class="meldung warning">Startpasswort nur jetzt sichtbar – bitte sicher an den Kunden übergeben. Es muss bei der ersten Anmeldung geändert werden.</p>
+  <p><a class="btn" href="{% url 'betreiber:firma' m.nr %}">Zur Firma</a></p></div>
+{% endblock %}

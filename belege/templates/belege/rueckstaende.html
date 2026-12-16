@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Rückstände{% endblock %}
+{% block inhalt %}
+<div class="kopf">
+  <div><h1>Rückstände</h1><div class="unter">Auftragspositionen, die noch nachgeliefert werden. „Lieferbar“, sobald der freie Bestand reicht.</div></div>
+</div>
+{% for a in auftraege %}
+<div class="karte">
+  <div class="kopf" style="margin-bottom:8px">
+    <div><h2 style="margin:0"><a href="{% url 'belege:detail' a.beleg.pk %}">{{ a.beleg }}</a>
+      {% if a.lieferbar %}<span class="marke-status abgeschlossen">lieferbar</span>{% else %}<span class="marke-status entwurf">wartet</span>{% endif %}</h2>
+      <div class="unter">{{ a.beleg.kunde|default:a.beleg.laufkunde|default:"ohne Kunde" }} · {{ a.beleg.datum|date:"d.m.Y" }}</div></div>
+    <div class="aktionen">
+      <form method="post" action="{% url 'belege:rueckstand_liefern' a.beleg.pk 'LS' %}">{% csrf_token %}<button class="btn">Lieferschein</button></form>
+      <form method="post" action="{% url 'belege:rueckstand_liefern' a.beleg.pk 'RE' %}">{% csrf_token %}<button class="btn primaer">Rechnung</button></form>
+    </div>
+  </div>
+  <div class="tabelle-rahmen"><table>
+    <thead><tr><th>Artikel</th><th class="zahl">Menge</th><th class="zahl">Bestand</th><th class="zahl">frei</th><th></th></tr></thead>
+    <tbody>{% for p in a.positionen %}
+      <tr><td><strong>{{ p.artikelnummer }}</strong> {{ p.bezeichnung }}{% if p.kommission %} <span class="gedimmt">· {{ p.kommission }}</span>{% endif %}</td>
+        <td class="zahl">{{ p.menge|zahl }}</td>
+        <td class="zahl">{% if p.artikel %}{{ p.artikel.bestand|zahl }}{% else %}–{% endif %}</td>
+        <td class="zahl">{% if p.artikel %}{{ p.artikel.frei|zahl }}{% else %}–{% endif %}</td>
+        <td>{% if p.lieferbar %}✅{% else %}⏳{% endif %}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+</div>
+{% empty %}<div class="karte leer">Keine offenen Rückstände. Im Auftrag eine Position auf „Rückstand“ stellen, dann erscheint sie hier.</div>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,63 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Fahrer & Fahrten{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>🚚 Fahrer &amp; Fahrten – {{ monat_text }}</h1>
+  <div class="unter">{% if abschluss %}🔒 Abgeschlossen am {{ abschluss.abgeschlossen_am|date:"d.m.Y H:i" }} von {{ abschluss.abgeschlossen_von|default:"–" }}{% else %}Monat offen{% endif %}</div></div>
+  <div class="aktionen">
+    <a class="btn" href="?monat={{ vor }}" title="Vormonat">◀</a>
+    <form method="get"><input type="month" name="monat" value="{{ monat_param }}" onchange="this.form.submit()" aria-label="Monat"></form>
+    <a class="btn" href="?monat={{ nach }}" title="Folgemonat">▶</a>
+    {% if chef %}<a class="btn" href="{% url 'touren:fahrer_stammdaten' %}">Fahrer &amp; Fahrzeuge</a>
+    <a class="btn" href="{% url 'touren:fahrten_einstellungen' %}">Einstellungen</a>{% endif %}
+  </div></div>
+
+{% if offen %}<div class="karte fahrer-warnung"><strong>Zu klären vor dem Monatsabschluss:</strong>
+  <ul>{% for t in offen %}<li>{{ t.datum|date:"d.m." }} {{ t.fahrer.kuerzel }} – {{ t.get_status_display }} seit {{ t.beginn|date:"H:i" }}
+    {% if chef %} · <a href="{% url 'touren:fahrten_arbeitstag' t.pk %}">korrigieren</a>{% endif %}</li>{% endfor %}</ul></div>{% endif %}
+
+<div class="karte"><h2 style="margin-top:0">Stundenzettel</h2>
+<div class="tabelle-rahmen"><table>
+  <thead><tr><th>Fahrer</th><th>Beschäftigung</th><th class="zahl">Tage</th><th class="zahl">Stunden</th><th class="zahl">Brutto</th><th>Hinweise</th><th>Ausgabe</th></tr></thead>
+  <tbody>{% for r in fahrer %}<tr><td><a href="{% url 'touren:fahrten_stundenzettel' r.f.pk %}?monat={{ monat_param }}">{{ r.f.kuerzel }} – {{ r.f.name }}</a>{% if not r.f.aktiv %} <span class="gedimmt">(inaktiv)</span>{% endif %}</td>
+    <td>{{ r.f.get_beschaeftigung_display }}</td><td class="zahl">{{ r.tage }}</td><td class="zahl">{{ r.stunden|zahl }}</td><td class="zahl">{{ r.brutto|euro }}</td>
+    <td>{% if r.ueber_limit %}<span class="minus">⚠ über Stundenlimit</span> {% endif %}{% if r.pruefen %}<span class="minus">{{ r.pruefen }} zu prüfen</span>{% endif %}</td>
+    <td><a href="{% url 'touren:fahrten_stundenzettel' r.f.pk %}?monat={{ monat_param }}&druck=1">Drucken</a> · <a href="{% url 'touren:fahrten_stundenzettel' r.f.pk %}?monat={{ monat_param }}&pdf=1">PDF</a> ·
+      <a href="{% url 'touren:fahrten_stundenzettel' r.f.pk %}?monat={{ monat_param }}&format=csv">CSV</a></td></tr>
+  {% empty %}<tr><td colspan="7" class="leer">Noch keine Fahrer angelegt.{% if chef %} <a href="{% url 'touren:fahrer_neu' %}">Fahrer anlegen</a>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+{% if chef %}<p><a href="{% url 'touren:fahrten_nachtragen' %}">Vergessenen Arbeitstag nachtragen</a></p>{% endif %}
+</div>
+
+<div class="karte"><h2 style="margin-top:0">Fahrtenbuch</h2>
+<div class="tabelle-rahmen"><table>
+  <thead><tr><th>Fahrzeug</th><th class="zahl">Fahrten</th><th class="zahl">km</th><th class="zahl">Kilometergeld</th><th>Hinweise</th><th>Ausgabe</th></tr></thead>
+  <tbody>{% for r in fahrzeuge %}<tr><td><a href="{% url 'touren:fahrten_fahrtenbuch' r.fz.pk %}?monat={{ monat_param }}">{{ r.fz }}</a></td>
+    <td class="zahl">{{ r.fahrten }}</td><td class="zahl">{{ r.km }}</td><td class="zahl">{{ r.geld|euro }}</td>
+    <td>{% if r.hinweise %}<span class="minus">{{ r.hinweise }} Kilometer-Hinweis(e)</span>{% endif %}</td>
+    <td><a href="{% url 'touren:fahrten_fahrtenbuch' r.fz.pk %}?monat={{ monat_param }}&druck=1">Drucken</a> · <a href="{% url 'touren:fahrten_fahrtenbuch' r.fz.pk %}?monat={{ monat_param }}&pdf=1">PDF</a> ·
+      <a href="{% url 'touren:fahrten_fahrtenbuch' r.fz.pk %}?monat={{ monat_param }}&format=csv">CSV</a></td></tr>
+  {% empty %}<tr><td colspan="6" class="leer">Noch keine Fahrzeuge angelegt.{% if chef %} <a href="{% url 'touren:fahrzeug_neu' %}">Fahrzeug anlegen</a>{% endif %}</td></tr>{% endfor %}</tbody></table></div></div>
+
+{% if chef %}
+<div class="karte"><h2 style="margin-top:0">Monatsabschluss</h2>
+  {% if abschluss %}
+  <form method="post" action="{% url 'touren:fahrten_monat' %}">{% csrf_token %}<input type="hidden" name="monat" value="{{ monat_param }}"><input type="hidden" name="aktion" value="entsperren">
+    <p>Der Monat ist gesperrt. Entsperren nur mit Grund – wird protokolliert.</p>
+    <input type="text" name="grund" required placeholder="Grund für das Entsperren" style="max-width:420px">
+    <button class="btn gefahr">🔓 Monat entsperren</button></form>
+  {% else %}
+  <form method="post" action="{% url 'touren:fahrten_monat' %}" onsubmit="return confirm('{{ monat_text }} abschließen? Danach sind Zeiten und Fahrten gesperrt.')">{% csrf_token %}
+    <input type="hidden" name="monat" value="{{ monat_param }}"><input type="hidden" name="aktion" value="abschliessen">
+    <p>Sperrt alle Arbeitszeiten und Fahrten des Monats.{% if einstellung.stb_automatisch and einstellung.stb_email %} Danach gehen die CSV-Dateien automatisch an {{ einstellung.stb_email }}.{% endif %}</p>
+    <button class="btn primaer"{% if offen %} disabled title="Erst die offenen Tage klären"{% endif %}>🔒 Monat abschließen</button></form>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if korrekturen %}
+<div class="karte"><h2 style="margin-top:0">Änderungsprotokoll {{ monat_text }}</h2>
+<div class="tabelle-rahmen"><table>
+  <thead><tr><th>Wann</th><th>Wer</th><th>Fahrer</th><th>Tag</th><th>Was</th><th>Alt</th><th>Neu</th><th>Grund</th></tr></thead>
+  <tbody>{% for k in korrekturen %}<tr><td>{{ k.zeit|date:"d.m.Y H:i" }}</td><td>{{ k.benutzer|default:"–" }}</td><td>{{ k.fahrer.kuerzel|default:"–" }}</td>
+    <td>{{ k.datum|date:"d.m." }}</td><td>{{ k.feld }}</td><td>{{ k.alt }}</td><td>{{ k.neu }}</td><td>{{ k.grund }}</td></tr>{% endfor %}</tbody></table></div></div>
+{% endif %}
+{% endblock %}

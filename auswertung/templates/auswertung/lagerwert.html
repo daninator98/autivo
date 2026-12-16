@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Lagerwert{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>Lagerwert zum {{ stichtag|date:"d.m.Y" }}</h1>
+  <div class="unter">Bestand laut Lagerbuchungen am Stichtag × Einkaufspreis am Stichtag (Preis-Historie).</div></div>
+  <div class="aktionen">{% include "auswertung/_ausgabe.html" %}</div></div>
+{% include "auswertung/_reiter.html" %}
+<form class="filter" method="get">
+  <label>Stichtag <input type="date" name="stichtag" value="{{ stichtag|date:'Y-m-d' }}"></label>
+  <select name="warengruppe" aria-label="Warengruppe"><option value="">Alle Warengruppen</option>{% for w in warengruppen %}<option{% if request.GET.warengruppe == w %} selected{% endif %}>{{ w }}</option>{% endfor %}</select>
+  <button class="btn">Berechnen</button>
+</form>
+<div class="raster">
+  <div class="karte"><h2>Gesamt</h2><p style="font-size:28px;margin:4px 0"><strong>{{ summe|euro }}</strong></p>
+    <p class="gedimmt" style="margin:0">{{ anzahl }} Artikel mit Bestand{% if negativ %} · <span class="minus">{{ negativ }} mit negativem Bestand (mit 0 bewertet – bitte prüfen)</span>{% endif %}</p></div>
+  <div class="karte"><h2>Je Warengruppe</h2><table>{% for g in gruppen %}<tr><td>{{ g.warengruppe }}</td><td class="zahl gedimmt">{{ g.anzahl }}</td><td class="zahl">{{ g.wert|euro }}</td></tr>{% endfor %}</table></div>
+</div>
+<div class="tabelle-rahmen"><table>
+  <thead><tr><th>Artikel</th><th>Warengruppe</th><th class="zahl">Bestand</th><th class="zahl">EK</th><th class="zahl">Wert</th></tr></thead>
+  <tbody>{% for z in zeilen %}<tr{% if z.negativ %} style="background:#fff4e5"{% endif %}><td><a href="{% url 'artikel:detail' z.artikel.pk %}">{{ z.artikel.artikelnummer }}</a> {{ z.artikel.bezeichnung }}</td>
+    <td>{{ z.artikel.warengruppe }}</td><td class="zahl">{{ z.menge|zahl }}</td><td class="zahl">{{ z.ek|euro }}</td><td class="zahl">{{ z.wert|euro }}</td></tr>
+  {% empty %}<tr><td colspan="5" class="leer">Kein Bestand zum Stichtag.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% if anzahl > 1000 %}<p class="gedimmt">Angezeigt: 1000 von {{ anzahl }} – vollständig im CSV/Druck.</p>{% endif %}
+{% endblock %}

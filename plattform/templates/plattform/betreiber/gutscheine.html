@@ -1,0 +1,9 @@
+{% extends "plattform/betreiber/basis.html" %}
+{% block titel %}Gutscheine{% endblock %}
+{% block inhalt %}
+<h1>Gutscheine &amp; Rabatte</h1>
+<div class="raster"><div class="karte"><h2>Neuer Gutschein</h2><form method="post">{% csrf_token %}{{ form.as_p }}<button class="btn primaer">Anlegen</button></form></div>
+<div class="karte"><h2>Vorhandene</h2><table class="schlicht"><tr><th>Code</th><th>Rabatt</th><th>gültig bis</th><th>eingelöst</th><th></th></tr>
+  {% for g in gutscheine %}<tr><td><code>{{ g.code }}</code><br><small>{{ g.beschreibung }}</small></td><td>{{ g.rabatt_prozent }} %</td><td>{{ g.gueltig_bis|date:"d.m.Y"|default:"–" }}</td><td>{{ g.eingeloest }}{% if g.max_einloesungen %}/{{ g.max_einloesungen }}{% endif %}</td>
+  <td>{% if g.aktiv %}<form method="post">{% csrf_token %}<button class="btn klein" name="aus" value="{{ g.pk }}">Deaktivieren</button></form>{% else %}inaktiv{% endif %}</td></tr>{% endfor %}</table></div></div>
+{% endblock %}

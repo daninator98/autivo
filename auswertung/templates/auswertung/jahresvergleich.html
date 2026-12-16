@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Mehrjahresvergleich{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>📅 Mehrjahresvergleich</h1><div class="unter">Umsatz netto je Monat über mehrere Jahre{% if filter_text %} · {{ filter_text }}{% endif %}. Rechnungen und Kassenbons, Gutschriften mindern; ohne Pfand.</div></div>
+  <div class="aktionen">{% include "auswertung/_ausgabe.html" %}</div></div>
+{% include "auswertung/_reiter.html" %}
+<form class="filter" method="get">
+  <label>bis Jahr <select name="jahr">{% for j in jahr_auswahl %}<option{% if j == bis_jahr %} selected{% endif %}>{{ j }}</option>{% endfor %}</select></label>
+  <label>Jahre <select name="jahre">{% for n in "23456" %}<option{% if n|add:0 == anzahl_jahre %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></label>
+  <select name="warengruppe" aria-label="Warengruppe"><option value="">alle Warengruppen</option>{% for w in warengruppen %}<option{% if w == warengruppe %} selected{% endif %}>{{ w }}</option>{% endfor %}</select>
+  {% if kunde %}<input type="hidden" name="kunde" value="{{ kunde.pk }}"><span>Kunde: <strong>{{ kunde.name }}</strong> <a href="?jahr={{ bis_jahr }}&amp;jahre={{ anzahl_jahre }}">✕</a></span>{% endif %}
+  <button class="btn">Anzeigen</button>
+</form>
+<div class="tabelle-rahmen"><table>
+  <thead><tr><th>Monat</th>{% for j in jahre %}<th class="zahl">{{ j }}</th>{% endfor %}<th class="zahl">Veränderung</th></tr></thead>
+  <tbody>{% for z in zeilen %}<tr><td>{{ z.monat }}</td>{% for w in z.werte %}<td class="zahl">{{ w|euro }}</td>{% endfor %}
+    <td class="zahl {% if z.diff < 0 %}minus{% endif %}">{% if z.diff is not None %}{% if z.diff > 0 %}+{% endif %}{{ z.diff|zahl }} %{% else %}–{% endif %}</td></tr>{% endfor %}</tbody>
+  <tfoot>
+    <tr><td><strong>Summe</strong></td>{% for w in summe %}<td class="zahl"><strong>{{ w|euro }}</strong></td>{% endfor %}<td class="zahl">{% if summe_diff is not None %}{% if summe_diff > 0 %}+{% endif %}{{ summe_diff|zahl }} %{% else %}–{% endif %}</td></tr>
+    <tr><td>Bis {{ stichtag|date:"d.m." }} <span class="gedimmt">(gleicher Stichtag)</span></td>{% for w in bis_heute %}<td class="zahl">{{ w|euro }}</td>{% endfor %}<td class="zahl">{% if bis_heute_diff is not None %}{% if bis_heute_diff > 0 %}+{% endif %}{{ bis_heute_diff|zahl }} %{% else %}–{% endif %}</td></tr>
+  </tfoot>
+</table></div>
+<p class="gedimmt">Veränderung = letztes gegenüber vorletztem Jahr. „Bis {{ stichtag|date:"d.m." }}“ vergleicht jedes Jahr bis zum gleichen Kalendertag – fair auch mitten im Jahr.</p>
+{% endblock %}

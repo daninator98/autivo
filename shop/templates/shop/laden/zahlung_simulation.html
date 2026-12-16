@@ -1,0 +1,8 @@
+{% extends "shop/laden/basis.html" %}{% load autivo %}
+{% block titel %}Zahlung (Test){% endblock %}
+{% block inhalt %}
+<h1>Testzahlung</h1>
+<div class="sh-box"><p>Der Shop ist im <strong>Testmodus</strong>: Es ist noch kein Zahlungsanbieter verbunden. Hier wird keine echte Zahlung ausgeführt.</p>
+<p>Bestellung {{ b.nummer }} · {{ b.zu_zahlen|euro }}</p>
+<form method="post">{% csrf_token %}<button class="sh-knopf">Zahlung simulieren</button></form></div>
+{% endblock %}

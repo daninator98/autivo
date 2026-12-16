@@ -1,0 +1,37 @@
+{% extends "webseite/basis.html" %}
+{% block inhalt %}
+<section class="w-abschnitt"><div class="w-breite">
+  <h1 style="color:var(--navy)">Autivo herunterladen</h1>
+  <p class="w-unter">Ein Zugang für alle Geräte – im Browser, als PC-Programm und als App. Überall dieselben Daten.
+    Aktuelle Version: {{ version }}. Anmelden mit dem Benutzernamen und Passwort Ihrer Firma.</p>
+  <div class="w-kacheln">
+    <div class="w-kachel"><span class="symbol" aria-hidden="true">💻</span><h2>Windows-PC</h2>
+      <p>Für Theke, Kasse und Büro: Bondruck ohne Druckdialog, Hand-Scanner, automatische Updates.</p>
+      {% if downloads.pc %}
+        <a class="w-knopf" href="{{ downloads.pc.url }}" download>Herunterladen ({{ downloads.pc.mb }} MB)</a>
+        {% if downloads.msi %}<span class="klein"><a href="{{ downloads.msi.url }}" download>MSI-Paket für die Verteilung durch die IT</a></span>{% endif %}
+        <ol><li>Warnt der Browser: <strong>„Behalten“</strong> wählen.</li>
+          <li>Datei im Ordner <strong>Downloads</strong> doppelklicken.</li>
+          <li>Meldet Windows „Der Computer wurde geschützt“: <strong>Weitere Informationen → Trotzdem ausführen</strong>.</li>
+          <li>Autivo im Startmenü starten und anmelden.</li></ol>
+      {% else %}<p class="klein">Wird in Kürze bereitgestellt.</p>{% endif %}</div>
+    <div class="w-kachel"><span class="symbol" aria-hidden="true">🤖</span><h2>Android</h2>
+      <p>App mit Kamera-Scanner, Fotos und Fingerabdruck-Anmeldung.</p>
+      {% if downloads.android %}
+        <a class="w-knopf" href="{{ downloads.android.url }}" download>Herunterladen ({{ downloads.android.mb }} MB)</a>
+        <ol><li>Diese Seite am Handy öffnen und herunterladen.</li>
+          <li>Datei antippen, „Installation aus dieser Quelle“ einmalig erlauben.</li></ol>
+      {% else %}<p class="klein">Wird in Kürze bereitgestellt.</p>{% endif %}</div>
+    <div class="w-kachel"><span class="symbol" aria-hidden="true">📱</span><h2>iPhone / iPad</h2>
+      <p>Die App im App Store folgt. Bis dahin als Web-App mit eigenem Symbol:</p>
+      <ol><li><a href="{{ app_anmelden }}">Autivo</a> in <strong>Safari</strong> öffnen.</li>
+        <li>Auf <strong>Teilen</strong> (Quadrat mit Pfeil) tippen.</li>
+        <li><strong>„Zum Home-Bildschirm“</strong> → Hinzufügen.</li></ol></div>
+    <div class="w-kachel"><span class="symbol" aria-hidden="true">🌐</span><h2>Im Browser</h2>
+      <p>Ohne Installation – in Chrome, Edge, Firefox oder Safari, am PC, Tablet und Handy.</p>
+      <a class="w-knopf" href="{{ app_anmelden }}">Autivo im Browser öffnen</a></div>
+  </div>
+  <p style="margin-top:32px">Noch kein Zugang? <a href="{% url 'webseite:preise' %}">Pakete ansehen</a> oder
+    <a href="{{ app_registrieren }}">30 Tage kostenlos testen</a>.</p>
+</div></section>
+{% endblock %}

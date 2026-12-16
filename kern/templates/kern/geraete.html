@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block titel %}Meine Geräte{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>Meine Geräte</h1>
+  <div class="unter">PC-Programm, Handy-Apps und installierte Web-App, auf denen du angemeldet bist.</div></div></div>
+<div class="karte">
+  {% include "kern/_geraete_tabelle.html" with abmeldbar=True %}
+  <form method="post" style="margin-top:12px" onsubmit="return confirm('Wirklich überall abmelden? Auch dieses Fenster wird abgemeldet.')">{% csrf_token %}
+    <button class="btn gefahr" name="aktion" value="alle">Auf allen Geräten abmelden</button>
+    <span class="gedimmt">Beendet alle Geräte-Anmeldungen und alle Browser-Sitzungen – auch diese.</span>
+  </form>
+</div>
+
+<div class="karte" id="herunterladen">
+  <h2>Programm &amp; Apps herunterladen</h2>
+  <p class="gedimmt">Alle Formen nutzen denselben Server – du siehst überall dieselben Daten. Aktuelle Version: {{ version }}.</p>
+  <div class="download-raster">
+    <div class="download">
+      <div class="download-titel">💻 Windows-PC</div>
+      <p>Programm für Theke, Kasse und Büro: Bondruck ohne Druckdialog, Hand-Scanner, automatische Updates.</p>
+      {% if downloads.pc %}
+        <a class="btn primaer" href="{{ downloads.pc.url }}" download>Herunterladen ({{ downloads.pc.mb }} MB)</a>
+        {% if downloads.msi %}<div class="klein"><a href="{{ downloads.msi.url }}" download>MSI-Paket für die Verteilung durch die IT</a></div>{% endif %}
+        <ol class="klein">
+          <li>Warnt der Browser beim Herunterladen: <strong>„Behalten“</strong> wählen.</li>
+          <li>Datei im Ordner <strong>Downloads</strong> doppelklicken.</li>
+          <li>Meldet Windows „Der Computer wurde durch Windows geschützt“: <strong>Weitere Informationen → Trotzdem ausführen</strong>.</li>
+          <li>Danach Autivo im Startmenü oder auf dem Desktop starten.</li>
+        </ol>
+      {% else %}<p class="gedimmt">Noch nicht bereitgestellt.</p>{% endif %}
+    </div>
+    <div class="download">
+      <div class="download-titel">🤖 Android</div>
+      <p>App mit Kamera-Scanner, Fotos und Fingerabdruck-Anmeldung.</p>
+      {% if downloads.android %}
+        <a class="btn primaer" href="{{ downloads.android.url }}" download>Herunterladen ({{ downloads.android.mb }} MB)</a>
+        <ol class="klein">
+          <li>Diese Seite am Handy öffnen und herunterladen.</li>
+          <li>Datei antippen, „Installation aus dieser Quelle“ einmalig erlauben.</li>
+        </ol>
+      {% else %}<p class="gedimmt">Noch nicht bereitgestellt.</p>{% endif %}
+    </div>
+    <div class="download">
+      <div class="download-titel">🍎 iPhone / iPad</div>
+      <p>Die App aus dem App Store folgt. Bis dahin als Web-App:</p>
+      <ol class="klein">
+        <li>Diese Seite in <strong>Safari</strong> öffnen.</li>
+        <li>Unten auf <strong>Teilen</strong> (Quadrat mit Pfeil) tippen.</li>
+        <li><strong>„Zum Home-Bildschirm“</strong> → Hinzufügen.</li>
+      </ol>
+    </div>
+  </div>
+</div>
+{% endblock %}

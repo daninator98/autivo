@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Lagerplätze{% endblock %}
+{% block inhalt %}
+{% include "lager/_reiter.html" %}
+<div class="raster-2">
+  <div class="tabelle-rahmen">
+  <table>
+    <thead><tr><th>Lagerplatz</th><th>Beschreibung</th><th class="zahl">Artikel</th><th class="zahl">Menge gesamt</th></tr></thead>
+    <tbody>
+    {% for p in liste %}
+      <tr><td><strong>{{ p.bezeichnung }}</strong></td><td>{{ p.beschreibung }}</td>
+        <td class="zahl">{{ p.artikel_anzahl }}</td><td class="zahl">{{ p.menge|zahl }}</td></tr>
+    {% empty %}<tr><td colspan="4" class="leer">Noch keine Lagerplätze angelegt.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <form method="post" class="karte">
+    {% csrf_token %}
+    <h2>Neuer Lagerplatz</h2>
+    {% include "teile/felder.html" %}
+    <button class="btn primaer" type="submit">Anlegen</button>
+  </form>
+</div>
+{% endblock %}

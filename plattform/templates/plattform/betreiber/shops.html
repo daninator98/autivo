@@ -1,0 +1,17 @@
+{% extends "plattform/betreiber/basis.html" %}
+{% block titel %}Shops{% endblock %}
+{% block inhalt %}
+<h1>Autivo Shop – alle Firmen</h1>
+<p class="gedimmt">Shop für eine Firma einrichten, die das nicht selbst machen möchte: unten bei der Firma „Shop einrichten“. Ändern geht, solange die Firma den Support-Zugang freigegeben hat.</p>
+<p>Shop-Ziel für CNAME: <code>{{ ziel|default:"(AUTIVO_SHOP_DOMAIN fehlt)" }}</code> · Vorschau: <code>*.vorschau.{{ basis|default:"…" }}</code></p>
+<div class="karte"><h2>Domains</h2><table class="schlicht"><tr><th>Firma</th><th>Domain</th><th>Status</th><th>geprüft</th><th>Meldung</th><th></th></tr>
+{% for d in domains %}<tr><td>{{ d.mandant.nr }} · {{ d.mandant.name }}</td><td><code>{{ d.domain }}</code>{% if d.haupt %} ★{% endif %}</td>
+  <td>{{ d.get_status_display }}</td><td>{{ d.geprueft_am|date:"d.m. H:i"|default:"–" }}</td><td><small>{{ d.meldung }}</small></td>
+  <td><form method="post">{% csrf_token %}<button class="btn klein" name="pruefen" value="{{ d.pk }}">Prüfen</button></form></td></tr>
+{% empty %}<tr><td colspan="6">Noch keine Shop-Domain eingetragen.</td></tr>{% endfor %}</table></div>
+<div class="karte"><h2>Firmen</h2><table class="schlicht"><tr><th>Firma</th><th>Shop gebucht</th><th>Support-Freigabe</th><th>Vorschau-Adresse</th><th></th></tr>
+{% for m, v, gebucht, freigabe in firmen %}<tr><td><a href="{% url 'betreiber:firma' m.nr %}">{{ m.nr }} · {{ m.name }}</a></td><td>{% if gebucht %}✅{% else %}–{% endif %}</td>
+  <td>{% if freigabe %}✅ bis {{ m.support_erlaubt_bis|date:"d.m. H:i" }}{% else %}–{% endif %}</td><td><code>{{ v|default:"–" }}</code></td>
+  <td><a class="btn klein" href="{% url 'betreiber:shop_firma' m.nr %}">Shop einrichten</a></td></tr>
+{% empty %}<tr><td colspan="5">Keine Firmen.</td></tr>{% endfor %}</table></div>
+{% endblock %}

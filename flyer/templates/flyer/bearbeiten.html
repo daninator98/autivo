@@ -1,0 +1,56 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Flyer: {{ f.titel }}{% endblock %}
+{% block inhalt %}
+<div class="kopf">
+  <div><h1>📣 {{ f.titel }}</h1><div class="unter">{{ posten|length }} Artikel · Farbschema {{ f.get_farbe_display }}</div></div>
+  <div class="aktionen">
+    <form method="post" data-warten="KI schreibt …">{% csrf_token %}<button name="aktion" value="ki" class="btn" {% if not ki_bereit %}disabled title="KI nicht eingerichtet"{% endif %}>🤖 Texte von der KI</button></form>
+    <a class="btn primaer" href="{% url 'flyer:druck' f.pk %}" target="_blank">Vorschau / Drucken / PDF</a>
+    <form method="post" action="{% url 'flyer:loeschen' f.pk %}" onsubmit="return confirm('Flyer löschen?')">{% csrf_token %}<button class="btn gefahr">Löschen</button></form>
+  </div>
+</div>
+
+<div class="karte">
+  <h2>Artikel hinzufügen</h2>
+  <form method="get" class="filter" style="margin:0">
+    <input type="search" name="q" value="{{ q }}" placeholder="Artikel suchen (Nummer, Bezeichnung, Marke) …" style="width:380px">
+    <button class="btn" type="submit">Suchen</button>
+  </form>
+  {% if treffer is not None %}
+  <table style="margin-top:10px">
+    {% for a in treffer %}
+      <tr><td>{% if a.bild %}🖼️ {% endif %}<strong>{{ a.artikelnummer }}</strong> {{ a.bezeichnung }} <span class="gedimmt">{{ a.hersteller }}</span></td>
+        <td class="zahl">{{ a.vk_brutto|euro }}</td>
+        <td class="zahl"><form method="post">{% csrf_token %}<input type="hidden" name="aktion" value="artikel"><input type="hidden" name="artikel" value="{{ a.pk }}">
+          <button class="btn klein primaer">+ In den Flyer</button></form></td></tr>
+    {% empty %}<tr><td class="gedimmt">Nichts gefunden.</td></tr>{% endfor %}
+  </table>
+  <p class="gedimmt" style="margin-bottom:0">Aktionspreis-Vorschlag: VK brutto −10 %, auf ,99 gerundet. Bilder: eigenes Artikelbild, sonst Bild-Link aus der Lieferanten-Preisliste (später TecDoc).</p>
+  {% endif %}
+</div>
+
+<form method="post" class="karte">
+  {% csrf_token %}
+  <input type="hidden" name="aktion" value="kopf">
+  <h2>Gestaltung</h2>
+  {% include "teile/felder.html" with form=form %}
+  <h2>Artikel im Flyer</h2>
+  <div class="tabelle-rahmen"><table>
+    <thead><tr><th>Bild</th><th>Bezeichnung / Werbetext</th><th>Aktionspreis €</th><th>Statt €</th><th></th></tr></thead>
+    <tbody>
+    {% for p in posten %}
+      <tr>
+        <td>{% if p.bild %}<img src="{{ p.bild }}" alt="" style="width:56px;height:56px;object-fit:contain">{% else %}<span class="gedimmt">kein Bild</span>{% endif %}</td>
+        <td><input type="text" name="bez_{{ p.pk }}" value="{{ p.bezeichnung }}" style="margin-bottom:4px">
+          <input type="text" name="text_{{ p.pk }}" value="{{ p.werbetext }}" placeholder="Werbetext (optional)">
+          <div class="gedimmt" style="font-size:12px">{{ p.hersteller }} · Art.-Nr. {{ p.artikelnummer }}</div></td>
+        <td><input type="text" name="preis_{{ p.pk }}" value="{{ p.preis_brutto|stringformat:'s' }}" class="klein"></td>
+        <td><input type="text" name="statt_{{ p.pk }}" value="{{ p.statt_brutto|default_if_none:''|stringformat:'s' }}" class="klein"></td>
+        <td><button name="posten" value="{{ p.pk }}" formaction="" onclick="this.form.aktion.value='entfernen'" class="btn klein gefahr" title="Entfernen">✕</button></td>
+      </tr>
+    {% empty %}<tr><td colspan="5" class="leer">Noch keine Artikel – oben suchen und hinzufügen.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+  <div class="aktionen" style="margin-top:14px"><button class="btn primaer" type="submit">Speichern</button></div>
+</form>
+{% endblock %}

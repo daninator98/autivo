@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Reklamationen{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>Einkauf</h1><div class="unter">Reklamationen von Kunden – mit Zeitleiste, Fotos und Weg zum Lieferanten.</div></div>
+  <div class="aktionen"><a class="btn primaer" href="{% url 'einkauf:reklamation_neu' %}">+ Reklamation erfassen</a></div></div>
+{% include "einkauf/_reiter.html" %}
+<form class="filter" method="get">
+  <input type="search" name="q" value="{{ request.GET.q }}" placeholder="Nummer, Teil, Kunde oder Belegnummer">
+  <select name="status" aria-label="Status"><option value="offen"{% if filter == 'offen' %} selected{% endif %}>Offene</option><option value="alle"{% if filter == 'alle' %} selected{% endif %}>Alle</option>
+    {% for k, n in status %}<option value="{{ k }}"{% if filter == k %} selected{% endif %}>{{ n }}</option>{% endfor %}</select>
+  <button class="btn">Anzeigen</button>
+</form>
+<div class="tabelle-rahmen"><table>
+  <thead><tr><th>Nr.</th><th>Datum</th><th>Teil</th><th>Art</th><th>Kunde</th><th>Lieferant</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for r in seite %}<tr>
+    <td><a href="{% url 'einkauf:reklamation' r.pk %}">{{ r.nummer }}</a></td><td>{{ r.erstellt_am|date:"d.m.Y" }}</td>
+    <td>{{ r.menge|zahl }} × {{ r.bezeichnung }}</td><td>{{ r.get_art_display }}</td>
+    <td>{{ r.kunde.name|default:"–" }}{% if r.kundenbeleg %} <span class="gedimmt">({{ r.kundenbeleg.nummer }})</span>{% endif %}</td>
+    <td>{{ r.lieferant|default:"–" }}</td>
+    <td><span class="marke-status {% if r.ist_offen %}offen{% elif r.status == 'abgelehnt' %}grau{% else %}abgeschlossen{% endif %}">{{ r.get_status_display }}</span></td></tr>
+  {% empty %}<tr><td colspan="7" class="leer">Keine Reklamationen.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% include "teile/seiten.html" %}
+{% endblock %}

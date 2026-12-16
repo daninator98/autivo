@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Bestellungen{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>Einkauf</h1></div></div>
+{% include "einkauf/_reiter.html" %}
+<form class="filter" method="get">
+  <select name="status" onchange="this.form.submit()">
+    <option value="offen" {% if status == 'offen' %}selected{% endif %}>Offen (Entwurf, bestellt, teilgeliefert)</option>
+    <option value="" {% if status == '' %}selected{% endif %}>Alle</option>
+    {% for w, n in stati %}<option value="{{ w }}" {% if status == w %}selected{% endif %}>{{ n }}</option>{% endfor %}
+  </select>
+</form>
+<div class="tabelle-rahmen">
+<table>
+  <thead><tr><th>Bestellung</th><th>Lieferant</th><th>Status</th><th>Bestellt am</th><th class="zahl">Positionen</th><th class="zahl">Summe netto</th></tr></thead>
+  <tbody>
+  {% for b in seite %}
+    <tr>
+      <td><a href="{% url 'einkauf:bestellung' b.pk %}">{{ b.nummer|default:"Entwurf" }}</a></td>
+      <td>{{ b.lieferant }}</td>
+      <td><span class="marke-status {% if b.status == 'entwurf' %}entwurf{% elif b.status == 'geliefert' %}abgeschlossen{% elif b.status == 'storniert' %}grau{% else %}offen{% endif %}">{{ b.get_status_display }}</span></td>
+      <td>{{ b.bestellt_am|date:"d.m.Y H:i"|default:"–" }}</td>
+      <td class="zahl">{{ b.anzahl }}</td>
+      <td class="zahl">{{ b.summe_netto|euro }}</td>
+    </tr>
+  {% empty %}<tr><td colspan="6" class="leer">Keine Bestellungen. Teile über die Teileanfrage oder den Bestellvorschlag bestellen.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "teile/seiten.html" %}
+{% endblock %}

@@ -1,0 +1,22 @@
+{% load static autivo %}<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><title>Tagesbericht {{ b.tag|date:"d.m.Y" }}</title>
+<link rel="stylesheet" href="{% static 'css/autivo.css' %}">{% include "touren/_druck_seiten.html" %}</head>
+<body><div class="druck-seite">
+  {% include "belege/_druck_kopf.html" with anschrift="" %}
+  <h1>Tagesbericht Mitarbeiter – {{ b.tag|date:"l, d.m.Y" }}</h1>
+  <table>
+    <thead><tr><th>Kürzel</th><th>Name</th><th>Beginn</th><th>Ende</th><th>Pausen</th><th class="zahl">Pause</th><th class="zahl">Arbeitszeit</th><th>Hinweis</th></tr></thead>
+    <tbody>{% for z in b.zeilen %}<tr><td>{{ z.f.kuerzel }}</td><td>{{ z.f.name }}{% if z.ist_fahrer %} (Fahrer){% endif %}</td>
+      <td>{{ z.beginn|time:"H:i"|default:"–" }}</td><td>{{ z.ende|time:"H:i"|default:"–" }}</td>
+      <td>{{ z.pausen_liste|join:", "|default:"–" }}</td><td class="zahl">{{ z.pausen_text }}</td><td class="zahl">{{ z.netto_text }}</td><td>{{ z.hinweis }}</td></tr>
+    {% empty %}<tr><td colspan="8">Keine Arbeitszeiten an diesem Tag.</td></tr>{% endfor %}</tbody>
+    <tfoot class="summen"><tr><td colspan="6">Summe Arbeitszeit</td><td class="zahl">{{ b.summe_text }} h</td><td>= {{ b.stunden|zahl }} Std.</td></tr></tfoot>
+  </table>
+  {% if b.fehlen %}<p>Ohne Zeiterfassung an diesem Tag: {% for f in b.fehlen %}{{ f.kuerzel }} {{ f.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+  {% if b.fahrten %}<h2>Touren</h2>
+  <table><thead><tr><th>Tour</th><th>Fahrer</th><th>Fahrzeug</th><th>Unterwegs</th><th class="zahl">Stopps</th><th class="zahl">km Tacho</th><th class="zahl">km GPS</th></tr></thead>
+    <tbody>{% for r in b.fahrten %}<tr><td>{{ r.f.titel }}</td><td>{{ r.fahrer }}</td><td>{{ r.f.fahrzeug|default:"–" }}</td>
+      <td>{% if r.beginn %}{{ r.beginn|time:"H:i" }}–{{ r.ende|time:"H:i"|default:"…" }}{% else %}–{% endif %}</td>
+      <td class="zahl">{{ r.erledigt }} / {{ r.gesamt }}</td><td class="zahl">{{ r.f.km_gefahren|default:"–" }}</td><td class="zahl">{{ r.f.km_gps|default:"–" }}</td></tr>{% endfor %}</tbody></table>{% endif %}
+  <p class="gedimmt" style="font-size:10px;margin-top:20px">Zeiten nach Serverzeit erfasst. Nachträgliche Änderungen sind mit Grund protokolliert. Erstellt {{ jetzt|date:"d.m.Y H:i" }}.</p>
+</div></body></html>

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block titel %}Arbeitstag nachtragen{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>＋ Arbeitstag nachtragen</h1><div class="unter">Wird als „nachträglich geändert“ markiert und protokolliert.</div></div>
+  <div class="aktionen"><a class="btn" href="{% url 'touren:fahrten' %}">Zurück</a></div></div>
+<form method="post" class="karte">{% csrf_token %}
+  <div class="feld"><label for="fahrer">Fahrer</label><select id="fahrer" name="fahrer" required>{% for f in fahrer %}<option value="{{ f.pk }}">{{ f.kuerzel }} – {{ f.name }}</option>{% endfor %}</select></div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
+    <div class="feld"><label for="beginn">Beginn</label><input type="datetime-local" id="beginn" name="beginn" required></div>
+    <div class="feld"><label for="ende">Ende</label><input type="datetime-local" id="ende" name="ende" required></div>
+    <div class="feld"><label for="pause_beginn">Pause von (optional)</label><input type="datetime-local" id="pause_beginn" name="pause_beginn"></div>
+    <div class="feld"><label for="pause_ende">Pause bis</label><input type="datetime-local" id="pause_ende" name="pause_ende"></div></div>
+  <div class="feld"><label for="grund">Grund (Pflicht)</label><input type="text" id="grund" name="grund" required minlength="3"></div>
+  <button class="btn primaer" style="margin-top:10px">Nachtragen</button>
+</form>
+{% endblock %}

@@ -1,0 +1,132 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}{{ b }}{% endblock %}
+{% block inhalt %}
+<div class="kopf">
+  <div>
+    <h1>{% if b.ist_anzahlung %}Anzahlungsrechnung{% else %}{{ b.get_typ_display }}{% endif %} {{ b.nummer }} <span class="marke-status abgeschlossen">Abgeschlossen</span>
+      {% if b.typ == 'RE' %}{% if b.offen > 0 %}<span class="marke-status offen">offen {{ b.offen|euro }}</span>{% else %}<span class="marke-status abgeschlossen">bezahlt</span>{% endif %}{% endif %}
+    </h1>
+    <div class="unter">vom {{ b.datum|date:"d.m.Y" }} · abgeschlossen von {{ b.abgeschlossen_von|default:"–" }} am {{ b.abgeschlossen_am|date:"d.m.Y H:i" }}</div>
+  </div>
+  <div class="aktionen">
+    {% if platz_link %}<a class="btn primaer" href="{{ platz_link }}" title="Zurück in die Belegerfassung">⌨ Zur Belegerfassung</a>{% endif %}
+    <a class="btn" href="{% url 'belege:druck' b.pk %}" target="_blank">Drucken{% if not pdf_verfuegbar %} / PDF{% endif %}</a>
+    {% if pdf_verfuegbar %}<a class="btn" href="{% url 'belege:pdf' b.pk %}" target="_blank" title="{% if b.typ == 'RE' or b.typ == 'GU' %}Mit eingebetteter E-Rechnung (ZUGFeRD), wenn alle Angaben da sind{% endif %}">PDF</a>{% endif %}
+    {% if not nur_steuerberater and b.typ != 'BO' %}<a class="btn" href="{% url 'belege:senden' b.pk %}">✉ Per E-Mail</a>{% endif %}
+    {% if unterschrift_moeglich %}<form method="post" action="{% url 'belege:unterschrift_anfordern' b.pk %}">{% csrf_token %}<button class="btn" title="Kunde unterschreibt am Theke-Tablet oder per QR-Code am Handy">✍ Unterschreiben lassen</button></form>{% endif %}
+    {% if 'proforma' in druckvarianten %}<a class="btn" href="{% url 'belege:druck' b.pk %}?variante=proforma" target="_blank">Proforma</a>{% endif %}
+    {% if 'packschein' in druckvarianten %}<a class="btn" href="{% url 'belege:druck' b.pk %}?variante=packschein" target="_blank">Packschein</a>{% endif %}
+    {% if b.typ == 'RE' or b.typ == 'GU' %}<a class="btn" href="{% url 'belege:xrechnung' b.pk %}" title="E-Rechnung im Format XRechnung 3.0 (UBL)">E-Rechnung (XML)</a>{% endif %}
+    {% if b.typ == 'AU' and not nur_steuerberater or b.typ == 'AN' and not nur_steuerberater %}<a class="btn" href="{% url 'einkauf:fuer_auftrag' b.pk %}">Fehlende Teile bestellen</a>{% endif %}
+    {% if anzahlung_moeglich %}<details class="inline-details"><summary class="btn">Anzahlung …</summary>
+      <form method="post" action="{% url 'belege:anzahlung' b.pk %}" class="filter" style="margin:8px 0 0">{% csrf_token %}
+        <input type="text" name="betrag" class="mittel" placeholder="Betrag brutto" aria-label="Anzahlung brutto" required>
+        <button class="btn primaer">Anzahlungsrechnung erstellen</button>
+        {% if angezahlt %}<span class="gedimmt">bisher angezahlt: {{ angezahlt|euro }}</span>{% endif %}
+      </form></details>{% endif %}
+    {% if b.typ == 'LS' and bearbeiter %}<form method="post" action="{% url 'belege:nachtrag' b.pk %}">{% csrf_token %}<button class="btn" title="Vergessene Positionen: neuer Lieferschein zum selben Kunden, verknüpft mit diesem">＋ Nachtrag zum Lieferschein</button></form>{% endif %}
+    {% if rueckstand_offen %}<a class="btn" href="{% url 'belege:rueckstaende' %}" title="Diese Positionen werden bei „→ Lieferschein/Rechnung“ nicht übernommen">⏳ {{ rueckstand_offen }} im Rückstand</a>{% endif %}
+    {% for typ, name in nachfolger_typen %}
+      <form method="post" action="{% url 'belege:weiter' b.pk typ %}">{% csrf_token %}<button class="btn primaer">→ {{ name }} erstellen</button></form>
+    {% endfor %}
+  </div>
+</div>
+
+{% for s in b.stopps.all %}<p class="gedimmt" style="margin-top:-8px">🗺️ <a href="{% url 'touren:fahrt' s.fahrt_id %}">{{ s.fahrt }}</a>: {{ s.get_status_display }}{% if s.zeit %} {{ s.zeit|date:"d.m. H:i" }}{% endif %}{% if s.empfaenger %} an {{ s.empfaenger }}{% endif %}{% if s.unterschrift %} ✍{% endif %}{% if s.foto %} 📷{% endif %}</p>{% endfor %}
+{% for u in b.unterschriften.all %}<p class="gedimmt" style="margin-top:-8px">✍ Unterschrieben von <strong>{{ u.name }}</strong> am {{ u.erstellt_am|date:"d.m.Y H:i" }} · <a href="{% url 'belege:unterschrift_bild' u.pk %}" target="_blank">ansehen</a></p>{% endfor %}
+{% if kistenbelegungen is not None and bearbeiter %}<div class="gedimmt" style="margin-top:-8px;margin-bottom:10px">🧺
+  {% for kb in kistenbelegungen %}<a href="{% url 'kisten:packen' %}?kiste={{ kb.kiste.pk }}" title="Packen"><strong>{{ kb.kiste }}</strong></a> <span>({{ kb.kiste.get_status_display }})</span>{% if not forloop.last %} · {% endif %}{% empty %}Keine Kiste.{% endfor %}
+  <form method="post" action="{% url 'kisten:zuordnen' %}" style="display:inline">{% csrf_token %}<input type="hidden" name="beleg" value="{{ b.pk }}"><input type="hidden" name="weiter" value="{{ request.get_full_path }}">
+    <button class="btn-link" title="Nächste freie Kiste zuordnen">+ Kiste</button>
+    <button class="btn-link" name="packen" value="1" title="Kiste zuordnen und gleich packen">+ Kiste &amp; packen</button></form>
+  {% if b.kommissionier_hinweis %} · ⚠ {{ b.kommissionier_hinweis }}{% endif %}
+</div>{% endif %}
+{% if b.typ in 'AU LS RE' %}<div class="gedimmt" style="margin-top:-8px;margin-bottom:10px">📦
+  {% for s in sendungen %}<span>{{ s.get_dienst_display }} {% if s.link %}<a href="{{ s.link }}" target="_blank" rel="noopener">{{ s.nummer }}</a>{% else %}{{ s.nummer }}{% endif %}{% if bearbeiter %}<form method="post" action="{% url 'belege:sendung' b.pk %}" style="display:inline">{% csrf_token %}<button class="btn-link" name="loeschen" value="{{ s.pk }}" title="Sendungsnummer entfernen" aria-label="entfernen" onclick="return confirm('Sendungsnummer entfernen?')">✕</button></form>{% endif %}</span>{% if not forloop.last %} · {% endif %}{% empty %}Keine Sendungsnummer.{% endfor %}
+  {% if bearbeiter %}<details class="inline-details" style="display:inline-block"><summary class="btn-link">+ Sendungsnummer</summary>
+    <form method="post" action="{% url 'belege:sendung' b.pk %}" class="filter" style="margin:6px 0 0">{% csrf_token %}
+      <select name="dienst" aria-label="Paketdienst">{% for k, n in dienste %}<option value="{{ k }}">{{ n }}</option>{% endfor %}</select>
+      <input type="text" name="nummer" placeholder="Sendungsnummer" aria-label="Sendungsnummer" required data-scan="absenden" class="mittel">
+      <button class="btn primaer">Speichern</button></form></details>{% endif %}
+</div>{% endif %}
+{% if versand %}<p class="gedimmt" style="margin-top:-8px">✉ {% for v in versand %}{{ v.zeit|date:"d.m.Y H:i" }} an {{ v.an }}{% if not v.ok %} <span class="minus">({{ v.meldung|truncatechars:60 }})</span>{% endif %}{% if not forloop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+{% if kette or folgebelege %}
+<div class="karte kette">
+  Belegkette:
+  {% for v in kette %}<a href="{% url 'belege:detail' v.pk %}">{{ v }}</a> →{% endfor %}
+  <strong>{{ b }}</strong>
+  {% for n in folgebelege %} → <a href="{% url 'belege:detail' n.pk %}">{{ n }}</a>{% endfor %}
+</div>
+{% endif %}
+
+<div class="raster-2">
+  <div class="karte">
+    <h2>Positionen</h2>
+    <div class="tabelle-rahmen">
+    <table>
+      <thead><tr><th>Pos.</th><th>Artikelnr.</th><th>Bezeichnung</th><th class="zahl">Menge</th><th class="zahl">Preis netto</th><th class="zahl">Rabatt</th><th class="zahl">MwSt.</th><th class="zahl">Gesamt netto</th>{% intern %}<th class="zahl">EK netto</th><th class="zahl">Rohertrag</th>{% endintern %}</tr></thead>
+      <tbody>
+      {% for p in b.positionen.all %}
+        <tr>
+          <td>{{ p.pos }}</td>
+          <td>{% if p.artikel_id %}<a href="{% url 'artikel:detail' p.artikel_id %}">{{ p.artikelnummer }}</a>{% else %}{{ p.artikelnummer|default:"–" }}{% endif %}</td>
+          <td>{{ p.bezeichnung }}{% if p.langtext %}<div class="gedimmt langtext">{{ p.langtext|linebreaksbr }}</div>{% endif %}{% if p.status and b.typ == 'AU' %} <span class="marke-status {% if p.status == 'rueckstand' %}entwurf{% else %}abgeschlossen{% endif %}">{{ p.get_status_display }}</span>{% endif %}{% if p.kommission %}<div class="gedimmt">Kommission: {{ p.kommission }}</div>{% endif %}</td>
+          <td class="zahl">{{ p.menge|zahl }} {{ p.einheit }}</td>
+          <td class="zahl">{{ p.einzelpreis_netto|euro }}</td>
+          <td class="zahl">{% if p.rabatt_prozent %}{{ p.rabatt_prozent|zahl }} %{% endif %}</td>
+          <td class="zahl">{{ p.steuersatz|zahl }} %</td>
+          <td class="zahl">{{ p.gesamt_netto|euro }}</td>
+          {% intern %}<td class="zahl">{% if p.ek_netto is None %}<span class="gedimmt">–</span>{% else %}{{ p.ek_netto|euro }}{% endif %}</td>
+          <td class="zahl{% if p.rohertrag is not None and p.rohertrag < 0 %} preis-warnung{% endif %}">{% if p.rohertrag is None %}<span class="gedimmt">–</span>{% else %}{{ p.rohertrag|euro }}{% endif %}</td>{% endintern %}
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    <div style="display:flex;justify-content:flex-end">{% include "belege/_summen.html" %}</div>
+    {% include "belege/_rohertrag.html" %}
+  </div>
+  <div>
+    <div class="karte">
+      <h2>Kunde</h2>
+      <p class="pre" style="margin:0">{{ b.anschrift }}</p>
+      {% if b.kunde %}<p style="margin-bottom:0"><a href="{% url 'kunden:detail' b.kunde_id %}">{{ b.kunde.kundennummer }} öffnen</a></p>{% endif %}
+    </div>
+    <div class="karte">
+      <h2>Daten</h2>
+      <dl class="daten">
+        <dt>Belegdatum</dt><dd>{{ b.datum|date:"d.m.Y" }}</dd>
+        <dt>Leistungsdatum</dt><dd>{{ b.leistungsdatum|date:"d.m.Y" }}</dd>
+        {% if b.fahrzeug_anzeige %}<dt>Fahrzeug</dt><dd>{% if b.fahrzeug_id and b.kunde_id %}<a href="{% url 'kunden:fahrzeug' b.kunde_id b.fahrzeug_id %}">{{ b.fahrzeug_anzeige }}</a>{% else %}{{ b.fahrzeug_anzeige }}{% endif %}</dd>{% endif %}
+        {% if b.typ in 'AN AU RE' %}<dt>Zahlungsart</dt><dd>{{ b.zahlungsart_text }}</dd>{% endif %}
+        {% if b.faellig_am %}<dt>Fällig am</dt><dd>{{ b.faellig_am|date:"d.m.Y" }}</dd>{% endif %}
+        {% if b.lieferanschrift %}<dt>Lieferanschrift</dt><dd class="pre">{{ b.lieferanschrift }}</dd>{% endif %}
+        {% if b.skonto_bis %}<dt>Skonto</dt><dd>{{ b.skonto_prozent|zahl }} % bis {{ b.skonto_bis|date:"d.m.Y" }} ({{ b.skonto_betrag|euro }})</dd>{% endif %}
+        {% if not b.kunde and b.laufkunde %}<dt>Laufkunde</dt><dd class="pre">{{ b.laufkunde }}</dd>{% endif %}
+        {% if b.typ == 'GU' %}<dt>Ware zurück</dt><dd>{{ b.ware_zurueck|yesno:"ja,nein" }}</dd>{% endif %}
+      </dl>
+      {% if b.bemerkung %}<p class="pre">{{ b.bemerkung }}</p>{% endif %}
+    </div>
+    {% if b.typ == 'RE' %}
+    <div class="karte">
+      <h2>Zahlungen</h2>
+      <table>
+        {% for z in b.zahlungen.all %}
+          <tr><td>{{ z.datum|date:"d.m.Y" }}</td><td>{{ z.get_art_display }}</td><td class="zahl">{{ z.betrag|euro }}</td></tr>
+        {% empty %}<tr><td class="gedimmt">Noch keine Zahlung.</td></tr>{% endfor %}
+        {% if b.gutgeschrieben %}<tr><td colspan="2">Gutschriften</td><td class="zahl">{{ b.gutgeschrieben|euro }}</td></tr>{% endif %}
+        <tfoot><tr><td colspan="2">Offen</td><td class="zahl">{{ b.offen|euro }}</td></tr></tfoot>
+      </table>
+      {% if zahlung and darf.buero %}
+      <form method="post" action="{% url 'belege:zahlung' b.pk %}" style="margin-top:14px">
+        {% csrf_token %}
+        <h3>Zahlung erfassen</h3>
+        {% include "teile/felder.html" with form=zahlung %}
+        <button class="btn primaer" type="submit">Zahlung buchen</button>
+      </form>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

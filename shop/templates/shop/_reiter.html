@@ -1,0 +1,9 @@
+<div class="reiter">
+  <a href="{% url 'shop:start' %}" class="{% if aktiv == 'start' %}aktiv{% endif %}">Übersicht</a>
+  <a href="{% url 'shop:allgemein' %}" class="{% if aktiv == 'allgemein' %}aktiv{% endif %}">Allgemein</a>
+  <a href="{% url 'shop:recht' %}" class="{% if aktiv == 'recht' %}aktiv{% endif %}">Rechtliches{% if e.pflicht_fehlt %} ⚠{% endif %}</a>
+  <a href="{% url 'shop:zahlung' %}" class="{% if aktiv == 'zahlung' %}aktiv{% endif %}">Zahlung</a>
+  <a href="{% url 'shop:domain' %}" class="{% if aktiv == 'domain' %}aktiv{% endif %}">Domain</a>
+  <a href="{% url 'shop:bestellungen' %}" class="{% if aktiv == 'bestellungen' %}aktiv{% endif %}">Bestellungen{% if neue_bestellungen %} ({{ neue_bestellungen }}){% endif %}</a>
+  <a href="{% url 'shop:anfragen' %}" class="{% if aktiv == 'anfragen' %}aktiv{% endif %}">Widerruf/Rücksendung{% if neue_anfragen %} ({{ neue_anfragen }}){% endif %}</a>
+</div>

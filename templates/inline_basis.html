@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block koerper %}
+<main class="inhalt inline-inhalt">
+  {% if messages %}<ul class="meldungen">{% for m in messages %}<li class="{{ m.tags }}">{{ m }}</li>{% endfor %}</ul>{% endif %}
+  {% block inhalt %}{% endblock %}
+</main>
+{% endblock %}

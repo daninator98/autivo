@@ -1,0 +1,17 @@
+{% extends "shop/laden/basis.html" %}
+{% block titel %}Konto anlegen{% endblock %}
+{% block inhalt %}
+<div class="sh-schmal"><h1>Kundenkonto anlegen</h1>
+{% if fehler %}<div class="sh-meldung error">{{ fehler }}</div>{% endif %}
+<form method="post" class="sh-box sh-felder">{% csrf_token %}
+  <label>Name *<input name="name" value="{{ daten.name }}" required autocomplete="name"></label>
+  <label>E-Mail * (= Benutzername)<input type="email" name="email" value="{{ daten.email }}" required autocomplete="email"></label>
+  <label>Straße<input name="strasse" value="{{ daten.strasse }}"></label>
+  <label>PLZ<input name="plz" value="{{ daten.plz }}"></label><label>Ort<input name="ort" value="{{ daten.ort }}"></label>
+  <label>Telefon<input name="telefon" value="{{ daten.telefon }}"></label>
+  <label>Passwort *<input type="password" name="passwort" autocomplete="new-password" required></label>
+  <label>Passwort wiederholen *<input type="password" name="passwort2" autocomplete="new-password" required></label>
+  <input name="website" tabindex="-1" autocomplete="off" class="sh-honig" aria-hidden="true">
+  <p class="sh-grau">Mit dem Anlegen akzeptieren Sie unsere <a href="/info/datenschutz/">Datenschutzerklärung</a>.</p>
+  <button class="sh-knopf">Konto anlegen</button></form></div>
+{% endblock %}

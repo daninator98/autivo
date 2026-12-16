@@ -1,0 +1,5 @@
+﻿lieferanten_nr;name;strasse;plz;ort;telefon;bestell_email;lieferzeit_tage;anbindung
+L-D101;Demo Teilegroßhandel Süd;Industriering 12;70565;Stuttgart;030 23125900;bestellung@sued.example.com;1;E-Mail mit Bestellliste (CSV + Text)
+L-D102;Demo Autoteile Nord GmbH;Hafenstraße 88;28197;Bremen;069 90009901;order@nord.example.com;1;E-Mail mit Bestellliste (CSV + Text)
+L-D103;Demo Reifen- und Räderdienst West;Gewerbepark 5;44147;Dortmund;040 66969902;reifen@west.example.com;2;E-Mail mit Bestellliste (CSV + Text)
+L-D104;Demo Öl- und Chemievertrieb Ost;Chemiestraße 3;04129;Leipzig;0221 4710903;chemie@ost.example.com;3;E-Mail mit Bestellliste (CSV + Text)

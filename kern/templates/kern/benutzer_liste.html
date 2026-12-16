@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block titel %}Benutzer & Rechte{% endblock %}
+{% block inhalt %}
+<div class="kopf">
+  <div><h1>Benutzer &amp; Rechte</h1>
+    <div class="unter">Neue Benutzer melden sich mit einem Startpasswort an und müssen sofort ein eigenes festlegen.</div></div>
+  <div class="aktionen">
+    <a class="btn primaer" href="{% url 'benutzer_neu' %}">＋ Benutzer anlegen</a>
+    <a class="btn" href="{% url 'touren:fahrer_neu' %}" title="Fahrer melden sich nur mit Kürzel + PIN an">🚚 ＋ Fahrer (Kürzel + PIN)</a>
+    {% if user.is_superuser %}<a class="btn" href="{% url 'admin:auth_user_changelist' %}" title="Rollen, Sperren, Administratoren">Erweiterte Verwaltung</a>{% endif %}
+  </div>
+</div>
+<div class="tabelle-rahmen">
+<table>
+  <thead><tr><th>Benutzername</th><th>Name</th><th>Rollen</th><th>Status</th><th>Startpasswort gültig bis</th><th>Zuletzt angemeldet</th></tr></thead>
+  <tbody>
+  {% for u in benutzer %}
+    <tr{% if not u.is_active %} class="gedimmt"{% endif %}>
+      <td><a href="{% url 'benutzer_detail' u.pk %}"><strong>{{ u.username }}</strong></a>{% if u.is_superuser %} <span class="marke-status grau" title="Administrator">Admin</span>{% endif %}{% if u.ist_portal %} <span class="marke-status grau">Portal</span>{% endif %}{% if not u.is_active %} <span class="marke-status grau">gesperrt</span>{% endif %}</td>
+      <td>{{ u.get_full_name|default:"–" }}</td>
+      <td>{{ u.rollen|default:"–" }}</td>
+      <td><span class="marke-status zugang-{{ u.status }}">{{ u.status_text }}</span></td>
+      <td>{% if u.z.muss_aendern and u.z.start_gueltig_bis %}{{ u.z.start_gueltig_bis|date:"d.m.Y H:i" }}{% else %}–{% endif %}</td>
+      <td>{{ u.last_login|date:"d.m.Y H:i"|default:"nie" }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+<form method="post" action="{% url 'benutzer_einstellungen' %}" class="karte" style="margin-top:16px">
+  {% csrf_token %}
+  <h2>Einstellungen</h2>
+  {% include "teile/felder.html" with form=einstellungen %}
+  <p class="gedimmt">E-Mail-Versand der Zugangsdaten: {% if smtp %}Mailserver eingerichtet.{% else %}<strong>kein Mailserver (SMTP) eingerichtet</strong> – Zugangsdaten bitte persönlich übergeben (Einrichtung siehe LIESMICH).{% endif %}</p>
+  <div class="aktionen"><button class="btn">Speichern</button></div>
+</form>
+{% endblock %}

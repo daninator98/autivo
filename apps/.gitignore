@@ -1,0 +1,10 @@
+node_modules/
+src-tauri/target/
+src-tauri/gen/
+# Firebase-Dateien enthalten Projektschlüssel: nur lokal bzw. auf dem Build-Rechner
+android/app/google-services.json
+ios/App/App/GoogleService-Info.plist
+*.keystore
+*.jks
+*.p12
+*.mobileprovision

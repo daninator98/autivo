@@ -1,0 +1,10 @@
+{% extends "portal/base.html" %}
+{% block titel %}Passwort ändern{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>Passwort ändern</h1><div class="unter">Bitte ändern Sie das Start-Passwort nach der ersten Anmeldung.</div></div></div>
+<form method="post" class="karte" style="max-width:520px">
+  {% csrf_token %}
+  {% include "teile/felder.html" %}
+  <button class="btn primaer" type="submit">Passwort speichern</button>
+</form>
+{% endblock %}

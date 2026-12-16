@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block titel %}Benutzer anlegen{% endblock %}
+{% block inhalt %}
+<div class="kopf">
+  <div><h1>Benutzer anlegen</h1>
+    <div class="unter">Autivo vergibt ein Startpasswort (gültig {{ tage }} Tag{{ tage|pluralize:"e" }}). Bei der ersten Anmeldung legt die
+      Person ein eigenes Passwort fest.</div></div>
+</div>
+<div class="karte fahrer-warnung">🚚 <strong>Fahrer?</strong> Fahrer brauchen kein Passwort – sie melden sich nur mit Kürzel (z. B. WL) und einer kurzen PIN an.
+  <a class="btn" href="{% url 'touren:fahrer_neu' %}">Fahrer mit Kürzel + PIN anlegen</a></div>
+<form method="post" class="karte" autocomplete="off">
+  {% csrf_token %}
+  {% include "teile/felder.html" with form=form %}
+  {% if not smtp %}<p class="gedimmt">Hinweis: Es ist kein Mailserver (SMTP) eingerichtet – E-Mails werden nicht verschickt.
+    Das Startpasswort wird nach dem Anlegen angezeigt.</p>{% endif %}
+  <div class="aktionen">
+    <button type="submit" class="btn primaer">Anlegen &amp; Startpasswort erzeugen</button>
+    <a class="btn" href="{% url 'benutzer_liste' %}">Abbrechen</a>
+  </div>
+</form>
+{% endblock %}

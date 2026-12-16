@@ -1,0 +1,17 @@
+{% if form.non_field_errors %}<div class="fehlerliste">{{ form.non_field_errors }}</div>{% endif %}
+{% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
+<div class="formular-raster">
+{% for feld in felder|default:form.visible_fields %}
+  {% if feld.field.widget.input_type == 'checkbox' and not feld.field.widget.allow_multiple_selected %}
+  <div class="feld checkbox">
+    <label>{{ feld }} {{ feld.label }}</label>
+  {% else %}
+  <div class="feld">
+    <label for="{{ feld.id_for_label }}">{{ feld.label }}{% if feld.field.required %} *{% endif %}</label>
+    {{ feld }}
+  {% endif %}
+    {% if feld.help_text %}<div class="hilfe">{{ feld.help_text }}</div>{% endif %}
+    {% for f in feld.errors %}<div class="fehler">{{ f }}</div>{% endfor %}
+  </div>
+{% endfor %}
+</div>

@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Aktionspreise{% endblock %}
+{% block inhalt %}
+<div class="kopf">
+  <div><h1>Aktionspreise</h1><div class="unter">Gelten für alle Kunden und an der Kasse, solange sie günstiger sind als der Kundenpreis.
+    Anlegen am Artikel (Sonderpreise → ＋ Aktionspreis).</div></div>
+</div>
+{% with laufend as liste %}<div class="karte"><h2>Laufend</h2>{% include "artikel/_aktionen_tabelle.html" %}</div>{% endwith %}
+{% with geplant as liste %}<div class="karte"><h2>Geplant</h2>{% include "artikel/_aktionen_tabelle.html" %}</div>{% endwith %}
+{% endblock %}

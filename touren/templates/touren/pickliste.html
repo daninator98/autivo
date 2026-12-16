@@ -1,0 +1,31 @@
+{% load static autivo %}<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><title>Kommissionierliste {{ f }}</title>
+<link rel="stylesheet" href="{% static 'css/autivo.css' %}">
+<style>.kiste { page-break-inside: avoid; margin-top: 18px; border: 2px solid #000; padding: 10px; }
+  .kiste h2 { margin: 0 0 6px; } .haken { width: 18px; height: 18px; border: 1px solid #555; display: inline-block; }
+  @media print { .kiste.neue-seite { page-break-before: always; } }</style>
+</head><body>
+<div class="nur-bildschirm" style="max-width:820px;margin:16px auto 0;display:flex;gap:8px">
+  <button class="btn primaer" onclick="window.print()">Drucken</button><button class="btn" onclick="window.close()">Schließen</button></div>
+<div class="druck-seite">
+  <h1>Kommissionierliste {{ f.titel }}</h1>
+  <p>{{ f.datum|date:"l, d.m.Y" }}{% if f.tour.abfahrt %} · Abfahrt {{ f.tour.abfahrt|time:"H:i" }}{% endif %} · {{ kisten|length }} Stopps</p>
+  <h2>Sammelliste (nach Lagerplatz)</h2>
+  <table>
+    <thead><tr><th>✓</th><th>Lagerplatz</th><th>Art.-Nr.</th><th>Bezeichnung</th><th class="zahl">Menge</th><th>Kisten</th></tr></thead>
+    <tbody>{% for z in sammel %}<tr><td><span class="haken"></span></td><td>{{ z.lagerplatz|default:"–" }}</td><td>{{ z.nummer }}</td><td>{{ z.bezeichnung }}</td>
+      <td class="zahl">{{ z.menge|zahl }} {{ z.einheit }}</td><td>{{ z.kisten|join:", " }}</td></tr>
+    {% empty %}<tr><td colspan="6">Keine Positionen.</td></tr>{% endfor %}</tbody>
+  </table>
+  {% for s, positionen in kisten %}
+  <div class="kiste{% if forloop.first %} neue-seite{% endif %}">
+    <h2>{% if s.kisten_nummern %}🧺 {{ s.kisten_nummern }}{% else %}Kiste {{ s.reihenfolge }}{% endif %} · {{ s.beleg.kunde.name }}</h2>
+    <div class="pre gedimmt">{{ s.adresse }}</div>
+    <p>{{ s.beleg.get_typ_display }} {{ s.beleg.nummer }} · {{ f.titel }} {{ f.datum|date:"d.m." }}</p>
+    <table>{% for p in positionen %}<tr><td><span class="haken"></span></td><td>{{ p.artikelnummer }}</td><td>{{ p.bezeichnung }}</td><td class="zahl">{{ p.menge|zahl }} {{ p.einheit }}</td>
+      <td>{{ p.artikel.standard_lagerplatz|default:"" }}</td></tr>{% endfor %}</table>
+    <p style="margin-bottom:0">Gepackt von: ______________ &nbsp; Packstücke: ____</p>
+  </div>
+  {% endfor %}
+</div>
+</body></html>

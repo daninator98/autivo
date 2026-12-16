@@ -1,0 +1,15 @@
+# Prüfwerkzeug für den Code (nur Entwicklung): .venv/Scripts/ruff.exe check .
+# Installation: .venv/Scripts/python.exe -m pip install -r requirements-dev.txt
+[tool.ruff]
+line-length = 130
+target-version = "py310"
+extend-exclude = ["daten", "*/migrations/*", "static/js/vendor"]
+
+[tool.ruff.lint]
+# F = echte Fehler (unbenutzte Importe/Variablen, undefinierte Namen), E9 = Syntax, I = Import-Reihenfolge,
+# B = typische Fallen (veränderbare Standardwerte …), E711/E712 = Vergleiche mit None/True, E722 = nacktes except
+select = ["F", "E9", "I", "B006", "B008", "B018", "E711", "E712", "E722"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["artikel", "auswertung", "belege", "einkauf", "flyer", "kasse", "kern", "kunden", "lager",
+                     "portal", "sepa", "touren", "wawi", "werkstatt"]

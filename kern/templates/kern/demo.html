@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block titel %}Demo-Daten{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>🧪 Demo-Daten</h1>
+  <div class="unter">Fiktive Lieferanten, Artikel, Kunden, Fahrzeuge und Vorgänge zum Ausprobieren. Alles ist als Demo gekennzeichnet
+  und lässt sich hier mit einem Knopf wieder entfernen.</div></div></div>
+
+{% if anzahl %}
+<div class="tabelle-rahmen">
+<table>
+  <thead><tr><th>Bereich</th><th class="zahl">Demo-Datensätze</th></tr></thead>
+  <tbody>
+  {% for name, n in anzahl.items %}<tr><td>{{ name }}</td><td class="zahl">{{ n }}</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+<form method="post" onsubmit="return confirm('Alle Demo-Daten löschen? Echte Belege bleiben erhalten.');">
+  {% csrf_token %}
+  <button class="btn gefahr" name="aktion" value="loeschen">🗑 Alle Demo-Daten löschen</button>
+</form>
+<p class="gedimmt">Abgeschlossene echte Belege bleiben unangetastet. Demo-Artikel oder -Kunden, die in einem echten Beleg vorkommen,
+werden nur deaktiviert statt gelöscht. Lücken in Kunden-, Auftrags- und Bestellnummern durch gelöschte Demo-Daten sind normal.</p>
+{% else %}
+<p>Zurzeit sind keine Demo-Daten vorhanden.</p>
+{% endif %}
+
+<h2>Demo-Daten anlegen</h2>
+<p>Auf dem Rechner bzw. Server im Autivo-Ordner (dauert für 10.000 Artikel etwa 10–30 Sekunden, mehrfach ausführbar ohne Dubletten):</p>
+<pre>.venv/Scripts/python.exe manage.py demo_anlegen</pre>
+<p class="gedimmt">Optionen: <code>--anzahl 2000</code> (weniger Artikel), <code>--ohne-vorgaenge</code>, <code>--nur-csv</code>.
+Die CSV-Dateien landen im Ordner <code>demo-daten/</code>. Löschen per Befehl: <code>manage.py demo_loeschen --ja</code>.</p>
+{% endblock %}

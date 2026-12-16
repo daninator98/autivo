@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block titel %}Shop – Domain{% endblock %}
+{% block inhalt %}
+{% include "shop/_kopf.html" %}
+{% if ohne_plattform %}<div class="karte">Für eigene Domains muss die Firma in der Plattform eingetragen sein (Betreiber-Bereich).</div>{% else %}
+<div class="raster-2">
+<div>
+  <form method="post" class="karte filter">{% csrf_token %}<input type="hidden" name="aktion" value="anlegen">
+    <input type="text" name="domain" placeholder="z. B. www.ihr-teileshop.de" aria-label="Domain" style="flex:1" required>
+    <button class="btn primaer">Domain eintragen</button></form>
+  <div class="karte tabelle-rahmen"><table>
+    <thead><tr><th>Domain</th><th>Status</th><th></th></tr></thead>
+    <tbody>{% for d in domains %}<tr>
+      <td><strong>{{ d.domain }}</strong>{% if d.haupt %} <span class="marke-status abgeschlossen">Hauptdomain</span>{% else %} <span class="gedimmt">→ leitet um</span>{% endif %}
+        <div class="gedimmt">{{ d.meldung }}{% if d.geprueft_am %} · geprüft {{ d.geprueft_am|date:"d.m. H:i" }}{% endif %}</div></td>
+      <td><span class="marke-status {% if d.status == 'verbunden' %}abgeschlossen{% elif d.status == 'offen' %}offen{% else %}entwurf{% endif %}">{{ d.get_status_display }}</span></td>
+      <td><form method="post" style="display:flex;gap:6px;flex-wrap:wrap">{% csrf_token %}<input type="hidden" name="sd" value="{{ d.pk }}">
+        <button class="btn" name="aktion" value="pruefen">Jetzt prüfen</button>
+        {% if not d.haupt %}<button class="btn" name="aktion" value="haupt">Als Hauptdomain</button>{% endif %}
+        <button class="btn" name="aktion" value="entfernen" onclick="return confirm('Domain entfernen?')">Entfernen</button></form></td></tr>
+    {% empty %}<tr><td colspan="3" class="leer">Noch keine Domain eingetragen.</td></tr>{% endfor %}</tbody></table></div>
+  <div class="karte"><h2>So geht's</h2><ol>
+    <li>Domain oben eintragen (z. B. <code>www.ihr-teileshop.de</code> oder <code>shop.ihre-firma.de</code>).</li>
+    <li>Beim Domain-Anbieter den DNS-Eintrag setzen (rechts die Anleitung).</li>
+    <li>„Jetzt prüfen“ – Autivo prüft außerdem alle 15 Minuten. Status: nicht verbunden → DNS gefunden → Zertifikat wird erstellt → verbunden.</li>
+    <li>Das Sicherheitszertifikat (https) wird automatisch erstellt – nur für Domains, die nachweislich auf Autivo zeigen.</li></ol>
+    <p class="gedimmt">Eine Domain kann nur zu einer Firma gehören. Weitere Domains (z. B. ohne „www“) leiten automatisch zur Hauptdomain um.</p></div>
+</div>
+<div class="karte"><h2>Anleitung für Ihren Anbieter</h2>
+  <p>{% for k, n in anbieter_liste %}<a class="btn{% if k == anbieter %} primaer{% endif %}" href="?anbieter={{ k }}">{{ n }}</a> {% endfor %}</p>
+  <table><tr><th>Typ</th><th>Name</th><th>Ziel</th></tr>
+    <tr><td>CNAME</td><td>www (bzw. shop)</td><td><code>{{ ziel|default:"shops.<Autivo-Domain>" }}</code></td></tr>
+    <tr><td>A</td><td>@ (Domain ohne www)</td><td><code>{{ server_ip|default:"Server-IP" }}</code></td></tr></table>
+  <h3>{{ anbieter_name }}</h3><ol>{% for s in schritte %}<li>{{ s }}</li>{% endfor %}</ol>
+  <p class="gedimmt">Änderungen am DNS brauchen meist 5–60 Minuten, selten bis 24 Stunden.</p>
+</div></div>{% endif %}
+{% endblock %}

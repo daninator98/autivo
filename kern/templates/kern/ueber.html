@@ -1,0 +1,49 @@
+{% extends "base.html" %}{% load static autivo %}
+{% block titel %}Über Autivo{% endblock %}
+{% block inhalt %}
+<div class="ueber">
+  <div class="ueber-kopf">
+    <img src="{% static 'app/apple-touch-icon.png' %}" alt="" width="72" height="72">
+    <div><h1>Autivo</h1><div class="unter">Warenwirtschaft &amp; Kasse für den Kfz-Teilehandel</div>
+      <div class="ueber-version">Version <strong>{{ autivo_version }}</strong>{% if info|length %} · Build {{ info|get_item:"Build-Datum" }}{% endif %}</div></div>
+  </div>
+  <div class="raster">
+    <div class="karte"><h2>Entwicklung</h2>
+      <p>Entwickler: <strong>{{ entwickler }}</strong></p>
+      <p>Kontakt &amp; Support: {% if support_email %}<a href="mailto:{{ support_email }}">{{ support_email }}</a>{% else %}[E-MAIL]{% endif %}
+        · {% if support_web %}<a href="{{ support_web }}" target="_blank" rel="noopener">{{ support_web }}</a>{% else %}[TELEFON/WEBSEITE]{% endif %}</p>
+      <p class="gedimmt">© {{ jahr }} {{ entwickler }} – Alle Rechte vorbehalten.</p>
+      <p>{% if impressum_url %}<a href="{{ impressum_url }}" target="_blank" rel="noopener">Impressum</a>{% else %}<span class="gedimmt">Impressum (Link in den Firmendaten hinterlegen)</span>{% endif %}
+        · {% if datenschutz_url %}<a href="{{ datenschutz_url }}" target="_blank" rel="noopener">Datenschutz</a>{% else %}<span class="gedimmt">Datenschutz (Link in den Firmendaten hinterlegen)</span>{% endif %}</p>
+    </div>
+    <div class="karte"><h2>Systeminfo</h2>
+      <table class="schlicht" id="systeminfo">{% for k, v in info.items %}<tr><th>{{ k }}</th><td>{{ v }}</td></tr>{% endfor %}
+        <tr><th>Gerät</th><td id="geraet-info">–</td></tr></table>
+      <button type="button" class="btn" id="systeminfo-kopieren">📋 Systeminfo kopieren</button> <span id="kopiert" class="gedimmt" role="status"></span>
+    </div>
+  </div>
+  {% if aenderungen %}<div class="karte"><h2>Neu in Autivo</h2>
+    {% for a in aenderungen %}<h3>{{ a.titel }}</h3><ul>{% for p in a.punkte %}<li>{{ p }}</li>{% endfor %}</ul>{% endfor %}</div>{% endif %}
+  <div class="karte"><h2>Verwendete Open-Source-Bibliotheken</h2>
+    <p class="gedimmt">Automatisch aus den installierten Paketen erzeugt. Herzlichen Dank an alle Entwicklerinnen und Entwickler.</p>
+    <div class="tabelle-rahmen"><table><thead><tr><th>Bibliothek</th><th>Version</th><th>Lizenz</th></tr></thead><tbody>
+      {% for b in bibliotheken %}<tr><td>{{ b.name }}</td><td>{{ b.version }}</td><td>{{ b.lizenz }}</td></tr>{% endfor %}
+      {% for n, l, z in js_bibliotheken %}<tr><td>{{ n }} <small class="gedimmt">– {{ z }}</small></td><td>–</td><td>{{ l }}</td></tr>{% endfor %}
+    </tbody></table></div></div>
+</div>
+<script>
+(function () {
+  var g = document.getElementById("geraet-info");
+  var app = window.AutivoApp ? window.AutivoApp.plattform : "web";
+  g.textContent = app + " · " + navigator.userAgent.replace(/\s+/g, " ").slice(0, 140) + " · " + screen.width + "×" + screen.height;
+  document.getElementById("systeminfo-kopieren").addEventListener("click", function () {
+    var text = Array.prototype.map.call(document.querySelectorAll("#systeminfo tr"), function (tr) {
+      return tr.cells[0].textContent.trim() + ": " + tr.cells[1].textContent.trim();
+    }).join("\n");
+    var ok = function () { document.getElementById("kopiert").textContent = "Kopiert ✓"; };
+    if (navigator.clipboard) navigator.clipboard.writeText("Autivo Systeminfo\n" + text).then(ok, function () { prompt("Systeminfo:", text); });
+    else prompt("Systeminfo:", text);
+  });
+})();
+</script>
+{% endblock %}

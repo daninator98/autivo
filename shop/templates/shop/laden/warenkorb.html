@@ -1,0 +1,23 @@
+{% extends "shop/laden/basis.html" %}{% load autivo %}
+{% block titel %}Warenkorb{% endblock %}
+{% block inhalt %}
+<h1>Warenkorb</h1>
+{% if positionen %}
+<form method="post">{% csrf_token %}
+<table class="sh-tabelle"><thead><tr><th>Artikel</th><th>Verfügbarkeit</th><th class="zahl">Preis</th><th>Menge</th><th class="zahl">Summe</th><th></th></tr></thead><tbody>
+{% for p in positionen %}<tr>
+  <td><a href="/artikel/{{ p.artikel.pk }}/">{{ p.artikel.bezeichnung }}</a><br><span class="sh-grau">{{ p.artikel.artikelnummer }}</span>{% if p.pfand %}<br><span class="sh-grau">+ {{ p.pfand|euro }} Pfand</span>{% endif %}</td>
+  <td><span class="sh-ampel sh-{{ p.ampel.farbe }}"><i></i>{{ p.ampel.text }}</span></td>
+  <td class="zahl">{{ p.preis.anzeige|euro }}</td>
+  <td><input type="number" name="menge_{{ p.artikel.pk }}" value="{{ p.menge|zahl }}" min="0" max="999" aria-label="Menge" style="width:5em"></td>
+  <td class="zahl">{{ p.summe|euro }}</td>
+  <td><button name="weg" value="{{ p.artikel.pk }}" class="sh-link" title="Entfernen">✕</button></td></tr>{% endfor %}
+</tbody></table>
+<div class="sh-summen">
+  {% if summen.b2b %}<div>Warenwert netto: <strong>{{ summen.netto|euro }}</strong></div>{% if summen.pfand_netto %}<div>Pfand netto: {{ summen.pfand_netto|euro }}</div>{% endif %}<div class="sh-grau">zzgl. MwSt. – Brutto {{ summen.brutto|add:summen.pfand_brutto|euro }}</div>
+  {% else %}<div>Warenwert: <strong>{{ summen.brutto|euro }}</strong></div>{% if summen.pfand_brutto %}<div>Pfand: {{ summen.pfand_brutto|euro }}</div>{% endif %}<div class="sh-grau">inkl. MwSt., zzgl. Versand</div>{% endif %}
+</div>
+<div class="sh-aktionen"><button class="sh-knopf hell">Aktualisieren</button> <a class="sh-knopf" href="/kasse/">Zur Kasse</a></div>
+</form>
+{% else %}<p>Ihr Warenkorb ist leer. <a href="/suche/">Artikel ansehen</a></p>{% endif %}
+{% endblock %}

@@ -1,0 +1,5 @@
+﻿lieferschein_nr;lieferant;datum;lieferanten_artnr;ean;bezeichnung;menge;erwartetes_ziel
+DEMO-LS-1001;Demo Teilegroßhandel Süd;2026-12-04;SUED-DFI00005;2800000000059;Innenraumfilter (Pollenfilter), 186 × 250 mm;2;Kunde (Auftrag AU-B, Rückstand)
+DEMO-LS-1001;Demo Teilegroßhandel Süd;2026-12-04;SUED-DBR00093;2800000019938;Bremsbelagsatz Scheibenbremse Hinterachse, ohne Verschleißwarnkontakt, Breite 164 mm, Dicke 20 mm;1;Werkstatt (Termin 1)
+DEMO-LS-1001;Demo Teilegroßhandel Süd;2026-12-04;SUED-DBR00282;2800000021825;Bremsflüssigkeit SL.6 DOT 4, 1 l;6;Laden
+DEMO-LS-1001;Demo Teilegroßhandel Süd;2026-12-04;SUED-DFI00422;2800000004224;"Ölfilter Anschraubfilter, Gewinde 13/16""-16 UNF, Höhe 102 mm, Ø 80 mm";10;Lager

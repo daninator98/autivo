@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block titel %}Hintergrunddienste{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>⚙️ Hintergrunddienste</h1>
+  <div class="unter">Was Autivo zeitgesteuert erledigt – wann es zuletzt lief und ob es geklappt hat. Läufe bleiben 30 Tage sichtbar.</div></div></div>
+
+<div class="tabelle-rahmen">
+<table>
+  <thead><tr><th>Dienst</th><th>Zeitplan</th><th>Status</th><th>Letzter Lauf</th><th>Letzte Meldung</th><th></th></tr></thead>
+  <tbody>
+  {% for z in zeilen %}
+    <tr>
+      <td><a href="?dienst={{ z.schluessel }}"><strong>{{ z.titel }}</strong></a><br><span class="gedimmt">{{ z.text }}</span></td>
+      <td>{{ z.zeitplan }}</td>
+      <td>{% if z.status == "ok" %}<span class="plus">✔ {{ z.status_text }}</span>{% elif z.status == "nie" %}<span class="gedimmt">{{ z.status_text }}</span>{% else %}<span class="minus">⚠ {{ z.status_text }}</span>{% endif %}
+        {% if z.fehler_24h %}<br><span class="minus">{{ z.fehler_24h }} Fehler in 24 h</span>{% endif %}</td>
+      <td>{% if z.letzter %}{{ z.letzter.start|date:"d.m.Y H:i" }}{% if z.letzter.ausgeloest_von %}<br><span class="gedimmt">von {{ z.letzter.ausgeloest_von }}</span>{% endif %}{% else %}–{% endif %}
+        {% if z.letzter and not z.letzter.ok and z.letzter_ok %}<br><span class="gedimmt">zuletzt ok: {{ z.letzter_ok.start|date:"d.m. H:i" }}</span>{% endif %}</td>
+      <td class="gedimmt" style="max-width:320px;white-space:pre-line">{{ z.letzter.meldung|default:""|truncatechars:160 }}</td>
+      <td>{% if z.manuell %}<form method="post">{% csrf_token %}<input type="hidden" name="dienst" value="{{ z.schluessel }}">
+        <button class="btn">▶ Jetzt ausführen</button></form>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="gedimmt">Der Zeitplan steht auf dem Server in <code>/etc/cron.d/autivo-*</code> (Windows: Aufgabenplanung, siehe LIESMICH).
+„Überfällig“ heißt: länger als das 1,5-Fache des Zeitplans kein Lauf – dann den Zeitplan prüfen.</p>
+
+{% if gewaehlt %}
+<div class="karte">
+  <h2>Läufe: {{ gewaehlt.titel }}</h2>
+  <div class="tabelle-rahmen">
+  <table>
+    <thead><tr><th>Start</th><th class="zahl">Dauer</th><th>Ergebnis</th><th>Ausgelöst</th><th>Meldung</th></tr></thead>
+    <tbody>
+    {% for l in laeufe %}
+      <tr><td>{{ l.start|date:"d.m.Y H:i:s" }}</td><td class="zahl">{{ l.dauer_s }} s</td>
+        <td>{% if l.ok %}<span class="plus">ok</span>{% else %}<span class="minus">Fehler</span>{% endif %}</td>
+        <td>{{ l.ausgeloest_von|default:"Zeitplan" }}</td><td style="white-space:pre-line">{{ l.meldung|default:"–" }}</td></tr>
+    {% empty %}<tr><td colspan="5" class="leer">Noch keine Läufe.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

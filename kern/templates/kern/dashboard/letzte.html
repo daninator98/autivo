@@ -1,0 +1,6 @@
+{% load autivo %}<table>
+  {% for b in d.liste %}
+    <tr><td>{% if d.link %}<a href="{% url 'belege:detail' b.pk %}">{{ b }}</a>{% else %}{{ b }}{% endif %}</td><td>{{ b.kunde.name|default:"Barverkauf"|verdeckt:verdeckt }}</td>
+      <td class="zahl">{{ b.summe_brutto|euro|verdeckt:verdeckt }}</td></tr>
+  {% empty %}<tr><td class="gedimmt">Noch keine Belege.</td></tr>{% endfor %}
+</table>

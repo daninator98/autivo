@@ -1,0 +1,41 @@
+{% extends "base.html" %}{% load static %}
+{% block titel %}Navigation · {{ f.titel }}{% endblock %}
+{% block koerper %}
+<div class="navi" id="navi">
+  <div class="navi-banner" id="navi-banner" aria-live="polite">
+    <div class="navi-pfeil" id="navi-pfeil">⬆</div>
+    <div class="navi-anweisung"><div class="navi-dist" id="navi-dist">GPS …</div><div class="navi-text" id="navi-text">Warte auf den Standort</div></div>
+  </div>
+  <div class="navi-bereich">
+  <canvas id="navi-karte" class="navi-karte" aria-label="Karte"></canvas>
+  <div class="navi-knoepfe">
+    <button type="button" id="navi-ton" title="Ton an/aus">🔊</button>
+    <button type="button" id="navi-folgen" title="Auf meinen Standort">◎</button>
+    <button type="button" id="navi-plus" title="Vergrößern">＋</button>
+    <button type="button" id="navi-minus" title="Verkleinern">－</button>
+  </div>
+  <div class="navi-quelle">{{ daten.quelle }} · Route: openrouteservice.org</div>
+  </div>
+  <div class="navi-fuss">
+    <div class="navi-ziel"><span class="navi-nr" id="navi-nr"></span><div><strong id="navi-ziel-name">–</strong><div class="gedimmt" id="navi-ziel-info"></div></div></div>
+    <div class="navi-aktionen">
+      <a class="btn" href="{% url 'touren:fahrer_fahrt' f.pk %}">☰ Tour</a>
+      <a class="btn erfolg" id="navi-abhaken" href="{% url 'touren:fahrer_fahrt' f.pk %}">✅ Angekommen</a>
+    </div>
+    {% if daten.aufzeichnen %}<div class="navi-rec"><span class="navi-punkt"></span> Fahrt wird aufgezeichnet · <span id="navi-km">{{ f.km_gps|default:"0,0" }}</span> km</div>{% endif %}
+  </div>
+  <div class="navi-start" id="navi-start">
+    <div class="karte">
+      <h2 id="navi-start-titel">🧭 Navigation</h2>
+      {% if not eingerichtet %}<p class="fahrer-warnung">Die Navigation ist noch nicht eingerichtet (OpenRouteService-Schlüssel fehlt). Bitte im Büro melden.</p>{% endif %}
+      <p>Ton an, der Bildschirm bleibt an. Handy in die Halterung – nicht während der Fahrt bedienen.</p>
+      {% if daten.aufzeichnen %}<p class="gedimmt">Während der Fahrt wird der Standort aufgezeichnet – nur bis „Fahrt beenden“. Daraus ergeben sich die km im Fahrtenbuch.</p>{% endif %}
+      <button type="button" class="btn erfolg fahrer-knopf" id="navi-los">▶ Los geht's</button>
+      <a class="btn fahrer-knopf" href="{% url 'touren:fahrer_fahrt' f.pk %}">Zurück zur Tour</a>
+    </div>
+  </div>
+</div>
+{{ daten|json_script:"navi-daten" }}
+<script src="{% static 'js/karte.js' %}"></script>
+<script src="{% static 'js/navi.js' %}"></script>
+{% endblock %}

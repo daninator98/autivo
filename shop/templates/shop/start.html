@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block titel %}Shop{% endblock %}
+{% block inhalt %}
+{% include "shop/_kopf.html" %}
+<div class="raster-2">
+<div class="karte"><h2>Weg zum Online-Shop</h2>
+  <table>{% for name, ok, text in status %}<tr><td style="font-size:20px">{% if ok %}✅{% else %}⬜{% endif %}</td><td><strong>{{ name }}</strong><br><span class="gedimmt">{{ text }}</span></td></tr>{% endfor %}</table>
+  <form method="post" style="margin-top:10px">{% csrf_token %}{% if e.online %}<button class="btn" name="aktion" value="offline">Shop offline schalten</button>
+    {% else %}<button class="btn primaer" name="aktion" value="online">Shop online schalten</button>{% endif %}</form>
+  <p class="gedimmt">Online geht der Shop erst, wenn alle Pflichtseiten ausgefüllt sind und Ihre Domain verbunden ist. Vorher können Sie ihn in der Vorschau ansehen (nur für Mitarbeiter, nicht in Suchmaschinen).</p>
+</div>
+<div class="karte"><h2>Auf Ihrer Webseite verlinken</h2>
+  {% if einbetten %}<p>Diesen Code in Ihre Webseite einfügen – ergibt einen Knopf „Zum Online-Shop“:</p>
+  <textarea readonly rows="4" style="width:100%;font-family:monospace" onclick="this.select()">{{ einbetten }}</textarea>
+  <p>Vorschau: {{ einbetten|safe }}</p>{% else %}<p class="gedimmt">Sobald Ihre Domain eingetragen ist, steht hier der Code für einen Shop-Knopf.</p>{% endif %}
+  <h2>Artikel im Shop</h2><p class="gedimmt">Alle aktiven Artikel mit Verkaufspreis erscheinen, außer Sie entfernen beim Artikel den Haken „Im Shop sichtbar“. EK, Marge und interne Notizen sind im Shop nie sichtbar.</p>
+</div></div>
+{% endblock %}

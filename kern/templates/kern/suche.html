@@ -1,0 +1,79 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Suche{% endblock %}
+{% block inhalt %}
+<form class="grosse-suche" method="get" role="search">
+  <input type="search" name="q" value="{{ q }}" placeholder="Teil, Herstellernr., Kennzeichen, Kunde, Belegnummer …" aria-label="Suche" autofocus autocomplete="off" data-scan="absenden">
+  <button class="btn primaer" type="submit">Suchen</button>
+  <button class="btn" type="submit" name="ki" value="1" {% if not ki_bereit %}title="KI nicht eingerichtet"{% endif %}>🤖 KI-Suche</button>
+  <a class="btn" href="{% url 'fotosuche' %}" title="Teil, Etikett oder Karton fotografieren">📸 Per Foto</a>
+</form>
+
+{% if verstanden %}
+<div class="ki-verstanden">🤖 <strong>Die KI hat verstanden:</strong>
+  {% for t in verstanden.teile %}<strong>{{ t }}</strong>{% if not forloop.last %}, {% endif %}{% endfor %}
+  {% if verstanden.einbauposition %} · {{ verstanden.einbauposition }}{% endif %}
+  {% if verstanden.marke_teil %} · Marke {{ verstanden.marke_teil }}{% endif %}
+  {% if verstanden.fahrzeug %} · Fahrzeug: {{ verstanden.fahrzeug }} <span class="gedimmt">(Suche nach Fahrzeug folgt mit TecDoc)</span>{% endif %}
+  {% if verstanden.kennzeichen %} · Kennzeichen {{ verstanden.kennzeichen }}{% endif %}
+</div>
+{% endif %}
+
+{% if not q %}
+  <div class="karte gedimmt">Tipp: Alltagswörter funktionieren („Klötze“, „Akku“, „Kerzen“), Herstellernummern auch ohne Leerzeichen/Bindestriche,
+    Kennzeichen mit oder ohne Bindestrich. Mit <strong>🤖 KI-Suche</strong> versteht das Programm ganze Sätze.</div>
+{% endif %}
+
+{% for e in bloecke %}
+  {% if bloecke|length > 1 %}<h2 style="margin-top:8px">„{{ e.q }}“</h2>{% endif %}
+  {% if e.q and not e.anzahl %}<div class="karte leer">Nichts gefunden zu „{{ e.q }}“. <a href="{% url 'einkauf:anfrage' %}?q={{ e.q|urlencode }}">Bei den Großhändlern suchen →</a></div>{% endif %}
+
+  {% if e.marken %}
+  <div class="karte treffer-gruppe">
+    <h3>🔧 Teile <span class="gedimmt" style="font-weight:400">– erst Marke wählen, dann werden die Teile geladen</span></h3>
+    <div class="marken">
+      {% for m in e.marken %}
+        <a class="marke-chip {% if m.kern %}kern{% endif %} {% if e.gewaehlt == m.wert %}aktiv{% endif %}"
+           href="?q={{ e.q|urlencode }}&amp;marke={{ m.wert|urlencode }}">{% if m.kern %}★ {% endif %}{{ m.name }}<span class="anzahl">{{ m.anzahl }}</span></a>
+      {% endfor %}
+    </div>
+    {% if e.artikel %}
+    <div class="tabelle-rahmen"><table>
+      <thead><tr><th>Artikel</th><th>Marke</th>{% intern %}<th class="zahl">EK netto</th>{% endintern %}<th class="zahl">VK netto</th><th class="zahl">VK brutto</th>{% intern %}<th class="zahl">Marge</th>{% endintern %}<th class="zahl">Bestand</th><th></th></tr></thead>
+      <tbody>
+      {% for a in e.artikel %}
+        <tr><td><a href="{% url 'artikel:detail' a.pk %}"><strong>{{ a.artikelnummer }}</strong></a> {{ a.bezeichnung }}</td>
+          <td>{{ a.hersteller }} <span class="gedimmt">{{ a.herstellernummer }}</span></td>
+          {% intern %}<td class="zahl">{{ a.ek_netto|euro }}</td>{% endintern %}
+          <td class="zahl">{{ a.vk_netto|euro }}</td>
+          <td class="zahl">{{ a.vk_brutto|euro }}</td>
+          {% intern %}<td class="zahl{% if a.marge_prozent is not None and a.marge_prozent < mindestmarge %} preis-warnung{% endif %}">{{ a.marge_prozent|prozent }}</td>{% endintern %}
+          <td class="zahl {% if a.bestand > 0 %}plus{% else %}minus{% endif %}">{{ a.bestand|zahl }}</td>
+          <td class="zahl"><a class="btn klein" href="{% url 'einkauf:anfrage' %}?q={{ a.herstellernummer|default:a.artikelnummer|urlencode }}">Preise Großhandel</a></td></tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    {% else %}<p class="gedimmt" style="margin:0">Marke anklicken, um die Teile zu sehen.</p>{% endif %}
+  </div>
+  {% endif %}
+
+  {% if e.fahrzeuge %}
+  <div class="karte"><h3>🚗 Fahrzeuge</h3><table>
+    {% for f in e.fahrzeuge %}<tr><td><strong>{{ f.kennzeichen }}</strong> {{ f.hersteller }} {{ f.modell }}</td>
+      <td>{% if f.kunde %}<a href="{% url 'kunden:detail' f.kunde_id %}">{{ f.kunde.name }}</a>{% endif %}</td>
+      <td class="gedimmt">HSN/TSN {{ f.hsn }}/{{ f.tsn }}</td></tr>{% endfor %}
+  </table></div>
+  {% endif %}
+
+  {% if e.kunden %}
+  <div class="karte"><h3>👥 Kunden</h3><table>
+    {% for k in e.kunden %}<tr><td><a href="{% url 'kunden:detail' k.pk %}">{{ k.kundennummer }}</a> {{ k.name }}</td><td>{{ k.ort }}</td><td class="gedimmt">{{ k.telefon }}</td></tr>{% endfor %}
+  </table></div>
+  {% endif %}
+
+  {% if e.belege %}
+  <div class="karte"><h3>📄 Belege</h3><table>
+    {% for b in e.belege %}<tr><td><a href="{% url 'belege:detail' b.pk %}">{{ b }}</a></td><td>{{ b.kunde.name|default:"Barverkauf" }}</td><td>{{ b.datum|date:"d.m.Y" }}</td><td class="zahl">{{ b.summe_brutto|euro }}</td></tr>{% endfor %}
+  </table></div>
+  {% endif %}
+{% endfor %}
+{% endblock %}

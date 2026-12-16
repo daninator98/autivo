@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Fahrtenbuch {{ fb.fahrzeug.kennzeichen }}{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>🚗 Fahrtenbuch {{ fb.fahrzeug }} – {{ fb.monat_text }}</h1>
+  <div class="unter">{{ fb.km_summe }} km × {{ fb.fahrzeug.km_satz|euro }} = <strong>{{ fb.km_geld|euro }}</strong> Kilometergeld{% if fb.abgeschlossen %} · 🔒 abgeschlossen{% endif %}</div></div>
+  <div class="aktionen">
+    <form method="get"><input type="month" name="monat" value="{{ monat_param }}" onchange="this.form.submit()" aria-label="Monat"></form>
+    <a class="btn" href="?monat={{ monat_param }}&druck=1">🖨 Drucken</a>
+    <a class="btn" href="?monat={{ monat_param }}&pdf=1">⬇ PDF</a>
+    <a class="btn" href="?monat={{ monat_param }}&format=csv">CSV / Excel</a>
+    <a class="btn" href="{% url 'touren:fahrten' %}?monat={{ monat_param }}">Übersicht</a></div></div>
+<div class="tabelle-rahmen"><table>
+  <thead><tr><th>Datum</th><th>Fahrer</th><th>Zeit</th><th class="zahl">km Start</th><th class="zahl">km Ende</th><th class="zahl">gefahren</th><th class="zahl">berechnet</th><th>Zweck / Ziele</th></tr></thead>
+  <tbody>{% for r in fb.zeilen %}<tr class="{% if r.f.km_hinweis %}fahrten-geaendert{% endif %}">
+    <td>{{ r.f.datum|date:"D d.m." }}</td><td>{{ r.fahrer }}</td><td>{{ r.abfahrt|time:"H:i"|default:"" }}–{{ r.rueckkehr|time:"H:i"|default:"" }}</td>
+    <td class="zahl">{{ r.f.km_start }}</td><td class="zahl">{{ r.f.km_ende|default:"–" }}</td><td class="zahl">{{ r.km|default:"–" }}</td><td class="zahl">{{ r.f.km_berechnet|default:"" }}{% if r.f.km_gps %}<br><small>GPS {{ r.f.km_gps }}</small>{% endif %}</td>
+    <td><strong>{{ r.zweck }}</strong>{% for s in r.stopps %}<br><span class="gedimmt">{% if s.zeit %}{{ s.zeit|time:"H:i" }} {% endif %}{{ s.name }} – {{ s.adresse }}</span>{% endfor %}
+      {% if r.f.km_hinweis %}<br><span class="minus">⚠ {{ r.f.km_hinweis }}</span>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="8" class="leer">Keine Fahrten mit diesem Fahrzeug.</td></tr>{% endfor %}</tbody>
+  <tfoot><tr><th colspan="5">Summe</th><th class="zahl">{{ fb.km_summe }}</th><th colspan="2">Kilometergeld {{ fb.km_geld|euro }}</th></tr></tfoot>
+</table></div>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Vertreter & Provision{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>Vertreter &amp; Provision</h1>
+  <div class="unter">Umsatz der Kunden, die dem Vertreter zugeordnet sind (Kundendaten → „Vertreter“). Grundlage ist die heutige Zuordnung.</div></div>
+  <div class="aktionen">{% include "auswertung/_ausgabe.html" %}<a class="btn primaer" href="{% url 'auswertung:vertreter_neu' %}">+ Vertreter</a></div></div>
+{% include "auswertung/_reiter.html" %}
+<form class="filter" method="get">
+  <label>von <input type="date" name="von" value="{{ von|date:'Y-m-d' }}"></label>
+  <label>bis <input type="date" name="bis" value="{{ bis|date:'Y-m-d' }}"></label>
+  <button class="btn">Anzeigen</button>
+</form>
+<div class="tabelle-rahmen"><table>
+  <thead><tr><th>Vertreter</th><th class="zahl">Umsatz netto</th><th class="zahl">Rohertrag</th><th>Provision auf</th><th class="zahl">Satz</th><th class="zahl">Provision</th><th></th></tr></thead>
+  <tbody>{% for z in zeilen %}<tr{% if not z.vertreter.aktiv %} class="gedimmt"{% endif %}><td><a href="?von={{ von|date:'Y-m-d' }}&amp;bis={{ bis|date:'Y-m-d' }}&amp;vertreter={{ z.vertreter.pk }}">{{ z.vertreter }}</a></td>
+    <td class="zahl">{{ z.umsatz|euro }}</td><td class="zahl">{{ z.rohertrag|euro }}</td><td>{{ z.vertreter.get_basis_display }}</td>
+    <td class="zahl">{{ z.vertreter.provision_prozent|prozent }}</td><td class="zahl"><strong>{{ z.provision|euro }}</strong></td>
+    <td><a class="btn klein" href="{% url 'auswertung:vertreter' z.vertreter.pk %}">Bearbeiten</a></td></tr>
+  {% empty %}<tr><td colspan="7" class="leer">Noch keine Vertreter angelegt.</td></tr>{% endfor %}</tbody>
+  {% if zeilen %}<tfoot><tr><td colspan="5"><strong>Summe Provision</strong></td><td class="zahl"><strong>{{ summe|euro }}</strong></td><td></td></tr></tfoot>{% endif %}
+</table></div>
+{% if detail %}<div class="karte" style="margin-top:14px"><h2>Kunden von {{ detail.vertreter }}</h2><table>
+  <thead><tr><th>Kunde</th><th class="zahl">Umsatz</th><th class="zahl">Rohertrag</th><th class="zahl">Belege</th></tr></thead>
+  <tbody>{% for k in detail.kunden %}<tr><td>{{ k.name }}</td><td class="zahl">{{ k.umsatz|euro }}</td><td class="zahl">{{ k.rohertrag|euro }}</td><td class="zahl">{{ k.belege }}</td></tr>
+  {% empty %}<tr><td colspan="4" class="leer">Keine Umsätze im Zeitraum.</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+{% endblock %}

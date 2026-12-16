@@ -1,0 +1,15 @@
+{% extends "shop/laden/basis.html" %}
+{% block titel %}{{ e.untertitel|default:"Startseite" }}{% endblock %}
+{% block inhalt %}
+<section class="sh-banner"{% if e.banner_bild %} style="background-image:url('{{ e.banner_bild.url }}')"{% endif %}>
+  <h1>{{ shopname }}</h1><p>{{ e.untertitel }}</p>{% if e.banner_text %}<div class="sh-pre">{{ e.banner_text }}</div>{% endif %}
+  {% if termin_url %}<a class="sh-knopf" href="{{ termin_url }}">📅 Werkstatt-Termin online buchen</a>{% endif %}
+</section>
+{% if kategorien %}<h2>Kategorien</h2><div class="sh-kacheln">{% for slug, name, n in kategorien %}<a class="sh-kachel" href="/kategorie/{{ slug }}/"><strong>{{ name }}</strong><span>{{ n }} Artikel</span></a>{% endfor %}</div>{% endif %}
+{% if neu %}<h2>Neu im Shop</h2><div class="sh-raster kacheln">{% for z in neu %}{% include "shop/laden/_karte.html" %}{% endfor %}</div>{% endif %}
+<div class="sh-info-raster">
+  {% if e.oeffnungszeiten %}<div class="sh-box"><h3>Öffnungszeiten</h3><div class="sh-pre">{{ e.oeffnungszeiten }}</div></div>{% endif %}
+  {% if e.anfahrt %}<div class="sh-box"><h3>Anfahrt</h3><div class="sh-pre">{{ e.anfahrt }}</div>{% if e.karte_link %}<a href="{{ e.karte_link }}" rel="noopener" target="_blank">Karte öffnen</a>{% endif %}</div>{% endif %}
+  {% if kunde and b2b %}<div class="sh-box"><h3>Für Geschäftskunden</h3><a href="/konto/schnellbestellung/">⚡ Schnellbestellung</a><br><a href="/konto/">Bestellverlauf &amp; Rechnungen</a></div>{% endif %}
+</div>
+{% endblock %}

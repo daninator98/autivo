@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Lieferschein prüfen{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>Lieferschein {{ daten.ls_nr|default:"(ohne Nr.)" }} – {{ lieferant }}</h1>
+  <div class="unter">Gelesen aus {{ daten.format }}. Zuordnung zu offenen Bestellungen – bitte prüfen.</div></div></div>
+{% include "einkauf/_reiter.html" %}
+{% if passt %}<div class="karte hinweis-gruen" style="margin-bottom:12px">✓ Alle Positionen passen zu offenen Bestellungen.</div>
+{% elif unbekannt %}<div class="karte hinweis-gelb" style="margin-bottom:12px">⚠ {{ unbekannt|length }} Position(en) passen nicht – bitte prüfen (unten).</div>{% endif %}
+<form method="post">{% csrf_token %}
+<div class="tabelle-rahmen"><table>
+  <thead><tr><th>Lieferschein</th><th>Bestellung</th><th>Artikel</th><th class="zahl">Offen</th><th>Menge buchen</th></tr></thead>
+  <tbody>
+  {% for z in zeilen %}<tr>
+    <td>{{ z.text }}</td><td><a href="{% url 'einkauf:bestellung' z.pos.bestellung_id %}">{{ z.pos.bestellung.nummer }}</a></td>
+    <td>{% if z.pos.artikel %}{{ z.pos.artikel.artikelnummer }} {% endif %}{{ z.pos.bezeichnung }}</td>
+    <td class="zahl">{{ z.pos.offen|zahl }}</td>
+    <td><input type="text" name="ein_{{ z.pos.pk }}" value="{{ z.menge|zahl }}" class="klein" inputmode="decimal"></td></tr>
+  {% empty %}<tr><td colspan="5" class="leer">Keine Position passt zu einer offenen Bestellung bei {{ lieferant }}.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% if unbekannt %}<div class="karte" style="margin-top:12px"><h2>Nicht zugeordnet</h2><table>
+  {% for u in unbekannt %}<tr><td>{{ u.text }}</td><td class="zahl">{{ u.menge }}</td><td class="minus">{{ u.grund }}</td></tr>{% endfor %}
+</table><p class="gedimmt" style="margin:6px 0 0">Diese Teile werden nicht gebucht. Bei Bedarf nachbestellen oder als Lagerbuchung erfassen.</p></div>{% endif %}
+<div class="filter" style="margin-top:14px">
+  <label class="checkbox" style="font-weight:400;display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" name="ek_uebernehmen" value="1" checked> EK-Preise in Artikel übernehmen</label>
+  {% if zeilen %}<button class="btn erfolg" name="aktion" value="alles">✓ Alles wie Lieferschein buchen</button>
+  <button class="btn" name="aktion" value="angepasst">Mit geänderten Mengen buchen</button>{% endif %}
+  <button class="btn gefahr" name="aktion" value="verwerfen" formnovalidate>Verwerfen</button>
+</div>
+</form>
+{% endblock %}

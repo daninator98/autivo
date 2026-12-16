@@ -1,0 +1,13 @@
+{% extends "plattform/schlicht.html" %}
+{% block titel %}Willkommen{% endblock %}
+{% block inhalt %}
+<div class="karte plattform-hinweis" style="text-align:left">
+  <h1>Willkommen bei Autivo, {{ m.name }}!</h1>
+  <p>Ihr Zugang ist eingerichtet. Ihre Testphase läuft bis <strong>{{ m.test_bis|date:"d.m.Y" }}</strong>.</p>
+  <table class="schlicht"><tr><th>Benutzername</th><td><code>{{ benutzer }}</code></td></tr>
+    <tr><th>Startpasswort</th><td><code style="font-size:18px">{{ passwort }}</code></td></tr>
+    <tr><th>Firmenkennung</th><td><code>{{ m.kennung }}</code> (für Fahrer-Anmeldungen)</td></tr></table>
+  <p class="meldung warning">Das Startpasswort wird <strong>nur jetzt</strong> angezeigt. Bei der ersten Anmeldung legen Sie Ihr eigenes Passwort fest.</p>
+  <p><a class="btn primaer" href="{% url 'login' %}">Jetzt anmelden</a></p>
+</div>
+{% endblock %}

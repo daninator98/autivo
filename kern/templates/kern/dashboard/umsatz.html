@@ -1,0 +1,6 @@
+{% load autivo %}<div class="dash-zahlen">
+{% for name, z in d.zeitraeume %}
+  <div class="kennzahl"><div class="titel">{{ name }} (netto)</div><div class="wert">{{ z.umsatz|euro|verdeckt:verdeckt }}</div>
+    <div class="gedimmt">{{ z.belege }} Belege inkl. Kasse{% if d.rohertrag_sichtbar %}{% intern %} · Rohertrag {{ z.rohertrag|euro }} ({{ z.marge|prozent }}){% endintern %}{% endif %}</div></div>
+{% endfor %}
+</div>

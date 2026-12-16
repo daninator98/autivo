@@ -1,0 +1,47 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}{{ titel }}{% endblock %}
+{% block inhalt %}
+<div class="kopf">
+  <div><h1>{{ titel }}</h1><div class="unter">Genaueste Regel gewinnt: Hersteller + Warengruppe › Hersteller › Warengruppe › alle.
+    Festpreise gehen vor, eine günstigere Aktion gilt immer.</div></div>
+  <div class="aktionen"><a class="btn" href="{{ zurueck }}">Zurück</a></div>
+</div>
+<form method="post">{% csrf_token %}
+  {% if kopf %}<div class="karte"><h2>Gruppe</h2>{% include "teile/felder.html" with form=kopf %}
+    <p class="gedimmt" style="margin-bottom:0">{{ besitzer.kunden.count }} Kunde(n) in dieser Gruppe – zuordnen im Kundenstamm.</p></div>{% endif %}
+  <div class="karte"><h2>Rabattregeln</h2>
+    {{ regeln.management_form }}{% if regeln.non_form_errors %}<div class="fehlerliste">{{ regeln.non_form_errors }}</div>{% endif %}
+    <div class="tabelle-rahmen"><table>
+      <thead><tr><th>Hersteller</th><th>Warengruppe</th><th>Art</th><th>%</th><th>Entf.</th></tr></thead>
+      <tbody>{% for f in regeln %}<tr><td>{{ f.id }}{{ f.hersteller }}</td><td>{{ f.warengruppe }}</td><td>{{ f.art }}</td>
+        <td>{{ f.wert }}{% for e in f.errors.values %}<div class="fehler">{{ e|join:" " }}</div>{% endfor %}</td><td>{% if f.instance.pk %}{{ f.DELETE }}{% endif %}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    <datalist id="liste-hersteller">{% for h in hersteller %}<option value="{{ h }}">{% endfor %}</datalist>
+    <datalist id="liste-warengruppen">{% for w in warengruppen %}<option value="{{ w }}">{% endfor %}</datalist>
+  </div>
+  <div class="karte"><h2>Festpreise</h2>
+    {{ fest.management_form }}
+    <div class="tabelle-rahmen"><table>
+      <thead><tr><th>Artikel</th><th>Festpreis netto</th><th>Gültig bis</th><th>Entf.</th></tr></thead>
+      <tbody>{% for f in fest %}<tr><td>{{ f.id }}{{ f.artikel_code }}{% if f.instance.pk %} <span class="gedimmt">{{ f.instance.artikel.bezeichnung }}{% intern %} · VK {{ f.instance.artikel.vk_netto|euro }}{% endintern %}</span>{% endif %}
+        {% for e in f.errors.values %}<div class="fehler">{{ e|join:" " }}</div>{% endfor %}</td>
+        <td>{{ f.preis_netto }}</td><td>{{ f.gueltig_bis }}</td><td>{% if f.instance.pk %}{{ f.DELETE }}{% endif %}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    <p class="gedimmt" style="margin-bottom:0">Für mehr Zeilen erst speichern – es kommen immer zwei leere dazu.</p>
+  </div>
+  <div class="aktionen"><button class="btn primaer">Speichern</button></div>
+</form>
+{% if ist_kunde %}
+<div class="karte"><h2>Preis testen</h2>
+  <form method="get" class="filter" style="margin:0">
+    <input type="search" name="test" value="{{ test }}" placeholder="Art.-Nr., EAN oder Herstellernr." data-scan="absenden">
+    <button class="btn">Was zahlt der Kunde?</button>
+  </form>
+  {% if test_ergebnis %}{% if test_ergebnis.artikel %}{% with p=test_ergebnis.preis a=test_ergebnis.artikel %}
+    <p><strong>{{ a.artikelnummer }}</strong> {{ a.bezeichnung }}: {{ p.preis_netto|euro }}{% if p.rabatt_prozent %} − {{ p.rabatt_prozent|zahl }} %{% endif %}
+      = <strong>{{ p.effektiv|euro }} netto</strong> ({{ p.effektiv|brutto:a.steuersatz|euro }} brutto) · <span class="gedimmt">{{ p.quelle }}</span>
+      {% intern %}<br><span class="gedimmt">EK {{ a.ek_netto|euro }} · VK {{ a.vk_netto|euro }}</span>{% endintern %}</p>
+  {% endwith %}{% else %}<p class="fehler">Kein eindeutiger Artikel zu „{{ test }}“.</p>{% endif %}{% endif %}
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,93 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Abo & Module{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>Abo &amp; Module</h1><div class="unter">Paket, Add-ons, Zahlung, Rechnungen und Datenexport</div></div>
+  <div class="aktionen"><a class="btn" href="{% url 'einstellungen' %}">‹ Einstellungen</a></div></div>
+{% if eigenbetrieb %}
+<div class="karte"><h2>{{ m.name }} – eigener Betrieb</h2>
+  <p>Diese Firma ist der Plattform-Betreiber (Firma Nr. {{ m.nr }}) und nutzt <strong>alle Module</strong> ohne Abo.</p></div>
+{% else %}
+<div class="raster">
+  <div class="karte"><h2>Ihr Paket</h2>
+    <p><strong>{{ m.grundpaket.name }}</strong> · {{ m.get_intervall_display }} ·
+      <span class="abo-status {% if status == 'voll' %}ok{% elif status == 'lesend' %}warn{% else %}aus{% endif %}">{{ m.get_status_display }}</span></p>
+    {% if m.status == "test" %}<p>Testphase bis <strong>{{ m.test_bis|date:"d.m.Y" }}</strong>{% if m.test_resttage is not None and m.test_resttage >= 0 %} (noch {{ m.test_resttage }} Tag{{ m.test_resttage|pluralize:"e" }}){% endif %}.
+      In der Testphase sind alle gebuchten Funktionen kostenlos.</p>{% endif %}
+    {% if status == "lesend" %}<p class="meldung warning">Ihre Daten sind nur noch lesbar{% if m.loeschen_ab %} und werden bis {{ m.loeschen_ab|date:"d.m.Y" }} aufbewahrt{% endif %}. Buchen Sie Autivo, um weiterzuarbeiten.</p>{% endif %}
+    {% if m.status == "aktiv" %}<p>Bezahlt bis {{ m.periode_bis|date:"d.m.Y" }} · Zahlungsart: {{ m.zahlungsart|default:"–" }}</p>{% endif %}
+    {% if m.status == "gekuendigt" %}<p>Gekündigt zum <strong>{{ m.gekuendigt_zum|date:"d.m.Y" }}</strong>.</p>
+      <form method="post" action="{% url 'plattform:kuendigung_zurueck' %}">{% csrf_token %}<button class="btn">Kündigung zurücknehmen</button></form>{% endif %}
+    <p>Benutzer: {{ benutzer_erlaubt }} inklusive{% if benutzer_frei is not None %}, noch {{ benutzer_frei }} frei{% endif %}.</p>
+    {% if m.status == "test" or m.status == "abgelaufen" %}
+    <form method="post" action="{% url 'plattform:intervall' %}" class="zeile">{% csrf_token %}
+      <label>Abrechnung <select name="intervall" onchange="this.form.submit()">
+        <option value="monat"{% if m.intervall == "monat" %} selected{% endif %}>monatlich</option>
+        <option value="jahr"{% if m.intervall == "jahr" %} selected{% endif %}>jährlich (2 Monate gratis)</option></select></label></form>{% endif %}
+  </div>
+  <div class="karte"><h2>Kosten</h2>
+    <table class="schlicht">{% for p in rechnung.positionen %}<tr><td>{{ p.name }}{% if p.menge > 1 %} × {{ p.menge }}{% endif %}</td><td class="zahl">{{ p.summe|euro }}</td></tr>{% endfor %}
+      {% if rechnung.rabatt %}<tr><td>Rabatt {{ rechnung.rabatt_prozent|zahl }} %</td><td class="zahl">−{{ rechnung.rabatt|euro }}</td></tr>{% endif %}
+      <tr><th>Netto je {% if rechnung.intervall == "jahr" %}Jahr{% else %}Monat{% endif %}</th><th class="zahl">{{ rechnung.netto_nach_rabatt|euro }}</th></tr>
+      <tr><td>zzgl. 19 % MwSt.</td><td class="zahl">{{ rechnung.mwst|euro }}</td></tr>
+      <tr><th>Brutto</th><th class="zahl">{{ rechnung.brutto|euro }}</th></tr></table>
+    {% if m.status != "aktiv" %}<form method="post" action="{% url 'plattform:zahlung' %}">{% csrf_token %}
+      <button class="btn primaer">Jetzt buchen – Zahlungsdaten hinterlegen</button></form>
+      <p class="gedimmt">SEPA-Lastschrift oder Kreditkarte{% if anbieter.testmodus %} · <strong>Testmodus</strong> – es wird nichts abgebucht{% endif %}.</p>{% endif %}
+    <form method="post" action="{% url 'plattform:gutschein' %}" class="zeile">{% csrf_token %}
+      <input name="code" placeholder="Gutscheincode" aria-label="Gutscheincode" maxlength="40"> <button class="btn">Einlösen</button></form>
+  </div>
+</div>
+
+<h2>Module</h2>
+<div class="abo-raster">
+{% for a in angebote %}
+  <div class="karte abo-modul{% if a.buchung and not a.gekuendigt or a.enthalten %} gebucht{% endif %}"{% if hervor == a.modul.schluessel %} id="hervor" style="outline:3px solid var(--akzent,#1f5fae)"{% endif %}>
+    <strong>{{ a.modul.name }}</strong><span class="gedimmt">{{ a.modul.kurz }}</span>
+    <span class="preis">{{ a.modul.preis_monat|euro }} <small class="gedimmt">/ Monat{% if a.modul.mengenbasiert %} je Stück{% endif %}</small></span>
+    {% if a.enthalten %}<span class="abo-status ok">im Komplettpaket enthalten</span>
+    {% elif a.buchung and not a.gekuendigt %}<span class="abo-status ok">gebucht{% if a.buchung.menge > 1 %} × {{ a.buchung.menge }}{% endif %}</span>
+      <form method="post" action="{% url 'plattform:addon_kuendigen' a.buchung.pk %}" onsubmit="return confirm('{{ a.modul.name }} kündigen? Die Daten bleiben erhalten, sind danach aber nur lesbar.')">{% csrf_token %}<button class="btn klein">Kündigen</button></form>
+      {% if a.modul.mengenbasiert %}<form method="post" action="{% url 'plattform:addon_buchen' a.modul.schluessel %}" class="zeile">{% csrf_token %}<input type="number" name="menge" value="1" min="1" max="50" style="width:70px" aria-label="Anzahl"> <button class="btn klein">Weitere dazubuchen</button></form>{% endif %}
+    {% elif a.gekuendigt %}<span class="abo-status warn">gekündigt zum {{ a.buchung.bis|date:"d.m.Y" }}</span>
+      <form method="post" action="{% url 'plattform:addon_buchen' a.modul.schluessel %}">{% csrf_token %}<button class="btn primaer klein">Wieder buchen</button></form>
+    {% elif a.moeglich %}{% if a.nur_lesen %}<span class="abo-status warn">gekündigt – Daten nur lesbar</span>{% endif %}
+      <form method="post" action="{% url 'plattform:addon_buchen' a.modul.schluessel %}" class="zeile">{% csrf_token %}
+        {% if a.modul.mengenbasiert %}<input type="number" name="menge" value="1" min="1" max="50" style="width:70px" aria-label="Anzahl"> {% endif %}<button class="btn primaer klein">Jetzt dazubuchen</button></form>
+    {% else %}<span class="gedimmt">nur zu „{{ a.modul.voraussetzungen|join:", " }}“</span>{% endif %}
+  </div>
+{% endfor %}
+</div>
+
+<div class="raster" style="margin-top:16px">
+  <div class="karte"><h2>Rechnungen</h2>
+    {% if rechnungen %}<table class="schlicht">{% for r in rechnungen %}<tr><td><a href="{% url 'plattform:rechnung' r.pk %}">{{ r.nummer }}</a></td><td>{{ r.datum|date:"d.m.Y" }}</td><td class="zahl">{{ r.brutto|euro }}</td><td>{% if r.bezahlt %}bezahlt{% else %}offen{% endif %}</td></tr>{% endfor %}</table>
+    {% else %}<p class="gedimmt">Noch keine Rechnungen.</p>{% endif %}</div>
+  <div class="karte"><h2>Sicherheit &amp; Support</h2>
+    <p>Zwei-Faktor-Anmeldung: {% if zweifaktor %}<strong>aktiv</strong>{% else %}aus{% endif %} · <a href="{% url 'plattform:zweifaktor_einrichten' %}">{% if zweifaktor %}verwalten{% else %}jetzt einrichten{% endif %} ›</a></p>
+    <p>Support-Zugang für das Autivo-Team: {% if m.support_erlaubt_bis and m.support_erlaubt_bis > now %}<strong>erlaubt bis {{ m.support_erlaubt_bis|date:"d.m.Y H:i" }}</strong>{% else %}nicht erlaubt{% endif %}</p>
+    <form method="post" action="{% url 'plattform:support' %}" class="zeile">{% csrf_token %}
+      <button class="btn" name="tage" value="1">1 Tag erlauben</button> <button class="btn" name="tage" value="7">7 Tage erlauben</button>
+      <button class="btn" name="tage" value="0">Entziehen</button></form>
+    {% if fernwartung.aktiv %}<details><summary><strong>Bildschirm-Fernwartung</strong> (z. B. Drucker, TSE, Scanner)</summary>
+      <p>Damit kann der Autivo-Support auf Ihren Bildschirm schauen – nur, wenn Sie die Verbindung auf Ihrem PC annehmen. Jede Sitzung steht im Protokoll unten.</p>
+      <ol>
+        <li>Programm „RustDesk“ für Windows herunterladen: <a href="{{ fernwartung.download }}" target="_blank" rel="noopener">offizielle Download-Seite</a> (Datei für Windows, x86_64 .exe).</li>
+        {% if fernwartung.dateiname %}<li>Die heruntergeladene Datei umbenennen in<br><code class="kopierbar" style="word-break:break-all">{{ fernwartung.dateiname }}</code><br><small class="gedimmt">Dann ist der Autivo-Server schon eingestellt.</small></li>{% endif %}
+        <li>Programm starten (Installation nicht nötig) und dem Autivo-Support <strong>ID</strong> und <strong>Einmal-Passwort</strong> nennen.</li>
+        <li>Die Anfrage auf dem Bildschirm <strong>annehmen</strong>. Beenden jederzeit mit „Trennen“ oder durch Schließen des Programms.</li>
+      </ol>
+      <p><small class="gedimmt">Von Hand einstellen (Einstellungen → Netzwerk → ID/Relay-Server): ID-Server <code>{{ fernwartung.host }}</code>, Key <code style="word-break:break-all">{{ fernwartung.key }}</code></small></p>
+    </details>{% endif %}
+    {% if support_log %}<details><summary>Protokoll Support-Zugriffe</summary><table class="schlicht">{% for e in support_log %}<tr><td>{{ e.zeit|date:"d.m.Y H:i" }}</td><td>{{ e.wer }}</td><td>{{ e.text }}</td></tr>{% endfor %}</table></details>{% endif %}
+  </div>
+  <div class="karte"><h2>Daten &amp; Kündigung</h2>
+    <p><a class="btn" href="{% url 'plattform:export' %}">⬇ Alle Daten exportieren (CSV/Excel, ZIP)</a></p>
+    {% if m.status == "test" or m.status == "aktiv" %}
+    <form method="post" action="{% url 'plattform:kuendigen' %}" onsubmit="return confirm('Autivo wirklich kündigen?')">{% csrf_token %}
+      <label><input type="checkbox" name="bestaetigt" value="ja" required> Ich möchte Autivo zum Ende des Zeitraums kündigen.</label>
+      <button class="btn gefahr">Abo kündigen</button></form>
+    <p class="gedimmt">Nach dem Ende bleiben Ihre Daten 60 Tage lesbar und exportierbar.</p>{% endif %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

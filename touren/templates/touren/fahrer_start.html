@@ -1,0 +1,49 @@
+{% extends "touren/fahrer_basis.html" %}{% load static %}
+{% block titel %}Fahrer-App{% endblock %}
+{% block inhalt %}
+<div class="fahrer-app" id="fahrer-app" data-serverzeit="{{ z.serverzeit_ms }}" data-zeit-url="{% url 'touren:fahrer_zeit' %}"
+  data-beginn="{{ z.beginn }}" data-pause-seit="{{ z.pause_seit }}" data-pausen-sek="{{ z.pausen_sek }}" data-laeuft="{{ z.laeuft|yesno:'1,0' }}" data-pause="{{ z.pause|yesno:'1,0' }}">
+  <div class="fahrer-kopf">
+    <div><strong>{% if f %}{{ f.vorname }} ({{ f.kuerzel }}){% else %}{{ request.user.get_full_name|default:request.user.username }}{% endif %}</strong>
+      <div class="gedimmt">{{ tag|date:"l, d.m.Y" }}</div></div>
+    <div class="fahrer-netz" id="fahrer-netz" hidden>⚠ Ohne Netz – wird später übertragen</div>
+  </div>
+
+  {% if zusammenfassung %}<div class="karte">Feierabend gespeichert.</div>{% endif %}
+  {% if z.pruefen %}<div class="karte fahrer-warnung">⏰ Du bist seit über {{ stunden }} Stunden angemeldet. Bitte „Arbeit beenden“ drücken – das Büro prüft den Tag.</div>{% endif %}
+
+  {% if f %}
+  <div class="karte fahrer-uhr-karte">
+    <div class="fahrer-status" id="fahrer-status">{% if z.pause %}Pause{% elif z.laeuft %}Arbeitszeit läuft{% else %}Nicht angemeldet{% endif %}</div>
+    <div class="fahrer-uhr" id="fahrer-uhr">0:00:00</div>
+    <div class="gedimmt" id="fahrer-seit">{% if z.tag %}seit {{ z.tag.beginn|time:"H:i" }} Uhr{% endif %}</div>
+  </div>
+  <form method="post" action="{% url 'touren:fahrer_zeit' %}" class="fahrer-knoepfe" id="fahrer-zeit-form">{% csrf_token %}
+    <button class="btn erfolg fahrer-knopf" name="aktion" value="beginnen" data-zeige="aus">▶ Arbeit beginnen</button>
+    <button class="btn fahrer-knopf" name="aktion" value="pause" data-zeige="arbeit">☕ Pause</button>
+    <button class="btn primaer fahrer-knopf" name="aktion" value="pause_ende" data-zeige="pause">▶ Pause beenden</button>
+  </form>
+  {% else %}
+  <div class="karte">Für die Zeiterfassung fehlt ein Fahrer-Kürzel. Bitte im Büro anlegen lassen.</div>
+  {% endif %}
+
+  <h2 class="fahrer-titel">🗺️ Meine Tour heute</h2>
+  {% for t in fahrten %}
+    <a class="karte fahrer-tour" href="{% url 'touren:fahrer_fahrt' t.pk %}">
+      <strong>{{ t.titel }}</strong>
+      <span class="gedimmt">{{ t.stopps.all|length }} Stopps · {{ t.get_status_display }}{% if t.fahrzeug %} · {{ t.fahrzeug.kennzeichen }}{% endif %}</span></a>
+  {% empty %}<div class="karte gedimmt">Heute ist dir noch keine Tour zugeteilt. Das Büro plant die Touren.</div>{% endfor %}
+  {% if demnaechst %}<details class="karte"><summary><strong>Demnächst ({{ demnaechst|length }})</strong></summary>
+    <div class="fahrer-demnaechst" style="margin-top:8px">{% for t in demnaechst %}<div>{{ t.datum|date:"D d.m." }} · {{ t.titel }} · {{ t.stopps.all|length }} Stopps{% if t.fahrzeug %} · {{ t.fahrzeug.kennzeichen }}{% endif %}</div>{% endfor %}</div>
+  </details>{% endif %}
+
+  {% if f %}
+  <form method="post" action="{% url 'touren:fahrer_zeit' %}" class="fahrer-knoepfe" style="margin-top:22px"
+    onsubmit="return confirm('Arbeit jetzt beenden?')">{% csrf_token %}
+    <button class="btn gefahr fahrer-knopf" name="aktion" value="beenden" data-zeige="an">■ Arbeit beenden</button>
+  </form>
+  <p style="text-align:center;margin-top:16px"><a href="{% url 'touren:fahrer_zeiten' %}">Meine Stunden</a> · <a href="{% url 'touren:fahrer_leergut' %}">↩ Leergut</a> · <a href="{% url 'touren:fahrer_pin' %}">PIN ändern</a></p>
+  {% endif %}
+</div>
+<script src="{% static 'js/fahrer.js' %}"></script>
+{% endblock %}

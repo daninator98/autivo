@@ -1,0 +1,17 @@
+{# Sortierbare Stoppliste (Drag & Drop, auf dem Handy mit ▲▼) #}
+<form method="post" id="reihenfolge-form">{% csrf_token %}<input type="hidden" name="aktion" value="reihenfolge"><input type="hidden" name="ids" id="reihenfolge-ids"></form>
+<ol class="stoppliste" id="stoppliste" data-sortierbar="{% if f.status != 'fertig' and not fahrer_app %}1{% endif %}">
+{% for s in stopps %}
+  <li class="karte fahrer-stopp{% if s.erledigt %} erledigt{% endif %}" data-id="{{ s.pk }}" {% if not s.erledigt and f.status != 'fertig' and not fahrer_app %}draggable="true"{% endif %}>
+    <div class="fahrer-nr{% if s.art == 'sonder' %} sonder{% endif %}">{{ s.reihenfolge }}</div>
+    <a class="stopp-text" href="{% if fahrer_app %}{% url 'touren:fahrer_stopp' s.pk %}{% elif s.beleg_id %}{% url 'belege:detail' s.beleg_id %}{% else %}#{% endif %}">
+      <strong>{{ s.name }}</strong>{% if s.art == 'sonder' %} <span class="marke">Sonderfahrt</span>{% endif %}
+      <div class="gedimmt">{{ s.routen_adresse }}</div>
+      <div>{% if s.beleg_id %}{{ s.beleg.nummer }} · {% endif %}{% for b in s.belege.all %}{{ b.nummer }} · {% endfor %}
+        {% if s.erledigt %}<span class="plus">✔ {% if s.art == 'lieferung' %}{{ s.get_status_display }}{% else %}angekommen{% endif %} {{ s.angekommen_am|default:s.zeit|time:"H:i" }}</span>{% else %}offen{% endif %}
+        {% if s.notiz %}<br><span class="gedimmt">{{ s.notiz }}</span>{% endif %}</div></a>
+    {% if not s.erledigt and f.status != 'fertig' and not fahrer_app %}<div class="stopp-pfeile"><button type="button" class="btn klein" data-hoch aria-label="nach oben">▲</button><button type="button" class="btn klein" data-runter aria-label="nach unten">▼</button>
+      {% if not fahrer_app %}<form method="post" style="display:inline">{% csrf_token %}<input type="hidden" name="aktion" value="stopp_entfernen"><input type="hidden" name="stopp" value="{{ s.pk }}"><button class="btn klein" aria-label="entfernen" onclick="return confirm('Stopp entfernen?')">✕</button></form>{% endif %}</div>{% endif %}
+  </li>
+{% empty %}<li class="karte gedimmt">Noch keine Stopps.</li>{% endfor %}
+</ol>

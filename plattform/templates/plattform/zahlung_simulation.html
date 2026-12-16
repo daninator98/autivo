@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Zahlung (Testmodus){% endblock %}
+{% block inhalt %}
+<div class="karte plattform-hinweis" style="text-align:left">
+  <h1>Zahlungsdaten hinterlegen</h1>
+  <p class="meldung warning"><strong>Testmodus:</strong> Es ist noch kein Zahlungsanbieter verbunden. Hier wird nichts abgebucht.</p>
+  <p>Betrag: <strong>{{ rechnung.brutto|euro }}</strong> brutto je {% if rechnung.intervall == "jahr" %}Jahr{% else %}Monat{% endif %}.</p>
+  <form method="post">{% csrf_token %}
+    <p><label><input type="radio" name="art" value="sepa" checked> SEPA-Lastschrift</label>
+       <label><input type="radio" name="art" value="karte"> Kreditkarte</label></p>
+    <button class="btn primaer">Zahlungspflichtig buchen (Test)</button> <a class="btn" href="{% url 'plattform:abo' %}">Abbrechen</a></form>
+</div>
+{% endblock %}

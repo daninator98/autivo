@@ -1,0 +1,50 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Mitarbeiter – {{ m.monat_text }}{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>📅 {{ m.monat_text }}</h1>
+  <div class="unter">{% if m.abgeschlossen %}✅ Monat abgeschlossen am {{ m.abgeschlossen.abgeschlossen_am|date:"d.m.Y" }}{% else %}Monat noch nicht abgeschlossen{% endif %}</div></div>
+  <div class="aktionen"><a class="btn" href="?monat={{ vor }}" title="Vormonat">◀</a><a class="btn" href="?monat={{ nach }}" title="Folgemonat">▶</a>
+    <a class="btn" href="{% url 'mitarbeiter:start' %}">Zurück</a></div></div>
+
+<div class="karte"><h2 style="margin-top:0">📦 Paket für den Steuerberater</h2>
+  <p>Eine ZIP-Datei mit Monatsübersicht, allen Stundenzetteln, allen Tagesberichten und allen Fahrtenbüchern – jeweils als PDF und CSV (öffnet in Excel).</p>
+  <div class="aktionen"><a class="btn primaer" href="{% url 'mitarbeiter:paket' %}?monat={{ monat_param }}">⬇ Paket herunterladen (ZIP)</a>
+    {% if not stb %}{% if stb_email %}<form method="post" action="{% url 'mitarbeiter:paket' %}" style="display:inline" onsubmit="return confirm('Paket {{ m.monat_text }} an {{ stb_email }} senden?')">{% csrf_token %}
+      <input type="hidden" name="monat" value="{{ monat_param }}"><button class="btn">✉ An {{ stb_email }} senden</button></form>
+    {% else %}<span class="gedimmt">E-Mail der Steuerberatung: unter Fahrer &amp; Fahrten → Einstellungen eintragen.</span>{% endif %}
+    <a class="btn" href="{% url 'touren:fahrten' %}?monat={{ monat_param }}">Korrekturen &amp; Monatsabschluss</a>{% endif %}</div>
+  {% if not m.abgeschlossen and not stb %}<p class="gedimmt">Tipp: Vor dem Versand den Monat abschließen – dann kann sich nichts mehr ändern.</p>{% endif %}
+</div>
+
+<div class="raster mitarbeiter-zahlen">
+  <div class="kennzahl"><div class="titel">Arbeitsstunden</div><div class="wert">{{ m.stunden|zahl }}</div></div>
+  <div class="kennzahl"><div class="titel">Brutto (Stundenlohn)</div><div class="wert">{{ m.brutto|euro }}</div></div>
+  <div class="kennzahl"><div class="titel">Gefahrene km</div><div class="wert">{{ m.km }}</div></div>
+  <div class="kennzahl"><div class="titel">Kilometergeld</div><div class="wert">{{ m.km_geld|euro }}</div></div>
+</div>
+
+<div class="karte"><h2 style="margin-top:0">Stundenzettel</h2><div class="tabelle-rahmen"><table>
+  <thead><tr><th>Mitarbeiter</th><th>Art</th><th class="zahl">Tage</th><th class="zahl">Stunden</th><th class="zahl">Brutto</th><th></th><th></th></tr></thead>
+  <tbody>{% for r in m.leute %}<tr><td><a href="{% url 'touren:fahrten_stundenzettel' r.f.pk %}?monat={{ monat_param }}">{{ r.f.kuerzel }} – {{ r.f.name }}</a></td>
+    <td>{{ r.art }}</td><td class="zahl">{{ r.tage }}</td><td class="zahl">{{ r.z.stunden|zahl }}</td><td class="zahl">{{ r.z.brutto|euro }}</td>
+    <td>{% if r.z.ueber_limit %}<span class="minus">⚠ über Limit</span>{% endif %}{% if r.pruefen %} <span class="minus">{{ r.pruefen }} zu prüfen</span>{% endif %}</td>
+    <td><a href="{% url 'touren:fahrten_stundenzettel' r.f.pk %}?monat={{ monat_param }}&druck=1">Drucken</a> · <a href="{% url 'touren:fahrten_stundenzettel' r.f.pk %}?monat={{ monat_param }}&pdf=1">PDF</a> ·
+      <a href="{% url 'touren:fahrten_stundenzettel' r.f.pk %}?monat={{ monat_param }}&format=csv">CSV</a></td></tr>
+  {% empty %}<tr><td colspan="7" class="leer">Keine Arbeitszeiten.</td></tr>{% endfor %}</tbody></table></div></div>
+
+<div class="karte"><h2 style="margin-top:0">Tagesberichte</h2>
+  {% if tage %}<div class="tabelle-rahmen"><table><tbody>{% for t in tage %}<tr><td>{{ t|date:"D d.m.Y" }}</td>
+    <td><a href="{% url 'mitarbeiter:tagesbericht' %}?tag={{ t|date:'Y-m-d' }}&amp;druck=1">Drucken</a> ·
+      <a href="{% url 'mitarbeiter:tagesbericht' %}?tag={{ t|date:'Y-m-d' }}&amp;pdf=1">PDF</a> ·
+      <a href="{% url 'mitarbeiter:tagesbericht' %}?tag={{ t|date:'Y-m-d' }}&amp;format=csv">CSV</a></td></tr>{% endfor %}</tbody></table></div>
+  {% else %}<p class="leer">Keine Arbeitszeiten in diesem Monat.</p>{% endif %}
+  <p class="gedimmt">Alle Tagesberichte sind auch im Paket enthalten (Ordner „Tagesberichte“).</p></div>
+
+<div class="karte"><h2 style="margin-top:0">Fahrtenbuch</h2><div class="tabelle-rahmen"><table>
+  <thead><tr><th>Fahrzeug</th><th class="zahl">Fahrten</th><th class="zahl">km Tacho</th><th class="zahl">km GPS</th><th class="zahl">Kilometergeld</th><th></th></tr></thead>
+  <tbody>{% for r in m.autos %}<tr><td><a href="{% url 'touren:fahrten_fahrtenbuch' r.fz.pk %}?monat={{ monat_param }}">{{ r.fz }}</a></td>
+    <td class="zahl">{{ r.fahrten }}</td><td class="zahl">{{ r.fb.km_summe }}</td><td class="zahl">{{ r.km_gps|default:"–" }}</td><td class="zahl">{{ r.fb.km_geld|euro }}</td>
+    <td><a href="{% url 'touren:fahrten_fahrtenbuch' r.fz.pk %}?monat={{ monat_param }}&druck=1">Drucken</a> · <a href="{% url 'touren:fahrten_fahrtenbuch' r.fz.pk %}?monat={{ monat_param }}&pdf=1">PDF</a> ·
+      <a href="{% url 'touren:fahrten_fahrtenbuch' r.fz.pk %}?monat={{ monat_param }}&format=csv">CSV</a></td></tr>
+  {% empty %}<tr><td colspan="6" class="leer">Keine Fahrzeuge.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

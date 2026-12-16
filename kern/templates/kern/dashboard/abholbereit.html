@@ -1,0 +1,6 @@
+{% load autivo %}<h3>Ware für Kunden eingetroffen{% if d.ware_anzahl %} ({{ d.ware_anzahl }}){% endif %}</h3>
+<table>{% for n in d.ware %}<tr><td>{{ n.text|verdeckt:verdeckt }}</td><td class="gedimmt">{{ n.kunde.telefon|default:n.kunde.mobil|verdeckt:verdeckt }}</td></tr>
+{% empty %}<tr><td class="gedimmt">Nichts abzuholen.</td></tr>{% endfor %}</table>
+{% if d.werkstatt %}<h3>Werkstatt fertig – Kunde kann abholen</h3>
+<table>{% for a in d.werkstatt %}<tr><td><a href="{% url 'werkstatt:auftrag' a.pk %}">{{ a.nummer }}</a> {{ a.kunde.name|verdeckt:verdeckt }}{% if a.fahrzeug %} · {{ a.fahrzeug.kennzeichen|verdeckt:verdeckt }}{% endif %}</td>
+  <td>{% if a.beleg_id %}🧾{% else %}<span class="gedimmt">ohne Rechnung</span>{% endif %}</td></tr>{% endfor %}</table>{% endif %}

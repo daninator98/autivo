@@ -1,0 +1,37 @@
+# Autivo – Webserver Caddy (ersetzt nginx seit 10.12.2026; so läuft es auf dem Server unter /etc/caddy/Caddyfile).
+# Domains anpassen, dann: caddy validate --config /etc/caddy/Caddyfile && systemctl reload caddy
+
+{
+	on_demand_tls {
+		# Zertifikate für Shop-Domains nur, wenn Autivo die Domain freigibt (eingetragen + DNS zeigt auf uns)
+		ask http://127.0.0.1:8000/_shop/tls-freigabe
+	}
+}
+
+(autivo) {
+	encode gzip
+	request_body {
+		max_size 25MB
+	}
+	reverse_proxy 127.0.0.1:8000 {
+		transport http {
+			read_timeout 240s
+		}
+	}
+}
+
+app.autivode.online, 195-90-220-213.sslip.io {
+	import autivo
+}
+
+autivode.online, www.autivode.online {
+	import autivo
+}
+
+# Shop-Domains der Firmen und Vorschau-Adressen (*.vorschau.autivode.online)
+https:// {
+	tls {
+		on_demand
+	}
+	import autivo
+}

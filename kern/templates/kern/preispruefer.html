@@ -1,0 +1,49 @@
+{% load static autivo %}<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preisprüfer</title><link rel="stylesheet" href="{% static 'css/autivo.css' %}">
+<style>
+  body { background: #0f172a; color: #fff; min-height: 100vh; margin: 0; display: flex; flex-direction: column; }
+  .pp-kopf { padding: 18px 24px; font-size: 20px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .pp-kopf a { color: #94a3b8; font-size: 14px; font-weight: 400; }
+  .pp-mitte { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; text-align: center; }
+  .pp-form { display: flex; gap: 8px; width: min(560px, 100%); margin-bottom: 28px; }
+  .pp-form input { flex: 1; min-width: 0; font-size: 22px; padding: 14px; border-radius: 12px; border: 0; }
+  .pp-karte { background: #fff; color: #0f172a; border-radius: 18px; padding: 28px; width: min(560px, 100%); }
+  .pp-karte img { max-width: 220px; max-height: 220px; object-fit: contain; margin-bottom: 12px; }
+  .pp-name { font-size: 24px; font-weight: 700; } .pp-nr { color: #64748b; margin-top: 4px; }
+  .pp-preis { font-size: 56px; font-weight: 800; margin: 18px 0 4px; color: #15803d; }
+  .pp-hinweis { color: #64748b; font-size: 14px; }
+  .pp-verf { display: inline-block; margin-top: 14px; padding: 6px 14px; border-radius: 999px; font-weight: 600; }
+  .pp-ja { background: #dcfce7; color: #166534; } .pp-nein { background: #fef3c7; color: #92400e; }
+  .pp-leer { font-size: 26px; color: #cbd5e1; } .pp-leer big { font-size: 64px; display: block; margin-bottom: 10px; }
+  @media (max-width: 860px) { .pp-preis { font-size: 44px; } .pp-name { font-size: 20px; } }
+</style></head>
+<body>
+<div class="pp-kopf"><span>🏷️ Preisprüfer</span><a href="{% url 'start' %}" title="Zurück zu Autivo (nur Personal)">Autivo</a></div>
+<div class="pp-mitte">
+  <form class="pp-form" method="get" autocomplete="off">
+    <input name="code" id="pp-code" data-scan="absenden" placeholder="Barcode scannen oder Nummer eingeben" aria-label="Barcode oder Artikelnummer" autofocus>
+  </form>
+  {% if artikel %}
+    <div class="pp-karte" role="status">
+      {% if artikel.bild %}<img src="{{ artikel.bild.url }}" alt="">{% endif %}
+      <div class="pp-name">{{ artikel.bezeichnung }}</div>
+      <div class="pp-nr">{% if artikel.hersteller %}{{ artikel.hersteller }} · {% endif %}Art.-Nr. {{ artikel.artikelnummer }}</div>
+      <div class="pp-preis">{{ preis|euro }}</div>
+      <div class="pp-hinweis">inkl. {{ artikel.steuersatz|zahl }} % MwSt.{% if artikel.einheit %} · je {{ artikel.einheit }}{% endif %}</div>
+      {% if verfuegbar %}<span class="pp-verf pp-ja">✔ vorrätig</span>{% else %}<span class="pp-verf pp-nein">kurzfristig bestellbar – fragen Sie an der Theke</span>{% endif %}
+    </div>
+  {% elif code %}
+    <div class="pp-karte" role="status"><div class="pp-name">Nicht gefunden</div>
+      <div class="pp-hinweis" style="margin-top:8px">Zu „{{ code }}“ kennen wir keinen Artikel. Bitte fragen Sie an der Theke.</div></div>
+  {% else %}
+    <div class="pp-leer"><big>📷</big>Halten Sie den Barcode an den Scanner</div>
+  {% endif %}
+</div>
+<script src="{% static 'js/scanner.js' %}"></script>
+<script>
+  // Nach 20 s zurück zur Startanzeige; Eingabefeld immer im Fokus (Handscanner tippt wie eine Tastatur)
+  {% if code %}setTimeout(function () { location.href = location.pathname; }, 20000);{% endif %}
+  document.addEventListener("click", function (e) { if (e.target.tagName !== "BUTTON") document.getElementById("pp-code").focus(); });
+</script>
+</body></html>

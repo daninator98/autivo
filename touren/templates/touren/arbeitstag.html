@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block titel %}Arbeitszeit korrigieren{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>✎ Arbeitszeit {{ tag.fahrer.kuerzel }} am {{ tag.datum|date:"d.m.Y" }}</h1>
+  <div class="unter">{{ tag.get_status_display }}{% if tag.offline %} · ohne Netz erfasst{% endif %}{% if tag.erinnert_am %} · Erinnerung {{ tag.erinnert_am|date:"d.m. H:i" }}{% endif %}</div></div>
+  <div class="aktionen"><a class="btn" href="{% url 'touren:fahrten' %}?monat={{ tag.datum|date:'Y-m' }}">Zurück</a></div></div>
+{% if gesperrt %}<div class="karte fahrer-warnung">Der Monat ist abgeschlossen. Bitte erst in der Übersicht entsperren.</div>{% else %}
+<form method="post" class="karte">{% csrf_token %}
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
+    <div class="feld"><label for="beginn">Beginn</label><input type="datetime-local" id="beginn" name="beginn" value="{{ beginn }}" required></div>
+    <div class="feld"><label for="ende">Ende</label><input type="datetime-local" id="ende" name="ende" value="{{ ende }}"></div>
+  </div>
+  <h3>Pausen</h3>
+  {% for p in pausen %}<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-bottom:6px">
+    <div class="feld"><label>von</label><input type="datetime-local" name="p{{ p.p.pk }}_beginn" value="{{ p.beginn }}"></div>
+    <div class="feld"><label>bis</label><input type="datetime-local" name="p{{ p.p.pk }}_ende" value="{{ p.ende }}"></div>
+    <label><input type="checkbox" name="p{{ p.p.pk }}_loeschen" value="1"> löschen</label></div>
+  {% empty %}<p class="gedimmt">Keine Pausen erfasst.</p>{% endfor %}
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end">
+    <div class="feld"><label>Neue Pause von</label><input type="datetime-local" name="neu_beginn"></div>
+    <div class="feld"><label>bis</label><input type="datetime-local" name="neu_ende"></div></div>
+  <div class="feld" style="margin-top:12px"><label for="grund">Grund der Änderung (Pflicht, wird protokolliert)</label>
+    <input type="text" id="grund" name="grund" required minlength="3" placeholder="z. B. Abmelden vergessen, laut Fahrer 16:30 Feierabend"></div>
+  <button class="btn primaer" style="margin-top:10px">Speichern &amp; protokollieren</button>
+</form>{% endif %}
+{% if protokoll %}<div class="karte"><h3 style="margin-top:0">Bisherige Änderungen</h3><table>
+  {% for k in protokoll %}<tr><td>{{ k.zeit|date:"d.m.Y H:i" }}</td><td>{{ k.benutzer }}</td><td>{{ k.feld }}</td><td>{{ k.alt }} → {{ k.neu }}</td><td>{{ k.grund }}</td></tr>{% endfor %}</table></div>{% endif %}
+{% endblock %}

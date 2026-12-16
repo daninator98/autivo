@@ -1,0 +1,31 @@
+{% extends "plattform/betreiber/basis.html" %}{% load autivo %}
+{% block titel %}{{ m.name }}{% endblock %}
+{% block inhalt %}
+<h1>{{ m.nr }} · {{ m.name }} <span class="abo-status {% if zugriff == 'voll' %}ok{% elif zugriff == 'lesend' %}warn{% else %}aus{% endif %}">{{ m.get_status_display }}</span></h1>
+<p class="gedimmt">Kennung {{ m.kennung }} · angelegt {{ m.angelegt|date:"d.m.Y" }} · letzte Anmeldung {{ m.letzte_anmeldung|date:"d.m.Y H:i"|default:"–" }}
+  {% if m.test_bis %} · Test bis {{ m.test_bis|date:"d.m.Y" }}{% endif %}{% if m.periode_bis %} · bezahlt bis {{ m.periode_bis|date:"d.m.Y" }}{% endif %}
+  {% if m.gekuendigt_zum %} · gekündigt zum {{ m.gekuendigt_zum|date:"d.m.Y" }}{% endif %}{% if m.loeschen_ab %} · löschbar ab {{ m.loeschen_ab|date:"d.m.Y" }}{% endif %}</p>
+<div class="raster">
+  <div class="karte"><h2>Stammdaten &amp; Konditionen</h2>
+    <form method="post">{% csrf_token %}<input type="hidden" name="aktion" value="speichern">{{ form.as_p }}<button class="btn primaer">Speichern</button></form></div>
+  <div class="karte"><h2>Aktionen</h2>
+    {% if not m.eigenbetrieb %}
+    <form method="post" class="zeile">{% csrf_token %}<input type="hidden" name="aktion" value="test_verlaengern"><input type="number" name="tage" value="14" min="1" max="90" style="width:70px"> <button class="btn">Testphase verlängern</button></form>
+    <form method="post" class="zeile">{% csrf_token %}<input type="hidden" name="aktion" value="freischalten"><button class="btn">Freischalten (aktiv)</button></form>
+    <form method="post" class="zeile" onsubmit="return confirm('Firma sperren?')">{% csrf_token %}<input type="hidden" name="aktion" value="sperren"><input name="grund" placeholder="Grund"> <button class="btn gefahr">Sperren</button></form>
+    {% endif %}
+    <form method="post" class="zeile">{% csrf_token %}<input type="hidden" name="aktion" value="support"><button class="btn"{% if not support_erlaubt %} disabled{% endif %}>Als Support anmelden</button>
+      <small class="gedimmt">{% if support_erlaubt %}Freigabe bis {{ m.support_erlaubt_bis|date:"d.m.Y H:i" }}{% else %}Kunde hat keinen Zugang erlaubt{% endif %}</small></form>
+    {% if m.loeschen_ab %}<form method="post" class="zeile">{% csrf_token %}<input type="hidden" name="aktion" value="daten_loeschen"><input name="bestaetigung" placeholder="Kennung eintippen"> <button class="btn gefahr">Daten endgültig löschen</button></form>{% endif %}
+    {% if preis %}<h3>Aktueller Preis</h3><table class="schlicht">{% for p in preis.positionen %}<tr><td>{{ p.name }}{% if p.menge > 1 %} × {{ p.menge }}{% endif %}</td><td class="zahl">{{ p.summe|euro }}</td></tr>{% endfor %}
+      <tr><th>Netto nach Rabatt</th><th class="zahl">{{ preis.netto_nach_rabatt|euro }}</th></tr></table>{% endif %}
+  </div>
+  <div class="karte"><h2>Add-ons</h2>
+    <table class="schlicht">{% for b in buchungen %}<tr><td>{{ b.modul.name }}{% if b.menge > 1 %} × {{ b.menge }}{% endif %}</td><td>seit {{ b.seit|date:"d.m.Y" }}{% if b.bis %} bis {{ b.bis|date:"d.m.Y" }}{% endif %}</td>
+      <td>{% if not b.bis %}<form method="post">{% csrf_token %}<input type="hidden" name="aktion" value="addon_kuendigen"><input type="hidden" name="buchung" value="{{ b.pk }}"><button class="btn klein">Kündigen</button></form>{% endif %}</td></tr>{% empty %}<tr><td class="gedimmt">keine</td></tr>{% endfor %}</table>
+    {% if not m.eigenbetrieb %}<form method="post" class="zeile">{% csrf_token %}<input type="hidden" name="aktion" value="addon"><select name="modul">{% for a in addons %}<option value="{{ a.schluessel }}">{{ a.name }}</option>{% endfor %}</select> <input type="number" name="menge" value="1" min="1" style="width:60px"> <button class="btn">Buchen</button></form>{% endif %}
+  </div>
+  <div class="karte"><h2>Rechnungen</h2><table class="schlicht">{% for r in rechnungen %}<tr><td>{{ r.nummer }}</td><td>{{ r.datum|date:"d.m.Y" }}</td><td class="zahl">{{ r.brutto|euro }}</td></tr>{% empty %}<tr><td class="gedimmt">keine</td></tr>{% endfor %}</table></div>
+  <div class="karte"><h2>Protokoll</h2><table class="schlicht">{% for e in ereignisse %}<tr><td>{{ e.zeit|date:"d.m.Y H:i" }}</td><td>{{ e.wer }}</td><td>{{ e.art }}</td><td>{{ e.text }}</td></tr>{% endfor %}</table></div>
+</div>
+{% endblock %}

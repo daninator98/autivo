@@ -1,0 +1,7 @@
+{
+  "_hinweis": "Zentrale Einstellungen für PC-Programm und Handy-Apps. Nach Änderung: npm run konfig (passiert bei jedem build:* automatisch).",
+  "name": "Autivo",
+  "appId": "de.autivo.app",
+  "server": "https://app.autivode.online",
+  "updateUrl": "https://app.autivode.online/downloads/pc/latest.json"
+}

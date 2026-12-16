@@ -1,0 +1,45 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Termin für {{ kunde.name }}{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>📅 Termin für {{ kunde.name }}</h1><div class="unter">{{ kunde.kundennummer }}</div></div>
+  <div class="aktionen"><a class="btn" href="{% url 'werkstatt:termin_neu' %}">Anderer Kunde</a></div></div>
+
+<form method="get" class="karte">
+  <input type="hidden" name="kunde" value="{{ kunde.pk }}">
+  <div class="formular-raster">
+    <div class="feld"><label for="fz">Fahrzeug</label>
+      <select id="fz" name="fahrzeug"><option value="">– ohne Fahrzeug –</option>
+        {% for f in kunde.fahrzeuge.all %}<option value="{{ f.pk }}" {% if f == fahrzeug %}selected{% endif %}>{{ f }}</option>{% endfor %}</select></div>
+    <div class="feld"><label for="tag">Tag</label><input id="tag" type="date" name="tag" value="{{ tag|date:'Y-m-d' }}"></div>
+  </div>
+  <div class="leistung-wahl">
+    {% for l in alle %}
+      <label class="leistung{% if l.pk in gewaehlt_ids %} gewaehlt{% endif %}"><input type="checkbox" name="l" value="{{ l.pk }}" {% if l.pk in gewaehlt_ids %}checked{% endif %}>
+        <span class="l-name">{{ l.name }}</span><span class="l-info">{{ l.dauer_min }} Min. · {{ l.get_arbeitsplatz_art_display }}{% if not l.online_buchbar %} · nur intern{% endif %}</span></label>
+    {% endfor %}
+  </div>
+  <button class="btn primaer" type="submit">Freie Zeiten anzeigen</button>
+</form>
+
+{% if gewaehlt %}
+<form method="post" class="karte">{% csrf_token %}
+  <input type="hidden" name="kunde" value="{{ kunde.pk }}">
+  {% if fahrzeug %}<input type="hidden" name="fahrzeug" value="{{ fahrzeug.pk }}">{% endif %}
+  {% for id in gewaehlt_ids %}<input type="hidden" name="l" value="{{ id }}">{% endfor %}
+  <h2>Freie Zeiten am {{ tag|date:"l, d.m.Y" }} <span class="gedimmt">({{ dauer_min }} Min.)</span></h2>
+  {% if zeiten %}
+    <div class="zeit-wahl">{% for z, p in zeiten %}<label class="zeit-knopf"><input type="radio" name="zeit" value="{{ z.isoformat }}" required><span>{{ z|time:"H:i" }}<small>{{ p.name }}</small></span></label>{% endfor %}</div>
+    <div class="feld" style="margin-top:12px"><label for="anl">Anliegen / Notiz</label><textarea id="anl" name="anliegen" rows="2"></textarea></div>
+    <div class="feld" style="margin-top:12px"><label for="teile">Benötigte Teile <span class="gedimmt">(je Zeile: Menge und Art.-Nr., EAN, OE-Nummer – z. B. „2x 0986494104“)</span></label>
+      <textarea id="teile" name="teile" rows="3" placeholder="1x Ölfilter-Nummer&#10;2x Bremsbelag-Nummer"></textarea>
+      <div class="hilfe">Was am Lager ist, wird reserviert; fehlende Teile bestellt Autivo sofort beim Lieferanten.</div></div>
+    <button class="btn primaer" type="submit">Termin buchen</button>
+  {% else %}
+    <p class="gedimmt">An diesem Tag ist nichts frei.{% if naechste %} Nächste freie Tage:{% endif %}</p>
+  {% endif %}
+  {% if naechste %}<div class="tag-wahl" style="margin-top:10px">{% for d, n in naechste %}
+    <a class="tag-knopf{% if d == tag %} gewaehlt{% endif %}" href="?kunde={{ kunde.pk }}{% if fahrzeug %}&fahrzeug={{ fahrzeug.pk }}{% endif %}{% for id in gewaehlt_ids %}&l={{ id }}{% endfor %}&tag={{ d|date:'Y-m-d' }}">
+      <span>{{ d|date:"D" }}</span><strong>{{ d|date:"d.m." }}</strong><small>{{ n }} frei</small></a>{% endfor %}</div>{% endif %}
+</form>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Pfandteile{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>♻ Pfandteile</h1>
+  <div class="unter">Altteilpfand je Kunde: berechnet (Rechnungen, Kassenbons) minus zurückgegeben (Gutschriften). Positiv = Altteile stehen noch aus.</div></div>
+  <div class="aktionen"><a class="btn" href="{% url 'belege:platz' %}">← Belegerfassung</a></div></div>
+<div class="tabelle-rahmen">
+<table>
+  <thead><tr><th>Kunde</th><th class="zahl">Pfandteile berechnet</th><th class="zahl">zurückgegeben</th><th class="zahl">noch offen</th></tr></thead>
+  <tbody>
+  {% for s in salden %}
+    <tr><td>{% if s.kunde %}<a href="{% url 'belege:platz_kunde' s.kunde %}">{{ s.nummer }} {{ s.name }}</a>{% else %}{{ s.name }}{% endif %}</td>
+      <td class="zahl">{{ s.raus|zahl }}</td><td class="zahl">{{ s.zurueck|zahl }}</td>
+      <td class="zahl">{% if s.offen > 0 %}<strong class="minus">{{ s.offen|zahl }}</strong>{% else %}{{ s.offen|zahl }}{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="4" class="leer">Noch kein Altteilpfand berechnet.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

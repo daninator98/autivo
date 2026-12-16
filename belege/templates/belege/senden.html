@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}{{ b }} senden{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>✉ {{ b.get_typ_display }} {{ b.nummer }} per E-Mail</h1>
+  <div class="unter">{{ b.kunde|default:"ohne Kunde" }} · {{ b.summe_brutto|euro }}</div></div>
+  <div class="aktionen"><a class="btn" href="{% url 'belege:detail' b.pk %}">Zurück</a></div></div>
+<form method="post" class="karte">{% csrf_token %}
+  {{ form.non_field_errors }}
+  {% for feld in form %}
+    <div class="feld">{% if feld.field.widget.input_type == "checkbox" %}<label>{{ feld }} {{ feld.label }}</label>{% else %}{{ feld.label_tag }} {{ feld }}{% endif %}
+      {% if feld.help_text %}<div class="gedimmt">{{ feld.help_text }}</div>{% endif %}{{ feld.errors }}</div>
+  {% endfor %}
+  {% if b.typ == 'RE' or b.typ == 'GU' %}<p class="gedimmt">Das PDF einer Rechnung/Gutschrift enthält die E-Rechnung (ZUGFeRD) gleich mit, wenn alle Pflichtangaben da sind.</p>{% endif %}
+  <button class="btn primaer">Senden</button>
+</form>
+{% if verlauf %}
+<div class="karte"><h2>Bisher verschickt</h2>
+  <table>{% for v in verlauf %}<tr><td>{{ v.zeit|date:"d.m.Y H:i" }}</td><td>{{ v.an }}</td><td>{{ v.anhaenge }}</td>
+    <td>{% if v.ok %}<span class="plus">gesendet</span>{% else %}<span class="minus">{{ v.meldung }}</span>{% endif %}</td><td>{{ v.benutzer|default:"" }}</td></tr>{% endfor %}</table></div>
+{% endif %}
+{% endblock %}

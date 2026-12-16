@@ -1,0 +1,61 @@
+{% extends "webseite/basis.html" %}{% load static %}
+{% block inhalt %}
+<section class="w-held"><div class="w-breite w-raster2">
+  <div><div class="w-held-marke"><img src="{% static 'app/icon-512.png' %}" alt="Autivo-Logo: weißes Lenkrad auf blauem Grund" width="84" height="84"><span>Autivo</span></div>
+    <h1>Teilehandel, Kasse und Werkstatt – in einer Software.</h1>
+    <p class="gross">Autivo ist die Komplettlösung für Kfz-Teilehändler und Werkstätten: Belege per Tastatur, Kasse mit TSE,
+      Lager und Einkauf, Werkstattaufträge, Reifenhotel und Touren – im Browser, am PC und auf dem Handy.</p>
+    <div class="w-aktionen"><a class="w-knopf" href="{{ app_registrieren }}">30 Tage kostenlos testen</a>
+      <a class="w-knopf zweit" style="color:#fff !important" href="{% url 'webseite:preise' %}">Pakete &amp; Preise</a>
+      <a class="w-knopf zweit" style="color:#fff !important" href="{% url 'webseite:demo' %}">Demo anfragen</a></div>
+    <p style="color:#b9c9e0;font-size:14px;margin-top:14px">Ohne Zahlungsdaten · endet automatisch · Daten in Deutschland</p></div>
+  <div class="w-bild"><img src="{% static 'webseite/start.png' %}" alt="Autivo-Startseite mit Suche und App-Symbolen für Kasse, Belege, Artikel, Werkstatt und mehr" width="1280" height="800"></div>
+</div></section>
+<section class="w-wahl" aria-label="Zugang wählen"><div class="w-breite w-wahl-raster">
+  <div class="w-wahl-karte"><span class="symbol" aria-hidden="true">🔑</span>
+    <div><h2>Ich bin schon Kunde</h2><p>Zum Programm anmelden oder Autivo für PC und Handy herunterladen.</p>
+      <div class="w-aktionen"><a class="w-knopf" href="{{ app_anmelden }}">Anmelden</a>
+        <a class="w-knopf zweit" href="{% url 'webseite:seite' 'download' %}">Programme herunterladen</a></div></div></div>
+  <div class="w-wahl-karte"><span class="symbol" aria-hidden="true">✨</span>
+    <div><h2>Ich bin neu hier</h2><p>Pakete ansehen, Preis berechnen und direkt kaufen – oder 30 Tage kostenlos testen.</p>
+      <div class="w-aktionen"><a class="w-knopf" href="{% url 'webseite:preise' %}">Pakete ansehen &amp; kaufen</a>
+        <a class="w-knopf zweit" href="{{ app_registrieren }}">Kostenlos testen</a></div></div></div>
+</div></section>
+<section class="w-abschnitt"><div class="w-breite">
+  <h2>Für wen ist Autivo?</h2><p class="w-unter">Zwei Grundpakete, beliebig erweiterbar – oder gleich alles im Komplettpaket.</p>
+  <div class="w-karten">
+    <div class="w-karte"><div class="ico">🏪</div><h3>{{ pakete.handel.name|default:"Autivo Handel" }}</h3><p>{{ pakete.handel.beschreibung }}</p>
+      <p><strong>ab {{ pakete.handel.preis_monat }} € / Monat</strong> zzgl. MwSt.</p><a href="{% url 'webseite:seite' 'haendler' %}">Mehr für Händler ›</a></div>
+    <div class="w-karte"><div class="ico">🔧</div><h3>{{ pakete.werkstatt.name|default:"Autivo Werkstatt" }}</h3><p>{{ pakete.werkstatt.beschreibung }}</p>
+      <p><strong>ab {{ pakete.werkstatt.preis_monat }} € / Monat</strong> zzgl. MwSt.</p><a href="{% url 'webseite:seite' 'werkstaetten' %}">Mehr für Werkstätten ›</a></div>
+    <div class="w-karte" style="border-color:var(--orange)"><div class="ico">⭐</div><h3>{{ pakete.komplett.name|default:"Autivo Komplett" }}</h3><p>{{ pakete.komplett.beschreibung }}</p>
+      <p><strong>{{ pakete.komplett.preis_monat }} € / Monat</strong> zzgl. MwSt.</p><a href="{% url 'webseite:preise' %}">Preise berechnen ›</a></div>
+  </div></div></section>
+<section class="w-abschnitt hell"><div class="w-breite w-raster2">
+  <div><h2>Schnell an der Theke</h2><p class="w-unter">Kunden als Tabs, Artikel per Nummer, Barcode oder Vergleichsnummer, alles per Tastatur.</p>
+    <ul class="w-liste"><li>Angebot → Auftrag → Lieferschein → Rechnung mit einem Klick</li><li>Pfand, Altteile und Umweltbeitrag automatisch</li>
+      <li>E-Rechnung (XRechnung, ZUGFeRD), DATEV-Export, SEPA-Lastschrift</li><li>Kundenansicht: Einkaufspreise und Marge mit einem Klick ausblenden</li></ul></div>
+  <div class="w-bild"><img src="{% static 'webseite/kasse.png' %}" alt="Kasse mit Bon und TSE" loading="lazy" width="1280" height="800"></div>
+</div></section>
+<section class="w-abschnitt"><div class="w-breite">
+  <h2>Alles drin, was ein Kfz-Betrieb braucht</h2><p class="w-unter">Und nur das, was Sie buchen – Add-ons jederzeit dazu oder wieder weg.</p>
+  <div class="w-karten">
+    <div class="w-karte"><div class="ico">💶</div><h3>Kasse mit TSE</h3><p>Bon 80/58 mm, Storno, Tagesabschluss, DSFinV-K. Verkauf läuft auch bei TSE-Ausfall weiter.</p></div>
+    <div class="w-karte"><div class="ico">📦</div><h3>Lager &amp; Einkauf</h3><p>Bestellvorschlag, Preislisten der Lieferanten, Wareneingang per Scan, Rückstände.</p></div>
+    <div class="w-karte"><div class="ico">🔧</div><h3>Werkstatt</h3><p>Aufträge, Terminkalender, Teile-Reservierung, Freigaben vom Kunden per Link.</p></div>
+    <div class="w-karte"><div class="ico">🛞</div><h3>Reifenhotel</h3><p>Einlagern, umlagern, auslagern – mit QR-Etikett und Saison-Erinnerung.</p></div>
+    <div class="w-karte"><div class="ico">🚚</div><h3>Fahrer &amp; Touren</h3><p>Tourplanung, Fahrer-App mit Navigation, Lieferung mit Unterschrift und Foto.</p></div>
+    <div class="w-karte"><div class="ico">⏱️</div><h3>Zeiterfassung &amp; Fahrtenbuch</h3><p>Stempeluhr für alle Mitarbeiter, Stundenzettel, digitales Fahrtenbuch mit Kilometern und GPS – fertig für den Steuerberater.</p>
+      <p><a href="{% url 'webseite:seite' 'haendler' %}#zeiterfassung">Mehr erfahren →</a></p></div>
+    <div class="w-karte"><div class="ico">📅</div><h3>Online-Termine &amp; WhatsApp</h3><p>Kunden buchen Werkstatttermine selbst und werden per E-Mail oder WhatsApp informiert.</p></div>
+    <div class="w-karte"><div class="ico">✨</div><h3>KI-Paket</h3><p>Bestellung aus E-Mail, Teil per Foto erkennen, Fahrzeugschein lesen – der Mensch bestätigt.</p></div>
+  </div>
+  <p style="margin-top:28px"><a class="w-knopf" href="{% url 'webseite:seite' 'funktionen' %}">Alle Funktionen ansehen</a></p></div></section>
+<section class="w-abschnitt hell"><div class="w-breite w-raster2">
+  <div class="w-bild"><img src="{% static 'webseite/werkstatt.png' %}" alt="Werkstatt-Tafel mit Aufträgen" loading="lazy" width="1280" height="800"></div>
+  <div><h2>Sicher und fair</h2><ul class="w-liste"><li>Jede Firma mit eigener, getrennter Datenbank</li><li>Server in Deutschland, tägliche Sicherung</li>
+    <li>Zwei-Faktor-Anmeldung, Rollen und Rechte je Mitarbeiter</li><li>Monatlich kündbar, Datenexport jederzeit</li><li>GoBD: abgeschlossene Belege sind unveränderbar</li></ul>
+    <div class="w-aktionen"><a class="w-knopf" href="{{ app_registrieren }}">Jetzt kostenlos testen</a>
+      <a class="w-knopf zweit" href="{% url 'webseite:preise' %}">Pakete ansehen und kaufen</a></div></div>
+</div></section>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Auftrag ohne Termin{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>🛠️ Auftrag ohne Termin</h1><div class="unter">{{ kunde.name }} · {{ kunde.kundennummer }}</div></div>
+  <div class="aktionen"><a class="btn" href="{% url 'werkstatt:auftrag_neu' %}">Anderer Kunde</a></div></div>
+<form method="post" class="karte">{% csrf_token %}
+  <input type="hidden" name="kunde" value="{{ kunde.pk }}">
+  <div class="feld"><label for="fz">Fahrzeug</label>
+    <select id="fz" name="fahrzeug"><option value="">– ohne Fahrzeug –</option>
+      {% for f in kunde.fahrzeuge.all %}<option value="{{ f.pk }}" {% if forloop.first %}selected{% endif %}>{{ f.kennzeichen }} {{ f.hersteller }} {{ f.modell }}</option>{% endfor %}
+    </select></div>
+  <h3>Leistungen</h3>
+  <div class="leistung-wahl">
+    {% for l in alle %}<label class="leistung"><input type="checkbox" name="l" value="{{ l.pk }}">
+      <span class="l-name">{{ l.name }}</span><span class="l-info">{{ l.dauer_min }} Min.{% if l.preis_ab %} · ab {{ l.preis_ab|euro }}{% endif %}</span></label>{% endfor %}
+  </div>
+  <div class="feld"><label for="notiz">Notiz / Anliegen</label><textarea id="notiz" name="notiz" rows="3"></textarea></div>
+  <button class="btn primaer gross">Auftrag anlegen (angenommen)</button>
+</form>
+{% endblock %}

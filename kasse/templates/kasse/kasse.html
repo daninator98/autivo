@@ -1,0 +1,150 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Kasse{% endblock %}
+{% block inhalt %}
+<div class="kassen-leiste">
+  <div class="aktionen">
+    <strong>{{ k.name }}</strong>
+    {% if kassen|length > 1 %}
+    <form method="post" action="{% url 'kasse:waehlen' %}">{% csrf_token %}
+      <select name="kasse" onchange="this.form.submit()">{% for x in kassen %}<option value="{{ x.pk }}" {% if x.pk == k.pk %}selected{% endif %}>{{ x.name }}</option>{% endfor %}</select>
+    </form>
+    {% endif %}
+    {% if k.ist_simulation %}<span class="marke-status entwurf" title="Nur zum Testen – keine gültigen Signaturen">TSE-Simulation</span>
+    {% else %}<span class="marke-status abgeschlossen">TSE: fiskaly</span>{% endif %}
+    {% if k.trainingsmodus %}<span class="marke-status offen">TRAININGSMODUS</span>{% endif %}
+  </div>
+  <div class="aktionen">
+    <a class="btn klein" href="{% url 'kasse:bons' %}">Bons / Storno</a>
+    <a class="btn klein" href="{% url 'kasse:gutscheine' %}">Gutscheine</a>
+    <a class="btn klein" href="{% url 'kasse:geld' %}">Einlage / Entnahme</a>
+    <a class="btn klein" href="{% url 'kasse:kassenbuch' %}">Kassenbuch &amp; Z-Bon</a>
+  </div>
+</div>
+
+<div class="kasse-raster">
+  <div>
+    <form method="post" action="{% url 'kasse:scannen' %}" class="karte scan-feld">
+      {% csrf_token %}
+      <input type="search" name="suche" value="{{ suche }}" placeholder="Barcode scannen oder Artikel suchen …" autofocus autocomplete="off" id="scan" data-scan="absenden">
+      <input type="text" name="menge" value="1" class="klein" title="Menge">
+      <button class="btn primaer" type="submit">OK</button>
+    </form>
+
+    {% if treffer is not None %}
+    <div class="karte">
+      <h3>Treffer für „{{ suche }}“</h3>
+      <table>
+        {% for a in treffer %}
+        <tr><td><strong>{{ a.artikelnummer }}</strong> {{ a.bezeichnung }} <span class="gedimmt">{{ a.hersteller }}</span></td>
+          <td class="zahl">{{ a.vk_brutto|euro }}</td><td class="zahl gedimmt">Bestand {{ a.bestand|zahl }}</td>
+          <td class="zahl"><form method="post" action="{% url 'kasse:scannen' %}">{% csrf_token %}<input type="hidden" name="artikel" value="{{ a.pk }}"><button class="btn klein primaer" title="In den Bon">+</button></form></td></tr>
+        {% empty %}<tr><td class="leer">Nichts gefunden.</td></tr>{% endfor %}
+      </table>
+      <a href="{% url 'kasse:kasse' %}" class="gedimmt">Suche schließen</a>
+    </div>
+    {% endif %}
+
+    <div class="karte bon-liste">
+      {% if positionen %}
+      <table>
+        <thead><tr><th>Artikel</th><th class="zahl">Menge</th><th class="zahl">Einzel</th><th class="zahl">Summe</th><th></th></tr></thead>
+        <tbody>
+        {% for p in positionen %}
+          <tr class="{% if p.ist_pfand %}gedimmt{% endif %}">
+            <td>{% if p.zusatz == 'gs_kauf' or p.zusatz == 'gs_einl' %}🎁 {% elif not p.ist_pfand %}<strong>{{ p.artikelnummer }}</strong> {% endif %}{{ p.bezeichnung }}</td>
+            <td class="zahl">
+              {% if not p.ist_pfand %}
+              <form method="post" action="{% url 'kasse:position' p.pk %}" class="mengen">{% csrf_token %}
+                <button name="aktion" value="minus" class="btn klein" title="Menge −1">−</button>
+                <span>{{ p.menge|zahl }}</span>
+                <button name="aktion" value="plus" class="btn klein" title="Menge +1">+</button>
+              </form>
+              {% else %}{{ p.menge|zahl }}{% endif %}
+            </td>
+            <td class="zahl">{{ p.einzelpreis_netto|brutto:p.steuersatz|euro }}</td>
+            <td class="zahl">{{ p.gesamt_netto|brutto:p.steuersatz|euro }}</td>
+            <td>{% if not p.ist_pfand or p.zusatz == 'gs_kauf' or p.zusatz == 'gs_einl' %}<form method="post" action="{% url 'kasse:position' p.pk %}">{% csrf_token %}<button name="aktion" value="weg" class="btn klein gefahr" title="Entfernen">✕</button></form>{% endif %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+        <div class="leer">Bereit. Artikel scannen, um einen neuen Bon zu beginnen.
+          {% if letzter %}<br><br>Letzter Bon: <a href="{% url 'kasse:bon' letzter.beleg.pk %}">{{ letzter.beleg.nummer }}</a> · {{ letzter.beleg.summe_brutto|euro }}
+          {% if letzter.rueckgeld %} · Rückgeld {{ letzter.rueckgeld|euro }}{% endif %}{% endif %}</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="karte zahl-feld">
+    <div class="gedimmt">Zu zahlen</div>
+    <div class="gesamtbetrag" id="gesamt" data-betrag="{{ summen.brutto|default:0|stringformat:'s' }}">{{ summen.brutto|default:0|euro }}</div>
+    {% if summen %}{% for s in summen.saetze %}<div class="gedimmt klein-text">inkl. {{ s.satz|zahl }} % MwSt. {{ s.steuer|euro }}</div>{% endfor %}{% endif %}
+
+    {% if bon and positionen %}
+    <form method="post" action="{% url 'kasse:bezahlen' %}" style="margin-top:18px">
+      {% csrf_token %}
+      <label for="gegeben">Gegeben (bar)</label>
+      <input type="text" name="gegeben" id="gegeben" placeholder="passend" inputmode="decimal" autocomplete="off">
+      <div class="schnell">
+        <button type="button" class="btn klein" data-wert="5">5 €</button>
+        <button type="button" class="btn klein" data-wert="10">10 €</button>
+        <button type="button" class="btn klein" data-wert="20">20 €</button>
+        <button type="button" class="btn klein" data-wert="50">50 €</button>
+        <button type="button" class="btn klein" data-wert="100">100 €</button>
+      </div>
+      <div class="rueckgeld" id="rueckgeld"></div>
+      {% if bar_regel.ausweis %}
+      <div class="hinweis-gelb bar-ausweis">
+        <label><input type="checkbox" name="ausweis_erfasst" value="1"> <strong>Ausweis des Kunden erfasst</strong>
+          {% if bar_regel.ausweis_pflicht %}<span class="pflicht">(Pflicht bei Barzahlung)</span>{% else %}<span class="gedimmt">(Hinweis ab {{ bar_regel.ausweis_ab|euro }})</span>{% endif %}</label>
+        <input type="text" name="ausweis_notiz" placeholder="Ausweisart, Nummer, Name" aria-label="Ausweisdaten" autocomplete="off">
+      </div>
+      {% endif %}
+      {% if bar_regel.ueber_grenze %}<p class="hinweis-gelb">Barzahlung ist auf {{ bar_regel.grenze|euro }} begrenzt – bitte Karte oder Rechnung.</p>
+      {% elif bar_regel.grenze and not bar_regel.grenze_aktiv %}<p class="gedimmt klein-text">Hinweis: Bargrenze {{ bar_regel.grenze|euro }} gilt ab {{ bar_regel.grenze_ab|date:"d.m.Y" }}.</p>{% endif %}
+      <button class="btn erfolg gross" name="zahlart" value="bar"{% if bar_regel.ueber_grenze %} disabled title="Über der Bargrenze"{% endif %}>Bar bezahlen</button>
+      <button class="btn primaer gross" name="zahlart" value="karte">Karte</button>
+    </form>
+    <form method="post" action="{% url 'kasse:gutschein_einloesen' %}" class="feld-mit-knopf" style="margin-top:10px">{% csrf_token %}
+      <input type="text" name="code" placeholder="Gutschein-Code (oder QR scannen)" aria-label="Gutschein-Code" autocomplete="off">
+      <button class="btn">🎁 Einlösen</button>
+    </form>
+    <form method="post" action="{% url 'kasse:abbrechen' %}" onsubmit="return confirm('Bon wirklich abbrechen?')" style="margin-top:10px">
+      {% csrf_token %}<button class="btn gefahr" style="width:100%;justify-content:center">Bon abbrechen</button>
+    </form>
+    {% endif %}
+    <details style="margin-top:14px"><summary class="gedimmt">🎁 Gutschein verkaufen</summary>
+      <form method="post" action="{% url 'kasse:gutschein_verkaufen' %}" class="feld-mit-knopf" style="margin-top:8px">{% csrf_token %}
+        <input type="text" name="betrag" placeholder="Wert in €" inputmode="decimal" aria-label="Gutscheinwert" autocomplete="off">
+        <button class="btn">Auf den Bon</button>
+      </form>
+      <div class="gedimmt klein-text">Mehrzweck-Gutschein: ohne MwSt. verkauft, MwSt. fällt bei der Einlösung auf die Ware an.</div>
+    </details>
+  </div>
+</div>
+
+<script>
+(function () {
+  var gesamt = parseFloat((document.getElementById('gesamt') || {}).dataset ? document.getElementById('gesamt').dataset.betrag : '0') || 0;
+  var feld = document.getElementById('gegeben'), anzeige = document.getElementById('rueckgeld');
+  function zeige() {
+    if (!feld) return;
+    var g = parseFloat((feld.value || '').replace(',', '.'));
+    if (isNaN(g)) { anzeige.textContent = ''; return; }
+    var r = g - gesamt;
+    anzeige.textContent = r >= 0 ? 'Rückgeld: ' + r.toFixed(2).replace('.', ',') + ' €' : 'Es fehlen ' + (-r).toFixed(2).replace('.', ',') + ' €';
+    anzeige.className = 'rueckgeld ' + (r >= 0 ? 'plus' : 'minus');
+  }
+  if (feld) {
+    feld.addEventListener('input', zeige);
+    document.querySelectorAll('.schnell button').forEach(function (b) {
+      b.addEventListener('click', function () { feld.value = b.dataset.wert; zeige(); });
+    });
+  }
+  // Nach jeder Aktion zurück ins Scanfeld (Scanner tippt wie eine Tastatur)
+  var scan = document.getElementById('scan');
+  if (scan && !feld) scan.focus();
+})();
+</script>
+{% endblock %}

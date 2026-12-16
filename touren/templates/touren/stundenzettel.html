@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Stundenzettel {{ z.fahrer.kuerzel }}{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>⏱ Stundenzettel {{ z.fahrer.kuerzel }} – {{ z.monat_text }}</h1>
+  <div class="unter">{{ z.fahrer.name }} · {{ z.fahrer.get_beschaeftigung_display }} · {{ z.fahrer.stundenlohn|euro }}/Std.{% if z.limit %} · Limit {{ z.limit|zahl }} Std./Monat{% endif %}
+    {% if z.abgeschlossen %} · 🔒 abgeschlossen{% endif %}</div></div>
+  <div class="aktionen">
+    <form method="get"><input type="month" name="monat" value="{{ monat_param }}" onchange="this.form.submit()" aria-label="Monat"></form>
+    <a class="btn" href="?monat={{ monat_param }}&druck=1">🖨 Drucken</a>
+    <a class="btn" href="?monat={{ monat_param }}&pdf=1">⬇ PDF</a>
+    <a class="btn" href="?monat={{ monat_param }}&format=csv">CSV / Excel</a>
+    <a class="btn" href="{% url 'touren:fahrten' %}?monat={{ monat_param }}">Übersicht</a></div></div>
+{% if z.ueber_limit %}<div class="karte fahrer-warnung">⚠ Stundenlimit überschritten: {{ z.stunden|zahl }} von höchstens {{ z.limit|zahl }} Std.</div>{% endif %}
+<div class="tabelle-rahmen"><table>
+  <thead><tr><th>Datum</th><th>Beginn</th><th>Ende</th><th class="zahl">Pausen</th><th class="zahl">Arbeitszeit</th><th>Hinweis</th>{% if chef and not z.abgeschlossen %}<th></th>{% endif %}</tr></thead>
+  <tbody>{% for r in z.zeilen %}<tr class="{% if r.pruefen %}fahrten-pruefen{% elif r.geaendert %}fahrten-geaendert{% endif %}">
+    <td>{{ r.datum|date:"D d.m." }}</td><td>{{ r.beginn|time:"H:i" }}</td><td>{{ r.ende|time:"H:i"|default:"läuft" }}</td>
+    <td class="zahl">{{ r.pausen_text }}</td><td class="zahl">{{ r.netto_text }}</td>
+    <td>{% if r.geaendert %}✎ geändert {% endif %}{% if r.offline %}📶 ohne Netz {% endif %}{% if r.pruefen %}⏰ zu prüfen{% endif %}</td>
+    {% if chef and not z.abgeschlossen %}<td><a class="btn klein" href="{% url 'touren:fahrten_arbeitstag' r.tag.pk %}">Korrigieren</a></td>{% endif %}</tr>
+  {% empty %}<tr><td colspan="7" class="leer">Keine Arbeitszeiten in diesem Monat.</td></tr>{% endfor %}</tbody>
+  <tfoot><tr><th colspan="4">Summe</th><th class="zahl">{{ z.summe_text }} h</th><th colspan="2">= {{ z.stunden|zahl }} Std. × {{ z.fahrer.stundenlohn|euro }} = <strong>{{ z.brutto|euro }}</strong> brutto</th></tr></tfoot>
+</table></div>
+{% endblock %}

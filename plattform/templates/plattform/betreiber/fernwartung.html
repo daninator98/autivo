@@ -1,0 +1,26 @@
+{% extends "plattform/betreiber/basis.html" %}
+{% block titel %}Fernwartung{% endblock %}
+{% block inhalt %}
+{% include "plattform/betreiber/_entwickler_reiter.html" %}
+{% if not e.aktiv %}<div class="meldung warnung">Fernwartung ist nicht eingestellt: <code>AUTIVO_FERNWARTUNG_HOST</code> und <code>AUTIVO_FERNWARTUNG_KEY</code> in <code>daten/einstellungen.env</code> eintragen.</div>
+{% else %}
+<div class="raster">
+<div class="karte"><h2>Fernwartungs-Server</h2><table class="schlicht">
+  <tr><td>ID-Server</td><td><code>{{ e.host }}</code></td></tr>
+  <tr><td>Key</td><td><code style="word-break:break-all">{{ e.key }}</code></td></tr>
+  {% for name, ok in status.items %}<tr><td>{{ name }}</td><td>{% if ok %}✅ erreichbar{% else %}<strong style="color:#b91c1c">❌ nicht erreichbar</strong>{% endif %}</td></tr>{% endfor %}
+</table>
+<p class="gedimmt">Dein eigenes Programm: RustDesk installieren, unter Einstellungen → Netzwerk → ID/Relay-Server die Werte oben eintragen. Die Firmen finden die Anleitung unter Einstellungen → Abo &amp; Module → Sicherheit &amp; Support.</p></div>
+<div class="karte"><h2>Sitzung eintragen</h2>
+  <p class="gedimmt">Der Server selbst protokolliert keine Verbindungen. Bitte jede Sitzung hier eintragen – sie erscheint im Support-Protokoll der Firma.</p>
+  <form method="post">{% csrf_token %}
+    <p><label>Firma<br><select name="firma" required>{% for m in firmen %}<option value="{{ m.nr }}"{% if eingabe.firma == m.nr|stringformat:"s" %} selected{% endif %}>{{ m.nr }} · {{ m.name }}</option>{% endfor %}</select></label></p>
+    <p><label>ID des Kunden<br><input name="kunden_id" value="{{ eingabe.kunden_id|default:'' }}" required inputmode="numeric" placeholder="z. B. 123 456 789"></label></p>
+    <p><label>Grund<br><input name="grund" value="{{ eingabe.grund|default:'' }}" required maxlength="250" placeholder="z. B. Bondrucker druckt nicht" style="width:100%"></label></p>
+    <button class="btn primaer">Eintragen</button></form></div>
+</div>
+{% endif %}
+<div class="karte"><h2>Letzte Sitzungen</h2><table class="schlicht"><tr><th>Zeit</th><th>Firma</th><th>Wer</th><th>Was</th></tr>
+  {% for s in sitzungen %}<tr><td>{{ s.zeit|date:"d.m.Y H:i" }}</td><td>{{ s.mandant.nr }} · {{ s.mandant.name }}</td><td>{{ s.wer }}</td><td>{{ s.text }}</td></tr>
+  {% empty %}<tr><td colspan="4">Noch keine Sitzungen eingetragen.</td></tr>{% endfor %}</table></div>
+{% endblock %}

@@ -1,0 +1,7 @@
+{% if seite.paginator.num_pages > 1 %}
+<div class="aktionen" style="margin-top:12px">
+  {% if seite.has_previous %}<a class="btn klein" href="?{% for k, v in request.GET.items %}{% if k != 'seite' %}{{ k }}={{ v|urlencode }}&{% endif %}{% endfor %}seite={{ seite.previous_page_number }}">← zurück</a>{% endif %}
+  <span class="gedimmt">Seite {{ seite.number }} von {{ seite.paginator.num_pages }}</span>
+  {% if seite.has_next %}<a class="btn klein" href="?{% for k, v in request.GET.items %}{% if k != 'seite' %}{{ k }}={{ v|urlencode }}&{% endif %}{% endfor %}seite={{ seite.next_page_number }}">weiter →</a>{% endif %}
+</div>
+{% endif %}

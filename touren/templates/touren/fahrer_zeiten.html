@@ -1,0 +1,14 @@
+{% extends "touren/fahrer_basis.html" %}{% load autivo %}
+{% block titel %}Meine Stunden{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>⏱ Meine Stunden</h1><div class="unter">{{ z.monat_text }}</div></div>
+  <div class="aktionen"><form method="get"><input type="month" name="monat" value="{{ monat }}" onchange="this.form.submit()"></form>
+    <a class="btn" href="{% url 'touren:fahrer' %}">Zurück</a></div></div>
+<div class="tabelle-rahmen"><table>
+  <thead><tr><th>Datum</th><th>Beginn</th><th>Ende</th><th class="zahl">Pausen</th><th class="zahl">Arbeitszeit</th></tr></thead>
+  <tbody>{% for r in z.zeilen %}<tr><td>{{ r.datum|date:"D d.m." }}{% if r.geaendert %} ✎{% endif %}</td><td>{{ r.beginn|time:"H:i" }}</td>
+    <td>{% if r.ende %}{{ r.ende|time:"H:i" }}{% else %}läuft{% endif %}</td><td class="zahl">{{ r.pausen_text }}</td><td class="zahl">{{ r.netto_text }}</td></tr>
+  {% empty %}<tr><td colspan="5" class="leer">Keine Einträge.</td></tr>{% endfor %}</tbody>
+  <tfoot><tr><th colspan="4">Summe</th><th class="zahl">{{ z.summe_text }} h</th></tr></tfoot></table></div>
+<p class="gedimmt">✎ = vom Büro nachträglich geändert.</p>
+{% endblock %}

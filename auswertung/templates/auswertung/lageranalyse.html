@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Lageranalyse{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>Lageranalyse</h1>
+  <div class="unter">Umschlag = Absatz ÷ Bestand im Zeitraum · Reichweite = wie lange der Bestand beim bisherigen Absatz reicht ·
+    ABC nach Wareneinsatz (A = die wichtigsten 80 %).</div></div>
+  <div class="aktionen">{% include "auswertung/_ausgabe.html" %}</div></div>
+{% include "auswertung/_reiter.html" %}
+<form class="filter" method="get">
+  <select name="ansicht" aria-label="Ansicht">
+    <option value="ladenhueter"{% if ansicht == 'ladenhueter' %} selected{% endif %}>🐢 Ladenhüter</option>
+    <option value="alle"{% if ansicht == 'alle' %} selected{% endif %}>Alle Artikel</option>
+    <option value="A"{% if ansicht == 'A' %} selected{% endif %}>A-Artikel</option>
+    <option value="B"{% if ansicht == 'B' %} selected{% endif %}>B-Artikel</option>
+    <option value="C"{% if ansicht == 'C' %} selected{% endif %}>C-Artikel</option></select>
+  <label>Absatz der letzten <input type="number" name="tage" value="{{ tage }}" min="30" max="1095" style="width:80px"> Tage</label>
+  <label>Ladenhüter: kein Verkauf seit <input type="number" name="ladenhueter" value="{{ ladenhueter_tage }}" min="30" max="1095" style="width:80px"> Tagen</label>
+  <button class="btn">Anzeigen</button>
+</form>
+<p><strong>{{ anzahl }}</strong> Artikel · gebundenes Kapital <strong>{{ wert|euro }}</strong></p>
+<div class="tabelle-rahmen"><table>
+  <thead><tr><th>Artikel</th><th class="zahl">Bestand</th><th class="zahl">Wert</th><th class="zahl">Absatz</th><th class="zahl">Umschlag</th><th class="zahl">Reichweite</th><th>ABC</th><th>Letzter Verkauf</th></tr></thead>
+  <tbody>{% for z in zeilen %}<tr><td><a href="{% url 'artikel:detail' z.artikel.pk %}">{{ z.artikel.artikelnummer }}</a> {{ z.artikel.bezeichnung }}{% if z.ladenhueter %} <span title="Ladenhüter">🐢</span>{% endif %}</td>
+    <td class="zahl">{{ z.bestand|zahl }}</td><td class="zahl">{{ z.wert|euro }}</td><td class="zahl">{{ z.absatz|zahl }}</td>
+    <td class="zahl">{{ z.umschlag|default_if_none:"–" }}</td><td class="zahl">{% if z.reichweite is not None %}{{ z.reichweite }} T.{% else %}–{% endif %}</td>
+    <td>{{ z.abc }}</td><td>{% if z.letzter_verkauf %}{{ z.letzter_verkauf|date:"d.m.Y" }} <span class="gedimmt">({{ z.tage_ohne_verkauf }} T.)</span>{% else %}<span class="gedimmt">nie</span>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="8" class="leer">Keine Artikel in dieser Ansicht.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% if anzahl > 500 %}<p class="gedimmt">Angezeigt: 500 von {{ anzahl }} – vollständig im CSV.</p>{% endif %}
+<p class="gedimmt">Tipp für Ladenhüter: als Aktionspreis anbieten (Artikel → Aktionen), an den Lieferanten zurückgeben (Einkauf → Retouren) oder Mindestbestand senken.</p>
+{% endblock %}

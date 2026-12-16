@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Umsatz nach {{ name }}{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>Umsatz nach {{ name }}</h1><div class="unter">Rechnungen und Kassenbons, Gutschriften mindern; ohne Pfand/Zusatzpositionen.</div></div>
+  <div class="aktionen">{% include "auswertung/_ausgabe.html" %}</div></div>
+{% include "auswertung/_reiter.html" %}
+<form class="filter" method="get">
+  <select name="nach" aria-label="Verdichten nach">{% for k, n in dimensionen %}<option value="{{ k }}"{% if nach == k %} selected{% endif %}>nach {{ n }}</option>{% endfor %}</select>
+  <label>von <input type="date" name="von" value="{{ von|date:'Y-m-d' }}"></label>
+  <label>bis <input type="date" name="bis" value="{{ bis|date:'Y-m-d' }}"></label>
+  <button class="btn">Anzeigen</button>
+</form>
+<div class="tabelle-rahmen"><table>
+  <thead><tr><th>{{ name }}</th><th class="zahl">Umsatz netto</th><th class="zahl">Anteil</th><th class="zahl">Rohertrag</th><th class="zahl">Marge</th><th class="zahl">Menge</th><th class="zahl">Belege</th></tr></thead>
+  <tbody>{% for z in zeilen %}<tr><td>{{ z.name }}</td><td class="zahl">{{ z.umsatz|euro }}</td><td class="zahl">{{ z.anteil|prozent }}</td>
+    <td class="zahl">{{ z.rohertrag|euro }}</td><td class="zahl">{{ z.marge|prozent }}</td><td class="zahl">{{ z.menge|zahl }}</td><td class="zahl">{{ z.belege }}</td></tr>
+  {% empty %}<tr><td colspan="7" class="leer">Keine Umsätze im Zeitraum.</td></tr>{% endfor %}</tbody>
+  {% if zeilen %}<tfoot><tr><td><strong>Summe</strong></td><td class="zahl"><strong>{{ summe.umsatz|euro }}</strong></td><td></td><td class="zahl"><strong>{{ summe.rohertrag|euro }}</strong></td><td class="zahl">{{ summe.marge|prozent }}</td><td></td><td class="zahl">{{ summe.belege }}</td></tr></tfoot>{% endif %}
+</table></div>
+{% if anzahl > 500 %}<p class="gedimmt">Angezeigt: 500 von {{ anzahl }} – vollständig im CSV.</p>{% endif %}
+{% endblock %}

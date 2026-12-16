@@ -1,0 +1,82 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}DATEV-Export{% endblock %}
+{% block inhalt %}
+<div class="kopf">
+  <div><h1>DATEV-Export</h1>
+    <div class="unter">Buchungsstapel für den Steuerberater (DATEV-Format, {{ firma.get_datev_kontenrahmen_display }}).
+      Berater {{ firma.datev_beraternummer|default:"–" }} · Mandant {{ firma.datev_mandantennummer|default:"–" }}</div></div>
+  {% if darf.chef %}<a class="btn" href="{% url 'firma' %}">DATEV-Einstellungen</a>{% endif %}
+</div>
+
+<form method="get" class="karte filter">
+  <label style="margin:0">Von</label><input type="date" name="von" value="{{ von|date:'Y-m-d' }}" style="width:auto">
+  <label style="margin:0">Bis</label><input type="date" name="bis" value="{{ bis|date:'Y-m-d' }}" style="width:auto">
+  <label class="checkbox" style="font-weight:400;display:flex;gap:4px;margin:0"><input type="checkbox" name="rechnungen" value="1" {% if 'rechnungen' in teile %}checked{% endif %}> Ausgangsrechnungen</label>
+  <label class="checkbox" style="font-weight:400;display:flex;gap:4px;margin:0"><input type="checkbox" name="zahlungen" value="1" {% if 'zahlungen' in teile %}checked{% endif %}> Zahlungseingänge</label>
+  <label class="checkbox" style="font-weight:400;display:flex;gap:4px;margin:0"><input type="checkbox" name="kasse" value="1" {% if 'kasse' in teile %}checked{% endif %}> Kasse (Z-Bons)</label>
+  <label class="checkbox" style="font-weight:400;display:flex;gap:4px;margin:0"><input type="checkbox" name="eingang" value="1" {% if 'eingang' in teile %}checked{% endif %}> Eingangsrechnungen (geprüft)</label>
+  <button class="btn" type="submit">Vorschau aktualisieren</button>
+</form>
+
+{% if fehler or hinweise or frueher %}
+<ul class="meldungen">
+  {% for f in fehler %}<li class="error">{{ f }}</li>{% endfor %}
+  {% for h in hinweise %}<li class="warning">{{ h }}</li>{% endfor %}
+  {% for e in frueher %}<li class="warning">Achtung: Der Zeitraum überschneidet sich mit einem früheren Export ({{ e.von|date:"d.m.Y" }}–{{ e.bis|date:"d.m.Y" }}, am {{ e.zeit|date:"d.m.Y H:i" }} von {{ e.benutzer }}). Doppelte Buchungen vermeiden!</li>{% endfor %}
+</ul>
+{% endif %}
+
+<div class="raster" style="margin-bottom:20px">
+  {% for quelle, g in gruppen.items %}
+    <div class="kennzahl"><div class="titel">{{ quelle }}</div><div class="wert">{{ g.anzahl }}</div><div class="gedimmt">Buchungen · {{ g.summe|euro }}</div></div>
+  {% empty %}<div class="karte gedimmt">Im Zeitraum gibt es nichts zu exportieren.</div>{% endfor %}
+</div>
+
+{% if anzahl %}
+<form method="post" class="karte">
+  {% csrf_token %}
+  <input type="hidden" name="von" value="{{ von|date:'Y-m-d' }}"><input type="hidden" name="bis" value="{{ bis|date:'Y-m-d' }}">
+  {% for t in teile %}<input type="hidden" name="{{ t }}" value="1">{% endfor %}
+  <div class="aktionen">
+    <button class="btn primaer" type="submit" {% if fehler %}disabled{% endif %}>Buchungsstapel herunterladen ({{ anzahl }} Buchungen)</button>
+    <button class="btn" type="submit" name="belege" value="1" {% if fehler %}disabled{% endif %} data-warten="Belege werden gepackt …">📦 Mit Belegen (ZIP: PDF/XML)</button>
+    <span class="gedimmt">Datei an den Steuerberater geben; er importiert sie in DATEV Rechnungswesen.</span>
+  </div>
+</form>
+
+<div class="tabelle-rahmen">
+<table>
+  <thead><tr><th>Datum</th><th>Beleg</th><th>Buchungstext</th><th class="zahl">Konto</th><th>S/H</th><th class="zahl">Gegenkonto</th><th class="zahl">Umsatz</th></tr></thead>
+  <tbody>
+  {% for b in liste %}
+    <tr><td>{{ b.datum|date:"d.m.Y" }}</td><td>{{ b.beleg }}</td><td>{{ b.text }}</td><td class="zahl">{{ b.konto }}</td>
+      <td>{{ b.sh }}</td><td class="zahl">{{ b.gegenkonto }}</td><td class="zahl">{{ b.betrag|euro }}</td></tr>
+  {% empty %}<tr><td colspan="7" class="leer">Keine Buchungen im Zeitraum.</td></tr>
+  {% endfor %}
+  {% if anzahl > 300 %}<tr><td colspan="7" class="gedimmt">… und {{ anzahl|add:"-300" }} weitere</td></tr>{% endif %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+
+<div class="raster-2" style="margin-top:20px">
+  <div class="karte">
+    <h2>Verwendete Konten</h2>
+    <table>
+      <tr><td>Kasse / Bank / Geldtransit (Karte)</td><td class="zahl">{{ konten.kasse }} / {{ konten.bank }} / {{ konten.geldtransit }}</td></tr>
+      <tr><td>Erlöse 19 % / 7 % / 0 %</td><td class="zahl">{{ konten.erloes_19 }} / {{ konten.erloes_7 }} / {{ konten.erloes_0 }}</td></tr>
+      <tr><td>Wareneingang 19 % / 7 % / 0 %</td><td class="zahl">{{ konten.wareneingang_19 }} / {{ konten.wareneingang_7 }} / {{ konten.wareneingang_0 }}</td></tr>
+      <tr><td>Kassendifferenz Fehlbetrag / Überschuss</td><td class="zahl">{{ konten.aufwand_sonst }} / {{ konten.ertrag_sonst }}</td></tr>
+      <tr><td>Debitoren (Kundennummer) / Kreditoren</td><td class="zahl">10000–69999 / 70000–99999</td></tr>
+    </table>
+    <p class="gedimmt" style="margin-bottom:0">Standard-Automatikkonten. Bitte einmal mit dem Steuerberater abstimmen; Abweichungen in den Firmendaten eintragen.</p>
+  </div>
+  <div class="karte">
+    <h2>Bisherige Exporte</h2>
+    <table>
+      {% for e in exporte %}<tr><td>{{ e.zeit|date:"d.m.Y H:i" }}</td><td>{{ e.von|date:"d.m.Y" }}–{{ e.bis|date:"d.m.Y" }}</td><td class="zahl">{{ e.anzahl }}</td><td class="gedimmt">{{ e.benutzer }}</td></tr>
+      {% empty %}<tr><td class="gedimmt">Noch keine.</td></tr>{% endfor %}
+    </table>
+  </div>
+</div>
+{% endblock %}

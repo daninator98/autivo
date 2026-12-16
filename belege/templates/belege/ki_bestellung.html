@@ -1,0 +1,65 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Bestellung aus Nachricht{% endblock %}
+{% block inhalt %}
+<div class="kopf">
+  <div><h1>Bestellung aus Nachricht <span class="marke-status grau">KI</span></h1>
+    <div class="unter">E-Mail, WhatsApp oder Notiz einfügen – die KI erkennt die Teile, du prüfst und legst den Auftrag an.</div></div>
+</div>
+{% if not ki_bereit %}
+  <ul class="meldungen"><li class="warning">Die KI ist noch nicht eingerichtet: <code>ANTHROPIC_API_KEY</code> in <code>daten/geheim.env</code> eintragen und das Programm neu starten.</li></ul>
+{% endif %}
+
+<form method="post" class="karte" data-warten="KI liest die Nachricht … bitte warten">
+  {% csrf_token %}
+  <label for="text">Nachricht</label>
+  <textarea name="text" id="text" rows="7" placeholder="z. B.: Hallo, brauche für den Golf 7 (WOB-XY 123) 2x Ölfilter und einmal Bremsbeläge vorne, bis morgen früh. Gruß Autoservice Probe">{{ text }}</textarea>
+  <div class="aktionen" style="margin-top:10px">
+    <button class="btn primaer" type="submit" {% if not ki_bereit %}disabled{% endif %}>Mit KI auslesen</button>
+    <span class="gedimmt">Der Text wird zur Auswertung an Anthropic (Claude) übermittelt.</span>
+  </div>
+</form>
+
+{% if e %}
+<form method="post">
+  {% csrf_token %}
+  <input type="hidden" name="schritt" value="anlegen">
+  <input type="hidden" name="anzahl" value="{{ e.zeilen|length }}">
+  <div class="karte">
+    <h2>Erkannt</h2>
+    <div class="formular-raster">
+      <div class="feld"><label>Kunde {% if e.kunde_text %}<span class="gedimmt">(laut Nachricht: {{ e.kunde_text }}{% if e.kontakt %}, {{ e.kontakt }}{% endif %})</span>{% endif %}</label>
+        <select name="kunde">
+          <option value="">– ohne Kunde –</option>
+          {% for k in e.kunden %}<option value="{{ k.pk }}" {% if forloop.first %}selected{% endif %}>★ {{ k.kundennummer }} – {{ k.name }}{% if k.ort %}, {{ k.ort }}{% endif %}</option>{% endfor %}
+          <option disabled>──────────</option>
+          {% for k in alle_kunden %}<option value="{{ k.pk }}">{{ k.kundennummer }} – {{ k.name }}</option>{% endfor %}
+        </select></div>
+      <div class="feld"><label>Fahrzeug</label><input type="text" name="fahrzeug" value="{{ e.fahrzeug }}"></div>
+      <div class="feld"><label>Bemerkung</label><input type="text" name="bemerkung" value="{{ e.bemerkung }}"></div>
+    </div>
+  </div>
+  <div class="karte">
+    <h2>Positionen</h2>
+    <div class="tabelle-rahmen"><table>
+      <thead><tr><th>Laut Nachricht</th><th>Menge</th><th>Artikel zuordnen</th></tr></thead>
+      <tbody>
+      {% for z in e.zeilen %}
+        <tr>
+          <td><strong>{{ z.suchbegriff }}</strong>{% if z.artikelnummer %} <span class="gedimmt">Nr. {{ z.artikelnummer }}</span>{% endif %}
+            {% if z.hinweis %}<br><span class="gedimmt">{{ z.hinweis }}</span>{% endif %}
+            <input type="hidden" name="frei_{{ forloop.counter0 }}" value="{{ z.suchbegriff }}{% if z.hinweis %} ({{ z.hinweis }}){% endif %}"></td>
+          <td><input type="text" name="menge_{{ forloop.counter0 }}" value="{{ z.menge|zahl }}" class="klein"></td>
+          <td><select name="artikel_{{ forloop.counter0 }}">
+              {% for a in z.treffer %}<option value="{{ a.pk }}">{{ a.artikelnummer }} – {{ a.bezeichnung }} ({{ a.hersteller }}) · {{ a.vk_brutto|euro }} · Bestand {{ a.bestand|zahl }}</option>{% endfor %}
+              <option value="" {% if not z.treffer %}selected{% endif %}>– kein Artikel: als freie Position „[prüfen]“ übernehmen –</option>
+            </select></td>
+        </tr>
+      {% empty %}<tr><td colspan="3" class="leer">Keine Teile erkannt.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+    {% if e.zeilen %}<div class="aktionen" style="margin-top:14px"><button class="btn erfolg" type="submit">Auftragsentwurf anlegen</button>
+      <span class="gedimmt">Der Auftrag bleibt ein Entwurf – Preise und Mengen danach prüfen.</span></div>{% endif %}
+  </div>
+</form>
+{% endif %}
+{% endblock %}

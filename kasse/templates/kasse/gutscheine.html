@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Gutscheine{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>🎁 Gutscheine</h1>
+  <div class="unter">Mehrzweck-Gutscheine: verkauft an der Kasse (ohne MwSt.), eingelöst als Anrechnung auf den Bon. Restwert bleibt erhalten.</div></div>
+  <div class="aktionen"><a class="btn primaer" href="{% url 'kasse:kasse' %}">Zur Kasse</a></div></div>
+<form method="get" class="filter">
+  <input type="search" name="q" value="{{ q }}" placeholder="Code scannen oder eingeben …" aria-label="Gutschein suchen" data-scan="absenden" autofocus>
+  <button class="btn">Suchen</button>
+</form>
+<div class="tabelle-rahmen">
+<table>
+  <thead><tr><th>Code</th><th class="zahl">Wert</th><th class="zahl">Restwert</th><th>Ausgestellt</th><th>Gültig bis</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for g in seite %}
+    <tr><td><a href="{% url 'kasse:gutschein' g.pk %}"><strong>{{ g.code }}</strong></a>{% if g.notiz %}<br><span class="gedimmt">{{ g.notiz }}</span>{% endif %}</td>
+      <td class="zahl">{{ g.wert|euro }}</td><td class="zahl">{{ g.restwert|euro }}</td>
+      <td>{{ g.ausgestellt_am|date:"d.m.Y" }}</td><td>{{ g.gueltig_bis|date:"d.m.Y" }}</td>
+      <td>{% if g.status == "gültig" %}<span class="plus">gültig</span>{% else %}<span class="gedimmt">{{ g.status }}</span>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="6" class="leer">Keine Gutscheine{% if q %} zu „{{ q }}“{% endif %}.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "teile/seiten.html" with seite=seite %}
+{% endblock %}

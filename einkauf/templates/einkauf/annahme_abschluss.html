@@ -1,0 +1,36 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Wareneingang abschließen{% endblock %}
+{% block inhalt %}
+<div class="kopf">
+  <div><h1>📥 {% if a.status == 'offen' %}Abschließen{% else %}Abgeschlossen{% endif %} – {{ a.lieferant|default:"ohne Lieferant" }}{% if a.lieferschein_nr %} · LS {{ a.lieferschein_nr }}{% endif %}</h1>
+    <div class="unter">{% if a.status == 'offen' %}Abweichungen prüfen – dann ein Klick: Bestand, Bestellungen und EK-Preise werden aktualisiert, Kunden benachrichtigt.{% else %}am {{ a.abgeschlossen_am|date:"d.m.Y H:i" }}{% if a.ergebnis.kunden %} · {{ a.ergebnis.kunden }} Kunde(n) benachrichtigt{% endif %}{% endif %}</div></div>
+  <div class="aktionen">{% if a.status == 'offen' %}<a class="btn" href="{% url 'einkauf:annahme' a.pk %}">← weiter scannen</a>{% endif %}
+    {% if zeilen %}<a class="btn" href="{% url 'einkauf:annahme_etiketten' a.pk %}" target="_blank">🏷️ Etiketten</a>{% endif %}</div>
+</div>
+
+<div class="karte">
+  <h2>Abgleich {% if abweichungen %}<span class="marke-status offen">{{ abweichungen|length }} Abweichung(en)</span>{% else %}<span class="marke-status abgeschlossen">alles passt</span>{% endif %}</h2>
+  <div class="tabelle-rahmen"><table>
+    <thead><tr><th>Artikel</th><th class="zahl">Lieferschein</th><th class="zahl">Erfasst</th><th class="zahl">Bestellt offen</th><th>Hinweis</th></tr></thead>
+    <tbody>{% for x in abgleich %}
+      <tr class="{% if x.status != 'ok' %}we-abweichung{% endif %}"><td>{{ x.text }}</td>
+        <td class="zahl">{% if x.soll is None %}–{% else %}{{ x.soll|zahl }}{% endif %}</td><td class="zahl">{{ x.ist|zahl }}</td>
+        <td class="zahl">{% if x.bestellt is None %}–{% else %}{{ x.bestellt|zahl }}{% endif %}</td>
+        <td>{% if x.status == 'ok' %}✔{% else %}⚠ {{ x.hinweis }}{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="5" class="leer">Noch nichts erfasst.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+
+<div class="karte">
+  <h2>Ziele</h2>
+  <table>{% for z in zeilen %}<tr><td><strong>{{ z.artikel.artikelnummer }}</strong> {{ z.artikel.bezeichnung }}</td><td class="zahl">{{ z.menge|zahl }}</td>
+    <td><span class="we-marke ziel-{{ z.ziel }}">{{ z.get_ziel_display }}</span> {{ z.ziel_text }}{% if not z.bestaetigt %} <span class="gedimmt">(Vorschlag, wird übernommen)</span>{% endif %}</td></tr>{% endfor %}</table>
+</div>
+
+{% if a.status == 'offen' %}
+<form method="post">{% csrf_token %}
+  <button class="btn erfolg we-riesig" {% if not zeilen %}disabled{% endif %}
+    {% if abweichungen %}onclick="return confirm('Es gibt Abweichungen. Trotzdem so buchen?')"{% endif %}>✔ Wareneingang abschließen</button>
+</form>
+{% endif %}
+{% endblock %}

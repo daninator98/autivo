@@ -1,0 +1,15 @@
+{% load autivo %}{% with a=z.0 p=z.1 amp=z.2 %}
+<div class="sh-karte">
+  <a href="/artikel/{{ a.pk }}-{{ a.bezeichnung|slugify|truncatechars:80 }}/" class="sh-bild">{% if a.bild %}<img src="/bild/{{ a.pk }}/" alt="{{ a.bezeichnung }}" loading="lazy">{% else %}<span>🔧</span>{% endif %}</a>
+  <div class="sh-karte-text">
+    <a href="/artikel/{{ a.pk }}-{{ a.bezeichnung|slugify|truncatechars:80 }}/" class="sh-titel">{{ a.bezeichnung }}</a>
+    <div class="sh-grau">{% if a.hersteller %}{{ a.hersteller }} · {% endif %}Art.-Nr. {{ a.artikelnummer }}</div>
+    <div class="sh-ampel sh-{{ amp.farbe }}"><i></i>{{ amp.text }}</div>
+  </div>
+  <div class="sh-kaufen">
+    <div class="sh-preis">{{ p.anzeige|euro }}{% if p.b2b %} <small>netto</small>{% if p.rabatt %} <small class="sh-rabatt">−{{ p.rabatt|zahl }} %</small>{% endif %}{% else %} <small>inkl. MwSt.</small>{% endif %}</div>
+    {% if p.pfand_anzeige %}<div class="sh-grau">+ {{ p.pfand_anzeige|euro }} Pfand</div>{% endif %}
+    <form method="post" action="/warenkorb/legen/" class="sh-legen">{% csrf_token %}<input type="hidden" name="artikel" value="{{ a.pk }}"><input type="hidden" name="weiter" value="{{ request.get_full_path }}">
+      <input type="number" name="menge" value="1" min="1" max="999" aria-label="Menge"><button type="submit" title="In den Warenkorb">🛒</button></form>
+  </div>
+</div>{% endwith %}

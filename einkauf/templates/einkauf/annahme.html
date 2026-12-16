@@ -1,0 +1,134 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Wareneingang scannen{% endblock %}
+{% block inhalt %}
+<div class="kopf">
+  <div><h1>📥 {{ a.lieferant|default:"Lieferant wählen" }}{% if a.lieferschein_nr %} · LS {{ a.lieferschein_nr }}{% endif %}</h1>
+    <div class="unter">{% if a.status == 'offen' %}Knopf 1: scannen oder Nummer eintippen · Knopf 2: Ziel bestätigen (Enter) – Ziel ändern mit 1–4.{% else %}Abgeschlossen.{% endif %}</div></div>
+  <div class="aktionen">
+    {% if a.foto %}<a class="btn" href="{% url 'einkauf:annahme_foto' a.pk %}" target="_blank">📄 Foto</a>{% endif %}
+    <a class="btn erfolg" href="{% url 'einkauf:annahme_abschluss' a.pk %}">Abschließen →</a>
+  </div>
+</div>
+
+{% if a.status == 'offen' %}
+<details class="karte"{% if not a.lieferant %} open{% endif %}>
+  <summary><strong>Lieferschein</strong> <span class="gedimmt">{{ a.lieferant|default:"kein Lieferant" }} · Nr. {{ a.lieferschein_nr|default:"–" }} · {{ a.lieferschein_datum|date:"d.m.Y"|default:"–" }}{% if a.soll %} · {{ a.soll|length }} Position(en) laut Lieferschein{% endif %}</span></summary>
+  <form method="post" class="formular-raster" style="margin-top:10px">{% csrf_token %}
+    <div class="feld"><label for="k-lief">Lieferant</label><select name="lieferant" id="k-lief"><option value="">–</option>
+      {% for l in lieferanten %}<option value="{{ l.pk }}"{% if l.pk == a.lieferant_id %} selected{% endif %}>{{ l.name }}</option>{% endfor %}</select></div>
+    <div class="feld"><label for="k-nr">Lieferschein-Nr.</label><input type="text" id="k-nr" name="lieferschein_nr" value="{{ a.lieferschein_nr }}"></div>
+    <div class="feld"><label for="k-dat">Datum</label><input type="date" id="k-dat" name="lieferschein_datum" value="{{ a.lieferschein_datum|date:'Y-m-d' }}"></div>
+    <div class="feld"><label>&nbsp;</label><button class="btn" name="aktion" value="kopf">Speichern</button></div>
+  </form>
+</details>
+
+<form method="post" class="karte we-scan" id="scan">{% csrf_token %}
+  <input type="hidden" name="aktion" value="erfassen">
+  <label for="we-code" class="we-label">① Barcode scannen · EAN · Artikelnummer</label>
+  <div class="we-eingabe">
+    <input type="text" name="code" id="we-code" data-scan="absenden" autofocus autocomplete="off" enterkeyhint="go"
+           placeholder="scannen oder eintippen …" aria-label="Barcode, EAN oder Artikelnummer">
+    <input type="text" name="menge" value="1" inputmode="decimal" class="we-menge" aria-label="Menge" title="Menge">
+    <button class="btn primaer we-gross" title="Erfassen">＋</button>
+  </div>
+  <div class="hilfe">Mehrfach scannen zählt hoch. Leeres Feld + Enter bestätigt den Vorschlag.</div>
+</form>
+
+{% if treffer %}
+<div class="karte we-auswahl" data-pfeile>
+  <h2>Mehrere Artikel zu „{{ code }}“ – bitte wählen (↑ ↓ Enter)</h2>
+  {% for t in treffer %}<form method="post">{% csrf_token %}<input type="hidden" name="aktion" value="erfassen">
+    <input type="hidden" name="code" value="{{ code }}"><input type="hidden" name="menge" value="{{ menge }}"><input type="hidden" name="artikel" value="{{ t.pk }}">
+    <button class="we-treffer"{% if forloop.first %} autofocus{% endif %}><strong>{{ t.artikelnummer }}</strong> {{ t.bezeichnung }} <span class="gedimmt">{{ t.hersteller }} {{ t.herstellernummer }}</span></button></form>{% endfor %}
+</div>
+{% endif %}
+
+{% if unbekannt %}
+<div class="karte we-auswahl">
+  <h2>„{{ code }}“ ist unbekannt – Artikel suchen und zuordnen</h2>
+  <form method="get" class="filter"><input type="hidden" name="code" value="{{ code }}"><input type="hidden" name="menge" value="{{ menge }}"><input type="hidden" name="unbekannt" value="1">
+    <input type="search" name="such" value="{{ such }}" placeholder="Bezeichnung, Nummer …" autofocus><button class="btn">Suchen</button></form>
+  <div data-pfeile>{% for t in such_treffer %}<form method="post">{% csrf_token %}<input type="hidden" name="aktion" value="zuordnen">
+    <input type="hidden" name="code" value="{{ code }}"><input type="hidden" name="menge" value="{{ menge }}"><input type="hidden" name="artikel" value="{{ t.pk }}">
+    <button class="we-treffer"><strong>{{ t.artikelnummer }}</strong> {{ t.bezeichnung }} <span class="gedimmt">→ „{{ code }}“ merken</span></button></form>
+  {% empty %}{% if such %}<p class="gedimmt">Nichts gefunden. <a href="{% url 'artikel:neu' %}?ean={{ code|urlencode }}" target="_blank">Neuen Artikel anlegen</a>, dann erneut scannen.</p>{% endif %}{% endfor %}</div>
+</div>
+{% endif %}
+
+{% if offen %}
+{% with art=offen.0.artikel %}
+<div class="karte we-ziel" id="ziel">
+  <div class="we-artikel"><strong>{{ art.artikelnummer }}</strong> {{ art.bezeichnung }}
+    <div class="gedimmt">{{ art.hersteller }} · Bestand {{ art.bestand|zahl }} · bestellt offen {{ bestellt|zahl }}{% if a.soll %} · laut Lieferschein {{ auf_ls|zahl }}{% endif %}</div>
+    {% if bestellt <= 0 %}<div class="we-warnung">⚠ nicht bestellt</div>{% endif %}
+    {% if a.soll and auf_ls <= 0 %}<div class="we-warnung">⚠ nicht auf dem Lieferschein</div>{% endif %}
+  </div>
+  <div class="we-vorschlag">
+    <div class="gedimmt">② Vorschlag{% if offen|length > 1 %} (Menge aufgeteilt){% endif %}:</div>
+    {% for z in offen %}<div class="we-teil ziel-{{ z.ziel }}"><span class="we-teil-menge">{{ z.menge|zahl }}×</span> {{ z.ziel_text }}</div>{% endfor %}
+  </div>
+  <form method="post" class="we-bestaetigen">{% csrf_token %}
+    <button class="btn erfolg we-riesig" name="aktion" value="bestaetigen" id="we-ok">✔ Bestätigen <span class="taste">Enter</span></button>
+  </form>
+  <form method="post" class="we-ziele">{% csrf_token %}<input type="hidden" name="aktion" value="ziel">
+    {% for wert, name in ziele %}
+      <button class="we-ziel-knopf ziel-{{ wert }}{% if offen|length == 1 and offen.0.ziel == wert %} gewaehlt{% endif %}" name="ziel" value="{{ wert }}" data-ziel-taste="{% for k, t in tasten.items %}{% if k == wert %}{{ t }}{% endif %}{% endfor %}">
+        <span class="taste">{% for k, t in tasten.items %}{% if k == wert %}{{ t }}{% endif %}{% endfor %}</span>
+        {% if wert == 'kunde' %}🟢{% elif wert == 'werkstatt' %}🔵{% elif wert == 'laden' %}🟡{% else %}⚪{% endif %} {{ name }}</button>
+    {% endfor %}
+  </form>
+  {% if waehle %}
+  <div class="we-auswahl" data-pfeile>
+    <form method="get" class="filter" action="#ziel"><input type="hidden" name="waehle" value="{{ waehle }}">
+      <input type="search" name="q" value="{{ q }}" placeholder="{% if waehle == 'kunde' %}Kunde oder Auftragsnummer{% else %}Kunde, Kennzeichen oder Auftrag{% endif %}" autofocus><button class="btn">Suchen</button></form>
+    {% for b in auswahl_kunde %}<form method="post">{% csrf_token %}<input type="hidden" name="aktion" value="ziel"><input type="hidden" name="ziel" value="kunde"><input type="hidden" name="beleg" value="{{ b.pk }}">
+      <button class="we-treffer">🟢 {{ b.kunde.name|default:"ohne Kunde" }} · <strong>{{ b.nummer }}</strong> <span class="gedimmt">{{ b.datum|date:"d.m.Y" }}</span></button></form>{% endfor %}
+    {% for w in auswahl_werkstatt %}<form method="post">{% csrf_token %}<input type="hidden" name="aktion" value="ziel"><input type="hidden" name="ziel" value="werkstatt"><input type="hidden" name="auftrag" value="{{ w.pk }}">
+      <button class="we-treffer">🔵 <strong>{{ w.nummer }}</strong> {{ w.kunde.name }} {% if w.fahrzeug %}· {{ w.fahrzeug.kennzeichen }}{% endif %} <span class="gedimmt">{% if w.termin %}{{ w.termin.beginn|date:"D d.m. H:i" }}{% endif %}</span></button></form>{% endfor %}
+    {% if waehle == 'kunde' and not auswahl_kunde or waehle == 'werkstatt' and not auswahl_werkstatt %}<p class="gedimmt">Nichts Offenes gefunden.</p>{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endwith %}
+{% endif %}
+{% endif %}
+
+<div class="karte">
+  <h2>Erfasst ({{ bestaetigt|length }})</h2>
+  <div class="tabelle-rahmen"><table>
+    <thead><tr><th>Artikel</th><th class="zahl">Menge</th><th>Ziel</th><th></th></tr></thead>
+    <tbody>{% for z in bestaetigt %}
+      <tr><td><strong>{{ z.artikel.artikelnummer }}</strong> {{ z.artikel.bezeichnung }}{% if z.eingabe and z.eingabe != z.artikel.artikelnummer %} <span class="gedimmt">({{ z.eingabe }})</span>{% endif %}</td>
+        <td class="zahl">{{ z.menge|zahl }}</td>
+        <td><span class="we-marke ziel-{{ z.ziel }}">{{ z.get_ziel_display }}</span> {{ z.ziel_text }}{% if z.vorschlag and z.vorschlag != z.ziel %} <span class="gedimmt">(geändert)</span>{% endif %}</td>
+        <td class="zahl"><a class="btn klein" href="{% url 'einkauf:annahme_etiketten' a.pk %}?zeile={{ z.pk }}" target="_blank" title="Etikett drucken">🏷️</a>
+          {% if a.status == 'offen' %}<form method="post" style="display:inline">{% csrf_token %}<input type="hidden" name="zeile" value="{{ z.pk }}"><button class="btn klein link" name="aktion" value="loeschen" title="Zeile entfernen">✕</button></form>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="4" class="leer">Noch nichts erfasst.</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% if bestaetigt %}<a class="btn" href="{% url 'einkauf:annahme_etiketten' a.pk %}" target="_blank">🏷️ Alle Etiketten drucken</a>{% endif %}
+  {% if a.status == 'offen' and not bestaetigt and not offen %}<form method="post" style="display:inline">{% csrf_token %}<button class="btn gefahr klein" name="aktion" value="verwerfen" onclick="return confirm('Wareneingang verwerfen?')">Verwerfen</button></form>{% endif %}
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var code = document.getElementById("we-code"), ok = document.getElementById("we-ok");
+  if (ok && !document.querySelector(".we-auswahl [autofocus]") && code) code.focus();
+  document.addEventListener("keydown", function (e) {
+    var t = e.target, imFeld = /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName);
+    var codeLeer = t === code && !code.value.trim();
+    if (ok && (e.key >= "1" && e.key <= "4") && (!imFeld || codeLeer) && !e.ctrlKey && !e.altKey) {
+      var k = document.querySelector('[data-ziel-taste="' + e.key + '"]');
+      if (k) { e.preventDefault(); k.click(); }
+    }
+    var liste = t.closest && t.closest("[data-pfeile]");
+    if (liste && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+      var knoepfe = Array.prototype.slice.call(liste.querySelectorAll("button.we-treffer"));
+      var i = knoepfe.indexOf(t);
+      if (i >= 0) { e.preventDefault(); var n = knoepfe[i + (e.key === "ArrowDown" ? 1 : -1)]; if (n) n.focus(); }
+      else if (e.key === "ArrowDown" && knoepfe.length) { e.preventDefault(); knoepfe[0].focus(); }
+    }
+  });
+})();
+</script>
+{% endblock %}

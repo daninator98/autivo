@@ -1,0 +1,9 @@
+{% extends "plattform/schlicht.html" %}
+{% block titel %}Zugang einrichten{% endblock %}
+{% block inhalt %}
+<div class="karte plattform-hinweis">
+  <h1>Zugang für {{ reg.firma }} einrichten</h1>
+  <p>Paket: <strong>{{ reg.grundpaket.name }}</strong> · 30 Tage kostenlos testen.</p>
+  <form method="post" data-warten="Ihre Firma wird eingerichtet …">{% csrf_token %}<button class="btn primaer">E-Mail bestätigen und Zugang einrichten</button></form>
+</div>
+{% endblock %}

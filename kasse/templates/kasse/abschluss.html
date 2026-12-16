@@ -1,0 +1,55 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Tagesabschluss{% endblock %}
+{% block inhalt %}
+<div class="kopf">
+  <div><h1>Tagesabschluss – {{ k.name }}</h1><div class="unter">Bargeld zählen, Anzahl je Schein und Münze eintragen. Der Abschluss ist danach unveränderbar.</div></div>
+</div>
+<form method="post">
+  {% csrf_token %}
+  <div class="raster-2">
+    <div class="karte">
+      <h2>Zählprotokoll</h2>
+      <div class="formular-raster" style="grid-template-columns:repeat(auto-fill,minmax(120px,1fr))">
+        {% for feld in form.stueckelung %}
+          <div class="feld"><label for="{{ feld.id_for_label }}">{{ feld.label }}</label>{{ feld }}</div>
+        {% endfor %}
+      </div>
+      <div class="feld"><label for="{{ form.bemerkung.id_for_label }}">{{ form.bemerkung.label }}</label>{{ form.bemerkung }}</div>
+    </div>
+    <div>
+      <div class="karte">
+        <h2>Abgleich</h2>
+        <table>
+          <tr><td>Anfangsbestand</td><td class="zahl">{{ z.anfangsbestand|euro }}</td></tr>
+          <tr><td>+ Barumsatz</td><td class="zahl">{{ z.umsatz_bar|euro }}</td></tr>
+          <tr><td>+ Einlagen</td><td class="zahl">{{ z.einlagen|euro }}</td></tr>
+          <tr><td>− Entnahmen</td><td class="zahl">{{ z.entnahmen|euro }}</td></tr>
+          <tr><td><strong>Soll</strong></td><td class="zahl"><strong id="soll" data-soll="{{ z.bar_soll|stringformat:'s' }}">{{ z.bar_soll|euro }}</strong></td></tr>
+          <tr><td><strong>Gezählt (Ist)</strong></td><td class="zahl"><strong id="ist">0,00 €</strong></td></tr>
+          <tr><td>Differenz</td><td class="zahl" id="diff">–</td></tr>
+        </table>
+        <p class="gedimmt">Kartenumsatz: {{ z.umsatz_karte|euro }} · {{ z.anzahl_bons }} Bons, {{ z.anzahl_stornos }} Stornos
+          {% if z.gutschein_verkauf or z.gutschein_einloesung %}<br>Gutscheine verkauft {{ z.gutschein_verkauf|euro }} · eingelöst {{ z.gutschein_einloesung|euro }}{% endif %}</p>
+        <button class="btn erfolg gross" type="submit" onclick="return confirm('Tagesabschluss jetzt erstellen? Das kann nicht rückgängig gemacht werden.')">Z-Bon erstellen</button>
+      </div>
+    </div>
+  </div>
+</form>
+<script>
+(function () {
+  var soll = parseFloat(document.getElementById('soll').dataset.soll) || 0;
+  function fmt(x) { return x.toFixed(2).replace('.', ',') + ' €'; }
+  function rechne() {
+    var ist = 0;
+    document.querySelectorAll('input.zaehl').forEach(function (f) { ist += (parseInt(f.value, 10) || 0) * parseFloat(f.dataset.wert); });
+    ist = Math.round(ist * 100) / 100;
+    document.getElementById('ist').textContent = fmt(ist);
+    var d = Math.round((ist - soll) * 100) / 100, el = document.getElementById('diff');
+    el.textContent = (d > 0 ? '+' : '') + fmt(d);
+    el.className = 'zahl ' + (d === 0 ? 'plus' : 'minus');
+  }
+  document.querySelectorAll('input.zaehl').forEach(function (f) { f.addEventListener('input', rechne); });
+  rechne();
+})();
+</script>
+{% endblock %}

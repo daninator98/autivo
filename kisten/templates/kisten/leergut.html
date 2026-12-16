@@ -1,0 +1,16 @@
+{% extends basis %}
+{% block titel %}Leergut{% endblock %}
+{% block inhalt %}
+<div class="{% if basis != 'base.html' %}fahrer-app{% endif %}">
+<div class="kopf"><div><h1>↩ Leere Kisten zurück</h1><div class="unter">Leere Kiste scannen – sie ist dann wieder verfügbar.</div></div>
+  {% if zurueck %}<div class="aktionen"><a class="btn" href="{{ zurueck }}">Zurück</a></div>{% endif %}</div>
+{% if basis == 'base.html' %}{% include "kisten/_reiter.html" %}{% endif %}
+{% if meldung %}<div class="karte kisten-meldung {% if ok %}gut{% else %}schlecht{% endif %}">{{ meldung }}</div>{% endif %}
+<form method="post" class="karte filter">{% csrf_token %}
+  <input type="text" name="code" placeholder="Kiste scannen (z. B. K-047)" aria-label="Kistennummer" data-scan="absenden" autocomplete="off" autofocus style="flex:1;min-width:200px;font-size:18px">
+  <button class="btn primaer">Zurückbuchen</button></form>
+<div class="karte"><h2>Kisten bei Kunden</h2>
+  {% for kunde, liste in bei_kunden %}<p style="margin:4px 0"><strong>{{ kunde.name|default:"?" }}</strong>: {% for k in liste %}{{ k }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+  {% empty %}<p class="gedimmt">Keine.</p>{% endfor %}</div>
+</div>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Einkaufskonditionen{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>Einkaufskonditionen</h1>
+  <div class="unter">Einkauf aus den Wareneingängen · Lieferzeit = Bestellung bis erster Wareneingang · Preisposition bei Artikeln, die mehrere Lieferanten führen.</div></div>
+  <div class="aktionen">{% include "auswertung/_ausgabe.html" %}</div></div>
+{% include "auswertung/_reiter.html" %}
+<form class="filter" method="get">
+  <label>von <input type="date" name="von" value="{{ von|date:'Y-m-d' }}"></label>
+  <label>bis <input type="date" name="bis" value="{{ bis|date:'Y-m-d' }}"></label>
+  <button class="btn">Anzeigen</button>
+</form>
+<div class="tabelle-rahmen"><table>
+  <thead><tr><th>Lieferant</th><th class="zahl">Einkauf</th><th class="zahl">Bestell.</th><th class="zahl">Ø Lieferzeit</th><th class="zahl">Pünktlich</th>
+    <th class="zahl">Offen</th><th class="zahl">Retouren</th><th class="zahl">Quote</th><th class="zahl">Günstigster bei</th><th class="zahl">Ø über Bestpreis</th></tr></thead>
+  <tbody>{% for z in zeilen %}<tr><td>{{ z.lieferant }}{% if z.lieferant.hauptlieferant_fuer %}<br><span class="gedimmt">Haupt für {{ z.lieferant.hauptlieferant_fuer }}</span>{% endif %}</td>
+    <td class="zahl">{{ z.einkauf|euro }}</td><td class="zahl">{{ z.bestellungen }}</td>
+    <td class="zahl">{% if z.lieferzeit is not None %}{{ z.lieferzeit }} T. <span class="gedimmt">(soll {{ z.lieferant.lieferzeit_tage }})</span>{% else %}–{% endif %}</td>
+    <td class="zahl">{% if z.puenktlich is not None %}{{ z.puenktlich }} %{% else %}–{% endif %}</td>
+    <td class="zahl">{% if z.offen %}<a href="{% url 'einkauf:rueckstaende' %}?lieferant={{ z.lieferant.pk }}">{{ z.offen }}</a>{% else %}0{% endif %}</td>
+    <td class="zahl">{{ z.retouren|euro }}</td><td class="zahl">{{ z.retourenquote|prozent }}</td>
+    <td class="zahl">{% if z.vergleich %}{{ z.guenstigst_anteil }} % <span class="gedimmt">von {{ z.vergleich }}</span>{% else %}–{% endif %}</td>
+    <td class="zahl">{{ z.abweichung|prozent }}</td></tr>
+  {% empty %}<tr><td colspan="10" class="leer">Keine Lieferanten.</td></tr>{% endfor %}</tbody>
+  {% if zeilen %}<tfoot><tr><td><strong>Summe</strong></td><td class="zahl"><strong>{{ summe|euro }}</strong></td><td colspan="8"></td></tr></tfoot>{% endif %}
+</table></div>
+{% endblock %}

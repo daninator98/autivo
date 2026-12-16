@@ -1,0 +1,34 @@
+{% load static autivo %}<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block titel %}{{ shopname }}{% endblock %} – {{ shopname }}</title>
+{% if vorschau %}<meta name="robots" content="noindex, nofollow">{% endif %}
+{% if kanonisch and not vorschau %}<link rel="canonical" href="{{ kanonisch }}">{% endif %}
+<meta name="description" content="{% block beschreibung %}{{ e.untertitel }}{% endblock %}">
+<link rel="stylesheet" href="{% static 'css/shop.css' %}">
+<style>:root{ {{ design_css|safe }} }</style>
+</head><body>
+{% if vorschau %}<div class="sh-vorschau">👁 Vorschau – nur für Mitarbeiter sichtbar, nicht in Suchmaschinen. {% if not e.online %}Shop ist noch nicht online.{% endif %}{% if autivo_url %} <a href="{{ autivo_url }}" class="sh-zurueck">← Zurück zu Autivo</a>{% endif %}</div>{% endif %}
+<header class="sh-kopf">
+  <div class="sh-innen sh-kopf-zeile">
+    <a class="sh-logo" href="/">{% if firma.logo %}<img src="{{ firma.logo_data_uri }}" alt="{{ shopname }}">{% else %}<strong>{{ shopname }}</strong>{% endif %}</a>
+    <form class="sh-suche" action="/suche/" method="get" role="search">
+      <input type="search" name="q" value="{{ q|default:'' }}" placeholder="Art.-Nr., EAN, Hersteller-/OE-Nummer oder Bezeichnung" aria-label="Suche">
+      <button type="submit">Suchen</button></form>
+    <nav class="sh-symbole">
+      <a href="/konto/" title="Konto">👤<span>{% if kunde %}{{ kunde.name|truncatechars:14 }}{% else %}Anmelden{% endif %}</span></a>
+      <a href="/merkzettel/" title="Merkzettel">♡<span>Merkzettel{% if merk_anzahl %} ({{ merk_anzahl }}){% endif %}</span></a>
+      <a href="/warenkorb/" class="sh-korb" title="Warenkorb">🛒<span>Warenkorb</span>{% if korb_anzahl %}<b>{{ korb_anzahl }}</b>{% endif %}</a>
+    </nav>
+  </div>
+  {% if fahrzeugauswahl %}<div class="sh-innen sh-fahrzeug">{% include "shop/laden/_fahrzeug.html" %}</div>{% endif %}
+</header>
+<main class="sh-innen">
+  {% if messages %}{% for m in messages %}<div class="sh-meldung {{ m.tags }}">{{ m }}</div>{% endfor %}{% endif %}
+  {% block inhalt %}{% endblock %}
+</main>
+<footer class="sh-fuss"><div class="sh-innen sh-fuss-raster">
+  <div><strong>{{ firma.name }}</strong><br>{{ firma.strasse }}<br>{{ firma.plz }} {{ firma.ort }}{% if firma.telefon %}<br>☎ {{ firma.telefon }}{% endif %}</div>
+  <div>{% if e.oeffnungszeiten %}<strong>Öffnungszeiten</strong><div class="sh-pre">{{ e.oeffnungszeiten }}</div>{% endif %}</div>
+  <div>{% for k, n in pflichtseiten %}<a href="/info/{{ k }}/">{{ n }}</a><br>{% endfor %}<a href="/service/widerruf/">Widerrufsformular</a><br><a href="/service/retoure/">Rücksendung anmelden</a></div>
+</div><div class="sh-innen sh-powered">Shop powered by Autivo</div></footer>
+</body></html>

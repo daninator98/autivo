@@ -1,0 +1,66 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Margenschutz{% endblock %}
+{% block inhalt %}
+<div class="kopf">
+  <div><h1>🛡️ Margenschutz</h1>
+    <div class="unter">{{ alle_anzahl }} Artikel mit zu niedrigem Verkaufspreis · Mindestmarge {{ mindestmarge|prozent }}</div></div>
+  <div class="aktionen"><a class="btn" href="{% url 'artikel:liste' %}">Zur Artikelliste</a></div>
+</div>
+<p class="gedimmt">Gerechnet wird mit dem höheren Einkaufspreis: eigener EK oder der günstigste lieferbare Preis aus den
+  Großhändler-Preislisten. Preise werden nur angehoben, nie gesenkt; jede Änderung steht im Änderungsprotokoll.</p>
+<form class="filter" method="get">
+  <select name="grund" onchange="this.form.submit()">
+    <option value="">alle Gründe</option>
+    {% for k, text in gruende.items %}<option value="{{ k }}" {% if grund == k %}selected{% endif %}>{{ text }}</option>{% endfor %}
+  </select>
+  <noscript><button class="btn" type="submit">Filtern</button></noscript>
+</form>
+{% intern %}
+<form method="post">{% csrf_token %}
+{% if treffer %}<div class="karte margen-regel">
+  <div class="raster">
+    <label>Neuer Preis nach
+      <select name="modus" id="modus">
+        <option value="mindestmarge" {% if modus == 'mindestmarge' %}selected{% endif %}>Mindestmarge ({{ mindestmarge|prozent }})</option>
+        <option value="marge" {% if modus == 'marge' %}selected{% endif %}>Marge in %</option>
+        <option value="aufschlag" {% if modus == 'aufschlag' %}selected{% endif %}>Aufschlag auf EK in %</option>
+      </select></label>
+    <label>Prozent <input type="text" name="wert" inputmode="decimal" value="{{ wert|default_if_none:'' }}" placeholder="z. B. 30"></label>
+    <label class="checkbox" style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="schoen" value="1" {% if schoen %}checked{% endif %}> Brutto auf ,90 aufrunden</label>
+  </div>
+  <div class="aktionen" style="margin-top:10px">
+    <button class="btn" name="aktion" value="vorschau">Vorschau berechnen</button>
+    {% if vorschau %}<button class="btn primaer" name="aktion" value="uebernehmen"
+      onclick="return confirm('Neue Verkaufspreise für die angekreuzten Artikel speichern?')">Preise übernehmen</button>{% endif %}
+  </div>
+</div>{% endif %}
+<div class="tabelle-rahmen">
+<table>
+  <thead><tr>
+    <th><input type="checkbox" title="alle" onclick="document.querySelectorAll('input[name=artikel]').forEach(c=>c.checked=this.checked)"></th>
+    <th>Artikel</th><th>Grund</th><th class="zahl">EK eigen</th><th class="zahl">EK Großhandel</th>
+    <th class="zahl">VK brutto</th><th class="zahl">Marge</th>
+    {% if vorschau %}<th class="zahl">neu VK brutto</th><th class="zahl">neue Marge</th>{% endif %}
+  </tr></thead>
+  <tbody>
+  {% for t in treffer %}
+    <tr>
+      <td><input type="checkbox" name="artikel" value="{{ t.artikel.pk }}" {% if not vorschau or t.artikel.pk in gewaehlt %}checked{% endif %}></td>
+      <td><a href="{% url 'artikel:detail' t.artikel.pk %}">{{ t.artikel.artikelnummer }}</a> {{ t.artikel.bezeichnung }}</td>
+      <td><span class="marke-status {% if t.grund == "verlust" %}offen{% else %}entwurf{% endif %}">{{ t.grund_text }}</span></td>
+      <td class="zahl">{{ t.ek|euro }}</td>
+      <td class="zahl">{% if t.bester_ek is not None %}{{ t.bester_ek|euro }}{% else %}–{% endif %}</td>
+      <td class="zahl">{{ t.artikel.vk_brutto|euro }}</td>
+      <td class="zahl preis-warnung">{{ t.marge|prozent }}</td>
+      {% if vorschau %}<td class="zahl"><strong>{% if t.neu %}{{ t.neu_brutto|euro }}{% endif %}</strong></td>
+      <td class="zahl">{% if t.neu %}{{ t.neu_marge|prozent }}{% endif %}</td>{% endif %}
+    </tr>
+  {% empty %}
+    <tr><td colspan="9" class="leer">✅ Alle Verkaufspreise liegen über der Mindestmarge.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+</form>
+{% endintern %}
+{% endblock %}

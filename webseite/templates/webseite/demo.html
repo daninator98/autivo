@@ -1,0 +1,7 @@
+{% extends "webseite/basis.html" %}
+{% block inhalt %}
+<section class="w-abschnitt"><div class="w-breite w-raster2" style="align-items:start"><div><h1>Demo anfragen</h1>
+  <p class="w-unter">30 Minuten, online, unverbindlich. Sagen Sie uns kurz, was Sie interessiert – Theke, Werkstatt, Touren …</p>
+  {% include "webseite/_formular.html" with knopf="Demo anfragen" %}</div>
+  <div class="w-karte"><h3>Oder gleich selbst ausprobieren</h3><p>30 Tage kostenlos, ohne Zahlungsdaten.</p><a class="w-knopf" href="{{ app_registrieren }}">Kostenlos testen</a></div></div></section>
+{% endblock %}

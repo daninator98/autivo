@@ -1,0 +1,9 @@
+{% extends "plattform/betreiber/basis.html" %}
+{% block inhalt %}
+<div class="karte plattform-hinweis"><h1>{% if neu %}Zwei-Faktor einrichten{% else %}Bestätigungscode{% endif %}</h1>
+  {% if neu %}<p>Pflicht für den Betreiber-Bereich: QR-Code mit der Authenticator-App scannen{% if geheim %} (oder Schlüssel <code>{{ geheim }}</code>){% endif %} und den Code eingeben.</p>
+  <div>{{ qr|safe }}</div>{% endif %}
+  {% if fehler %}<p class="meldung error">{{ fehler }}</p>{% endif %}
+  <form method="post">{% csrf_token %}<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required autofocus style="font-size:22px;text-align:center;width:9em">
+    <p><button class="btn primaer">Anmelden</button></p></form></div>
+{% endblock %}

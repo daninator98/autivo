@@ -1,0 +1,212 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}{{ a.artikelnummer }}{% endblock %}
+{% block inhalt %}
+<div class="kopf">
+  <div>
+    <h1>{{ a.bezeichnung }}</h1>
+    <div class="unter">{{ a.artikelnummer }}{% if a.hersteller %} · {{ a.hersteller }} {{ a.herstellernummer }}{% endif %}
+      {% if not a.aktiv %} · <span class="marke-status grau">inaktiv</span>{% endif %}
+      {% if a.auslauf %} · <span class="marke-status entwurf" title="Wird nicht mehr nachbestellt">Auslaufartikel</span>{% endif %}</div>
+  </div>
+  <div class="aktionen">
+    {% if darf.lager %}
+    <a class="btn" href="{% url 'lager:buchung' %}?artikel={{ a.pk }}">Lagerbuchung</a>
+    <a class="btn" href="{% url 'lager:inventur' %}?artikel={{ a.pk }}">Inventur</a>
+    <a class="btn" href="{% url 'artikel:etiketten' %}?a={{ a.pk }}" target="_blank" rel="noopener">🏷️ Etikett</a>
+    <a class="btn primaer" href="{% url 'artikel:bearbeiten' a.pk %}">Bearbeiten</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="raster" style="margin-bottom:20px">
+  <div class="kennzahl"><div class="titel">Bestand gesamt</div><div class="wert">{{ a.bestand|zahl }} {{ a.einheit }}</div>
+    {% if a.set_teile %}<div class="gedimmt">Set – aus den Bestandteilen</div>{% endif %}
+    {% if a.mindestbestand %}<div class="gedimmt">Mindestbestand {{ a.mindestbestand|zahl }}{% if a.idealbestand > a.mindestbestand %} · Ideal {{ a.idealbestand|zahl }}{% endif %}{% if a.saison_monate %} · Saison {{ a.saison_monate }} × {{ a.saison_faktor|zahl }}{% endif %}</div>{% endif %}
+    {% if a.bestelleinheit != 1 %}<div class="gedimmt">Bestelleinheit {{ a.bestelleinheit|zahl }}</div>{% endif %}</div>
+  <div class="kennzahl"><div class="titel">VK netto / brutto</div><div class="wert">{{ a.vk_netto|euro }}</div>
+    <div class="gedimmt">{{ a.vk_brutto|euro }} inkl. {{ a.steuersatz|zahl }} % MwSt.</div>
+    {% if a.preis_je_einheit %}<div class="gedimmt">{{ a.preis_je_einheit|euro }} brutto je {{ a.preiseinheit }} {{ a.einheit }}</div>{% endif %}
+    {% if a.umweltbeitrag_netto or a.pfand_netto or a.austauschteil %}<div class="gedimmt">{% if a.pfand_netto %}+ Pfand {{ a.pfand_netto|euro }} {% endif %}{% if a.umweltbeitrag_netto %}+ Umweltbeitrag {{ a.umweltbeitrag_netto|euro }} {% endif %}{% if a.austauschteil %}+ Altteilsteuer{% endif %}</div>{% endif %}</div>
+  {% intern %}
+  <div class="kennzahl"><div class="titel">EK netto / brutto</div><div class="wert">{{ a.ek_netto|euro }}</div>
+    <div class="gedimmt">{{ a.ek_brutto|euro }} brutto</div></div>
+  <div class="kennzahl"><div class="titel">Rohertrag · Marge · Aufschlag</div><div class="wert">{{ a.rohertrag|euro }}</div>
+    <div class="{% if warnung %}preis-warnung{% else %}gedimmt{% endif %}">{{ a.marge_prozent|prozent }} Marge · {{ a.aufschlag_prozent|prozent }} Aufschlag</div></div>
+  {% endintern %}
+</div>
+{% intern %}{% if warnung %}<div class="kalk-warnung" style="margin-bottom:16px">⚠ {{ warnung }}</div>{% endif %}{% endintern %}
+
+<div class="karte">
+  <h2>Bezugsquellen{% if unterwegs > 0 %} <span class="marke-status entwurf">{{ unterwegs|zahl }} bestellt, unterwegs</span>{% endif %}</h2>
+  {% if angebote %}{% include "einkauf/_angebote.html" %}
+  {% else %}<p class="gedimmt" style="margin:0">Kein Lieferantenangebot zugeordnet. Preislisten im <a href="{% url 'einkauf:lieferanten' %}">Lieferanten-Register</a> importieren.</p>{% endif %}
+</div>
+
+<div class="raster-2">
+  <div>
+    <div class="karte">
+      <h2>Letzte Lagerbewegungen</h2>
+      <div class="tabelle-rahmen">
+      <table>
+        <thead><tr><th>Zeit</th><th>Art</th><th>Lagerplatz</th><th class="zahl">Menge</th><th>Text</th><th>Von</th></tr></thead>
+        <tbody>
+        {% for b in bewegungen %}
+          <tr>
+            <td>{{ b.zeit|date:"d.m.Y H:i" }}</td><td>{{ b.get_art_display }}</td><td>{{ b.lagerplatz }}</td>
+            <td class="zahl {% if b.menge < 0 %}minus{% else %}plus{% endif %}">{% if b.menge > 0 %}+{% endif %}{{ b.menge|zahl }}</td>
+            <td>{% if b.beleg %}<a href="{% url 'belege:detail' b.beleg.pk %}">{{ b.text }}</a>{% else %}{{ b.text }}{% endif %}</td>
+            <td class="gedimmt">{{ b.benutzer|default:"–" }}</td>
+          </tr>
+        {% empty %}<tr><td colspan="6" class="leer">Noch keine Lagerbewegungen.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+      </div>
+    </div>
+  </div>
+  <div>
+    <div class="karte">
+      <h2>Bestand je Lagerplatz</h2>
+      <table>
+        {% for p in je_platz %}<tr><td>{{ p.lagerplatz__bezeichnung }}</td><td class="zahl">{{ p.menge|zahl }}</td></tr>
+        {% empty %}<tr><td class="gedimmt">Kein Bestand</td></tr>{% endfor %}
+      </table>
+    </div>
+    <div class="karte">
+      <h2>Vergleichsnummern <span class="gedimmt" style="font-weight:400;font-size:14px">OE &amp; andere Hersteller</span></h2>
+      <table>
+        {% for v in vergleich %}
+        <tr><td><span class="marke-status {% if v.art == 'oe' %}entwurf{% else %}grau{% endif %}">{% if v.art == 'oe' %}OE{% else %}Alt.{% endif %}</span>
+            {{ v.marke }} <strong>{{ v.nummer }}</strong></td>
+          <td class="gedimmt">{{ v.get_quelle_display }}</td>
+          <td class="zahl">{% if darf.lager or darf.buero %}<form method="post" action="{% url 'artikel:vergleichsnummer' a.pk %}" onsubmit="return confirm('Vergleichsnummer {{ v.nummer|escapejs }} entfernen?')">{% csrf_token %}
+            <button class="btn klein" name="loeschen" value="{{ v.pk }}" title="entfernen">✕</button></form>{% endif %}</td></tr>
+        {% empty %}<tr><td class="gedimmt">Noch keine. Unter diesen Nummern findet die Suche den Artikel zusätzlich.</td></tr>{% endfor %}
+      </table>
+      {% if darf.lager or darf.buero %}
+      <form method="post" action="{% url 'artikel:vergleichsnummer' a.pk %}" class="filter" style="margin:10px 0 0">{% csrf_token %}
+        <select name="art">{% for k, t in vergleich_arten %}<option value="{{ k }}">{% if k == 'oe' %}OE-Nummer{% else %}anderer Hersteller{% endif %}</option>{% endfor %}</select>
+        <input type="text" name="marke" placeholder="Marke, z. B. VW" style="flex:1 1 120px;min-width:100px">
+        <input type="text" name="nummer" placeholder="Nummer" required style="flex:1;min-width:140px">
+        <button class="btn">+ Hinzufügen</button>
+      </form>{% endif %}
+    </div>
+    {% intern %}{% if vorschlag %}
+    <div class="karte" id="preise">
+      <h2>Kalkulation &amp; Preise</h2>
+      <table class="kalk">
+        <tr><td>EK netto{% if vorschlag.lieferant %} <span class="gedimmt">({{ vorschlag.lieferant }})</span>{% endif %}</td><td class="zahl">{{ vorschlag.ek|euro }}</td></tr>
+        {% if vorschlag.bezugspreis != vorschlag.ek %}<tr><td>+ Bezugskosten → Bezugspreis</td><td class="zahl">{{ vorschlag.bezugspreis|euro }}</td></tr>{% endif %}
+        <tr><td>+ {{ vorschlag.aufschlag|zahl }} % <span class="gedimmt">({{ vorschlag.quelle }})</span></td><td></td></tr>
+        {% if vorschlag.teuerung %}<tr><td>+ {{ vorschlag.teuerung|zahl }} % Teuerung</td><td></td></tr>{% endif %}
+        <tr><td>= VK-Vorschlag{% if vorschlag.vk_roh != vorschlag.vk_netto %} <span class="gedimmt">(gerundet aus {{ vorschlag.vk_roh|euro }})</span>{% endif %}</td>
+          <td class="zahl"><strong>{{ vorschlag.vk_netto|euro }}</strong><br><span class="gedimmt">{{ vorschlag.vk_brutto|euro }} brutto · {{ vorschlag.marge|prozent }}</span></td></tr>
+        <tr><td>Aktueller VK</td><td class="zahl">{{ a.vk_netto|euro }}</td></tr>
+      </table>
+      {% if darf.buero and vorschlag.vk_netto != a.vk_netto %}<form method="post" action="{% url 'artikel:preis_setzen' a.pk %}" style="margin-top:8px">{% csrf_token %}
+        <input type="hidden" name="vk_netto" value="{{ vorschlag.vk_netto|stringformat:'s' }}"><input type="hidden" name="quelle" value="kalkulation">
+        <button class="btn klein">Vorschlag übernehmen</button></form>{% endif %}
+
+      <h3 style="margin-top:16px">💡 Marktpreise (KI)</h3>
+      {% if ki_vorschlag.brutto %}<p class="karte hinweis-gelb" style="margin:6px 0">Vorschlag: <strong>{{ ki_vorschlag.brutto|euro }} brutto</strong> – {{ ki_vorschlag.begruendung }}
+        {% if darf.buero %}<form method="post" action="{% url 'artikel:preis_setzen' a.pk %}" style="margin-top:6px">{% csrf_token %}
+          <input type="hidden" name="vk_brutto" value="{{ ki_vorschlag.brutto }}"><input type="hidden" name="quelle" value="ki">
+          <button class="btn klein primaer">Übernehmen</button></form>{% endif %}</p>{% endif %}
+      {% if marktpreise %}<table>{% for m in marktpreise %}<tr><td>{% if m.url %}<a href="{{ m.url }}" target="_blank" rel="noopener noreferrer">{{ m.anbieter }}</a>{% else %}{{ m.anbieter }}{% endif %}
+        {% if m.hinweis %}<span class="gedimmt">· {{ m.hinweis }}</span>{% endif %}<br><span class="gedimmt">{{ m.gefunden_am|date:"d.m.Y" }}</span></td>
+        <td class="zahl">{{ m.preis_brutto|euro }}</td></tr>{% endfor %}</table>{% endif %}
+      {% if darf.buero %}<form method="post" action="{% url 'artikel:marktpreise' a.pk %}" onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='Sucht im Internet … (bis 2 Min.)'">{% csrf_token %}
+        <button class="btn klein">Marktpreise suchen</button> <span class="gedimmt">ca. 5–40 Cent je Suche</span></form>{% endif %}
+
+      {% if darf.buero %}<details style="margin-top:14px"><summary class="gedimmt" style="cursor:pointer">Preis ändern / für Stichtag planen</summary>
+        <form method="post" action="{% url 'artikel:preis_setzen' a.pk %}" class="formular-raster" style="margin-top:8px">{% csrf_token %}
+          <div class="feld"><label>VK netto</label><input type="text" name="vk_netto" placeholder="{{ a.vk_netto }}" inputmode="decimal"></div>
+          <div class="feld"><label>EK netto</label><input type="text" name="ek_netto" placeholder="{{ a.ek_netto }}" inputmode="decimal"></div>
+          <div class="feld"><label>Gültig ab</label><input type="date" name="gueltig_ab" min="{{ heute|date:'Y-m-d' }}"><div class="hilfe">Leer = sofort</div></div>
+          <div class="feld"><label>Notiz</label><input type="text" name="notiz" maxlength="200"></div>
+          <div><button class="btn primaer">Speichern</button></div>
+        </form></details>{% endif %}
+      {% if preis_geplant %}<h3 style="margin-top:14px">Geplant</h3><table>{% for p in preis_geplant %}<tr>
+        <td>ab {{ p.gueltig_ab|date:"d.m.Y" }}: {% if p.vk_neu is not None %}VK {{ p.vk_neu|euro }}{% endif %}{% if p.ek_neu is not None %} EK {{ p.ek_neu|euro }}{% endif %}{% if p.notiz %} <span class="gedimmt">· {{ p.notiz }}</span>{% endif %}</td>
+        <td class="zahl">{% if darf.buero %}<form method="post" action="{% url 'artikel:preis_geplant_loeschen' p.pk %}">{% csrf_token %}<button class="btn klein gefahr" title="Löschen">✕</button></form>{% endif %}</td></tr>{% endfor %}</table>{% endif %}
+      {% if preis_verlauf %}<h3 style="margin-top:14px">Preisverlauf</h3><table>{% for p in preis_verlauf %}<tr>
+        <td>{{ p.angewendet_am|date:"d.m.Y" }} <span class="gedimmt">{{ p.get_quelle_display }}{% if p.benutzer %} · {{ p.benutzer }}{% endif %}</span></td>
+        <td class="zahl">{% if p.vk_alt != p.vk_neu %}VK {{ p.vk_alt|euro }} → {{ p.vk_neu|euro }}{% endif %}{% if p.ek_alt != p.ek_neu %}<br>EK {{ p.ek_alt|euro }} → {{ p.ek_neu|euro }}{% endif %}</td></tr>{% endfor %}</table>{% endif %}
+    </div>
+    {% endif %}{% endintern %}
+    <div class="karte" id="set">
+      <h2>Set / Stückliste</h2>
+      {% if a.set_teile %}<table>{% for t in a.set_teile %}<tr>
+        <td>{{ t.menge|zahl }}× <a href="{% url 'artikel:detail' t.bestandteil.pk %}">{{ t.bestandteil.artikelnummer }}</a> {{ t.bestandteil.bezeichnung }}</td>
+        <td class="zahl gedimmt">{{ t.bestandteil.bestand|zahl }} am Lager</td>
+        <td class="zahl">{% if darf.lager or darf.buero %}<form method="post" action="{% url 'artikel:bestandteil' a.pk %}">{% csrf_token %}<button class="btn klein" name="loeschen" value="{{ t.pk }}" title="entfernen">✕</button></form>{% endif %}</td></tr>{% endfor %}</table>
+        {% intern %}<p class="gedimmt" style="margin:6px 0 0">EK der Bestandteile: {{ a.set_ek|euro }}{% if a.ek_netto != a.set_ek %} · Set-EK: {{ a.ek_netto|euro }}{% endif %}</p>{% endintern %}
+      {% elif in_sets %}<p class="gedimmt" style="margin:0">Bestandteil von: {% for s in in_sets %}<a href="{% url 'artikel:detail' s.set.pk %}">{{ s.set.artikelnummer }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+      {% else %}<p class="gedimmt" style="margin:0">Kein Set. Mit Bestandteilen wird der Artikel zum Set: verkauft zum Set-Preis, abgebucht werden die Bestandteile.</p>{% endif %}
+      {% if not in_sets and darf.lager or not in_sets and darf.buero %}
+      <form method="post" action="{% url 'artikel:bestandteil' a.pk %}" class="filter" style="margin:10px 0 0">{% csrf_token %}
+        <input type="text" name="menge" value="1" class="klein" aria-label="Menge">
+        <input type="text" name="code" placeholder="Artikelnr. / EAN des Bestandteils" required style="flex:1;min-width:160px" data-scan="absenden">
+        <button class="btn">+ Bestandteil</button>
+      </form>{% endif %}
+    </div>
+    <div class="karte" id="bezuege">
+      <h2>Ersatz &amp; Zubehör</h2>
+      {% if bezogen_von %}<p style="margin-top:0">🔁 Ersatz für: {% for b in bezogen_von %}<a href="{% url 'artikel:detail' b.artikel.pk %}">{{ b.artikel.artikelnummer }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+      <table>{% for b in bezuege %}<tr>
+        <td><span class="marke-status {% if b.art == 'ersatz' %}entwurf{% else %}grau{% endif %}">{% if b.art == 'ersatz' %}Ersatz{% else %}Zubehör{% endif %}</span>
+          <a href="{% url 'artikel:detail' b.ziel.pk %}">{{ b.ziel.artikelnummer }}</a> {{ b.ziel.bezeichnung }}{% if b.hinweis %}<br><span class="gedimmt">{{ b.hinweis }}</span>{% endif %}</td>
+        <td class="zahl">{{ b.ziel.vk_netto|euro }}</td>
+        <td class="zahl">{% if darf.lager or darf.buero %}<form method="post" action="{% url 'artikel:bezug' a.pk %}">{% csrf_token %}<button class="btn klein" name="loeschen" value="{{ b.pk }}" title="entfernen">✕</button></form>{% endif %}</td></tr>
+      {% empty %}<tr><td class="gedimmt">Keine. Zubehör erscheint im Beleg als „Dazu passt“, Ersatz wenn der Artikel fehlt.</td></tr>{% endfor %}</table>
+      {% if darf.lager or darf.buero %}
+      <form method="post" action="{% url 'artikel:bezug' a.pk %}" class="filter" style="margin:10px 0 0">{% csrf_token %}
+        <select name="art"><option value="zubehoer">Zubehör – dazu passt</option><option value="ersatz">Ersatzartikel</option></select>
+        <input type="text" name="code" placeholder="Artikelnr. / EAN" required style="flex:1;min-width:140px">
+        <input type="text" name="hinweis" placeholder="Hinweis (optional)" maxlength="120" style="flex:1;min-width:120px">
+        <label class="gedimmt" style="white-space:nowrap"><input type="checkbox" name="beidseitig" value="1"> beidseitig</label>
+        <button class="btn">+ Hinzufügen</button>
+      </form>{% endif %}
+    </div>
+    <div class="karte" id="verkaufstext">
+      <h2>Verkaufstext</h2>
+      {% if a.verkaufstext %}<p style="margin-top:0">{{ a.verkaufstext|linebreaksbr }}</p>{% else %}<p class="gedimmt" style="margin-top:0">Noch keiner. Erscheint im Beleg unter der Bezeichnung.</p>{% endif %}
+      {% if darf.buero %}
+      {% if verkaufstext_vorschlag %}<form method="post" action="{% url 'artikel:verkaufstext' a.pk %}" class="karte hinweis-gelb" style="margin:6px 0">{% csrf_token %}
+        <label for="vt">💡 Vorschlag (KI) – bitte prüfen:</label>
+        <textarea id="vt" name="text" rows="4" style="width:100%">{{ verkaufstext_vorschlag }}</textarea>
+        <button class="btn klein primaer" name="aktion" value="speichern">Übernehmen</button>
+        <button class="btn klein" name="aktion" value="verwerfen">Verwerfen</button></form>{% endif %}
+      <form method="post" action="{% url 'artikel:verkaufstext' a.pk %}" onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='Schreibt … (bis 1 Min.)'">{% csrf_token %}
+        <button class="btn klein" name="aktion" value="ki">Text vorschlagen (KI)</button> <span class="gedimmt">Text ändern unter „Bearbeiten“</span></form>
+      {% endif %}
+    </div>
+    <div class="karte">
+      <h2>Sonderpreise</h2>
+      {% if a.uvp_netto %}<p style="margin-top:0">Listenpreis/UVP: {{ a.uvp_netto|euro }} netto</p>{% endif %}
+      <table>
+        {% for ap in aktionspreise %}<tr><td>🔥 {{ ap.preis_netto|euro }} netto {% if ap.aktiv %}<span class="marke-status abgeschlossen">läuft</span>{% endif %}<br>
+          <span class="gedimmt">{{ ap.von|date:"d.m.Y" }} – {{ ap.bis|date:"d.m.Y"|default:"offen" }}{% if ap.bezeichnung %} · {{ ap.bezeichnung }}{% endif %}</span></td>
+          <td class="zahl">{% if darf.buero %}<form method="post" action="{% url 'artikel:aktion_loeschen' ap.pk %}">{% csrf_token %}<input type="hidden" name="weiter" value="{{ request.path }}"><button class="btn klein gefahr" title="Löschen">✕</button></form>{% endif %}</td></tr>
+        {% endfor %}
+        {% for fp in festpreise %}<tr><td>📌 {{ fp.preis_netto|euro }} netto für {% if fp.kunde %}<a href="{% url 'kunden:konditionen' fp.kunde_id %}">{{ fp.kunde.name }}</a>{% else %}<a href="{% url 'kunden:gruppe' fp.kundengruppe_id %}">Gruppe {{ fp.kundengruppe }}</a>{% endif %}
+          {% if fp.gueltig_bis %}<span class="gedimmt">bis {{ fp.gueltig_bis|date:"d.m.Y" }}</span>{% endif %}</td><td></td></tr>{% endfor %}
+        {% if not aktionspreise and not festpreise %}<tr><td class="gedimmt">Keine Aktionen oder Festpreise.</td></tr>{% endif %}
+      </table>
+      {% if darf.buero %}<details style="margin-top:8px"><summary class="gedimmt" style="cursor:pointer">＋ Aktionspreis</summary>
+        <form method="post" action="{% url 'artikel:aktion_neu' a.pk %}" style="margin-top:8px">{% csrf_token %}
+          {% include "teile/felder.html" with form=aktion_form %}<button class="btn primaer">Speichern</button></form></details>{% endif %}
+    </div>
+    <div class="karte">
+      <h2>Stammdaten</h2>
+      <dl class="daten">
+        <dt>EAN</dt><dd>{{ a.ean|default:"–" }}{% for z in a.zusatzcodes.all %}, {{ z.code }}{% endfor %}</dd>
+        <dt>Warengruppe</dt><dd>{{ a.warengruppe|default:"–" }}</dd>
+        <dt>Altteilpfand</dt><dd>{% if a.pfand_netto %}{{ a.pfand_netto|euro }} netto{% else %}–{% endif %}</dd>
+        <dt>Lagerplatz</dt><dd>{{ a.standard_lagerplatz|default:"HAUPT" }}</dd>
+        <dt>TecDoc-ID</dt><dd>{{ a.tecdoc_artikel_id|default:"– (ab Etappe 3)" }}</dd>
+      </dl>
+      {% intern %}{% if a.notiz %}<p class="pre">{{ a.notiz }}</p>{% endif %}{% endintern %}
+    </div>
+  </div>
+</div>
+{% endblock %}

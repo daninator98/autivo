@@ -1,0 +1,32 @@
+{% extends "plattform/betreiber/basis.html" %}
+{% block titel %}System{% endblock %}
+{% block inhalt %}
+{% include "plattform/betreiber/_entwickler_reiter.html" %}
+<div class="raster">
+<div class="karte"><h2>Programm</h2><table class="schlicht">
+  <tr><td>Version</td><td><strong>{{ s.version }}</strong>{% if s.commit %} · Stand <code>{{ s.commit }}</code>{% endif %}</td></tr>
+  <tr><td>Python / Django</td><td>{{ s.python }} / {{ s.django }}</td></tr>
+  <tr><td>Modus</td><td>{% if s.debug %}<strong style="color:#b45309">Entwicklung (DEBUG)</strong>{% else %}Betrieb{% endif %}</td></tr>
+  <tr><td>Firmen</td><td>{{ s.firmen }}</td></tr>
+  <tr><td>Offene Fehler</td><td>{% if s.offene_fehler %}<a href="{% url 'betreiber:fehler' %}"><strong style="color:#b91c1c">{{ s.offene_fehler }}</strong></a>{% else %}keine ✅{% endif %}</td></tr>
+</table></div>
+<div class="karte"><h2>Server</h2><table class="schlicht">
+  <tr><td>Datenbank</td><td>{{ s.datenbank.art }}, {{ s.datenbank.groesse }}</td></tr>
+  <tr><td>Speicherplatz</td><td>{{ s.speicher.frei }} frei von {{ s.speicher.gesamt }} ({{ s.speicher.prozent }} % belegt){% if s.speicher.prozent > 85 %} ⚠{% endif %}</td></tr>
+  <tr><td>Eigene Shop-Domains</td><td>{% if s.shops_aktiv %}eingeschaltet{% else %}aus (AUTIVO_SHOPS){% endif %}</td></tr>
+  {% for name, n in s.domains %}<tr><td>Domains „{{ name }}“</td><td>{{ n }}</td></tr>{% endfor %}
+</table></div>
+</div>
+<div class="karte"><h2>Datensicherung</h2>
+  {% if sicherungen.lesbar %}<table class="schlicht"><tr><th>Datei</th><th>Größe</th><th>Zeit</th></tr>
+  {% for d in sicherungen.dateien %}<tr><td><code>{{ d.name }}</code></td><td>{{ d.groesse }}</td><td>{{ d.zeit|date:"d.m.Y H:i" }}</td></tr>
+  {% empty %}<tr><td colspan="3">Noch keine Sicherung im Ordner.</td></tr>{% endfor %}</table>
+  {% else %}<p class="gedimmt">Sicherungsordner <code>{{ sicherungen.ordner }}</code> ist für das Programm nicht lesbar (Server: nur root). Den Erfolg der täglichen Sicherung zeigt die Dienste-Tabelle unten („Datensicherung“).</p>{% endif %}
+</div>
+<div class="karte"><h2>Hintergrunddienste aller Firmen</h2><table class="schlicht">
+  <tr><th>Firma</th><th>Dienst</th><th>Zustand</th><th>Letzter Lauf</th><th>Meldung</th></tr>
+  {% for z in dienste %}<tr><td>{{ z.firma.nr }} · {{ z.firma.name }}</td><td>{{ z.dienst }}</td>
+    <td>{% if z.zustand == 'ok' %}✅ läuft{% elif z.zustand == 'fehler' %}<strong style="color:#b91c1c">❌ Fehler</strong>{% elif z.zustand == 'ueberfaellig' %}<strong style="color:#b45309">⏰ überfällig</strong>{% else %}<span class="gedimmt">noch nie</span>{% endif %}</td>
+    <td>{{ z.lauf.start|date:"d.m. H:i"|default:"–" }}</td><td><small>{{ z.meldung|truncatechars:120 }}</small></td></tr>{% endfor %}
+</table></div>
+{% endblock %}

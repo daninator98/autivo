@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block titel %}Inventur-Zählliste{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>Inventur-Zählliste</h1><div class="unter">Zum Ausdrucken und Mitnehmen ins Lager. Die Zählung wird danach unter Lager → Inventur erfasst.</div></div></div>
+{% include "auswertung/_reiter.html" %}
+<form class="karte filter" method="get" target="_blank">
+  <input type="hidden" name="druck" value="1">
+  <select name="lagerplatz" aria-label="Lagerplatz"><option value="">Alle Lagerplätze</option>{% for p in plaetze %}<option value="{{ p.pk }}">{{ p }}</option>{% endfor %}</select>
+  <select name="warengruppe" aria-label="Warengruppe"><option value="">Alle Warengruppen</option>{% for w in warengruppen %}<option>{{ w }}</option>{% endfor %}</select>
+  <label class="checkbox" style="font-weight:400;display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" name="soll" value="1"> Sollbestand mitdrucken</label>
+  <button class="btn primaer">🖨 Zählliste drucken</button>
+</form>
+<p class="gedimmt">Ohne Sollbestand („blind“) zählt es sich genauer – die Differenz zeigt Autivo beim Erfassen.</p>
+{% endblock %}

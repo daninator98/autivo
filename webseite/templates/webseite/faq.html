@@ -1,0 +1,6 @@
+{% extends "webseite/basis.html" %}
+{% block inhalt %}
+<section class="w-abschnitt"><div class="w-breite w-text"><h1>Häufige Fragen</h1>
+  <div class="w-faq">{% for f, a in faq %}<details><summary>{{ f }}</summary><p>{{ a }}</p></details>{% endfor %}</div>
+  <p style="margin-top:24px">Ihre Frage ist nicht dabei? <a href="{% url 'webseite:kontakt' %}">Schreiben Sie uns.</a></p></div></section>
+{% endblock %}

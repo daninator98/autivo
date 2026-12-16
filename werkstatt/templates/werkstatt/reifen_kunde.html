@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block titel %}Reifen einlagern{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>🛞 Reifen einlagern</h1><div class="unter">Schritt 1: Für wen? Kennzeichen, Name oder Kundennummer eingeben.</div></div>
+  <div class="aktionen"><a class="btn" href="{% url 'werkstatt:reifen' %}">Zurück</a></div></div>
+<form class="filter" method="get">
+  <input type="search" name="q" value="{{ q }}" placeholder="z. B. MS AB 123 oder Müller" autofocus>
+  <button class="btn primaer" type="submit">Suchen</button>
+</form>
+{% if q %}
+<div class="raster">
+  <div class="karte"><h2>Fahrzeuge</h2>
+    <table>{% for f in fahrzeuge %}
+      <tr><td><strong>{{ f.kennzeichen }}</strong> {{ f.hersteller }} {{ f.modell }}<br><span class="gedimmt">{{ f.kunde.name }}</span></td>
+        <td class="zahl"><a class="btn klein primaer" href="{% url 'werkstatt:reifen_neu' f.kunde_id %}?fahrzeug={{ f.pk }}">Wählen</a></td></tr>
+    {% empty %}<tr><td class="gedimmt">Kein Fahrzeug mit diesem Kennzeichen.</td></tr>{% endfor %}</table>
+  </div>
+  <div class="karte"><h2>Kunden</h2>
+    <table>{% for k in kunden %}
+      <tr><td><strong>{{ k.name }}</strong> <span class="gedimmt">{{ k.kundennummer }}</span><br><span class="gedimmt">{{ k.ort }}</span></td>
+        <td class="zahl"><a class="btn klein primaer" href="{% url 'werkstatt:reifen_neu' k.pk %}">Wählen</a></td></tr>
+    {% empty %}<tr><td class="gedimmt">Kein Kunde gefunden.</td></tr>{% endfor %}</table>
+    {% if darf.theke %}<div class="aktionen" style="margin-top:10px"><a class="btn klein" href="{% url 'kunden:neu' %}">+ Neuen Kunden anlegen</a></div>{% endif %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

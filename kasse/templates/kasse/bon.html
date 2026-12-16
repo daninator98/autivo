@@ -1,0 +1,87 @@
+{% load static autivo %}<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><title>Bon {{ b.nummer }}</title>
+<link rel="stylesheet" href="{% static 'css/autivo.css' %}">
+<style>.bon-papier { width: {{ kv.kasse.bon_breite|default:80 }}mm; }
+  {% if kv.kasse.bon_breite == 58 %}.bon-papier, .bon-papier td, .bon-papier th { font-size: 10.5px; } .bon-papier .qr svg { width: 30mm; }{% endif %}
+  .bon-logo { display: block; max-width: 70%; max-height: 22mm; margin: 0 auto 4px; filter: grayscale(1); }
+  @media print { @page { size: {{ kv.kasse.bon_breite|default:80 }}mm auto; margin: 2mm; } }</style>
+</head>
+<body class="bon-seite">
+<div class="nur-bildschirm" style="text-align:center;margin-top:16px;display:flex;gap:8px;justify-content:center">
+  <a class="btn primaer" href="{% url 'kasse:kasse' %}">Weiter kassieren (Enter)</a>
+  <button class="btn" onclick="window.print()">Bon drucken</button>
+  <a class="btn" href="{% url 'kasse:bons' %}">Bonliste</a>
+</div>
+<div class="bon-papier">
+  {% if firma.logo %}<img class="bon-logo" src="{{ firma.logo_data_uri }}" alt="">{% endif %}
+  <h1>{{ firma.name }}</h1>
+  <div class="mitte">{{ firma.strasse }}<br>{{ firma.plz }} {{ firma.ort }}{% if firma.telefon %}<br>Tel. {{ firma.telefon }}{% endif %}
+    {% if firma.ust_id %}<br>USt-IdNr. {{ firma.ust_id }}{% elif firma.steuernummer %}<br>St.-Nr. {{ firma.steuernummer }}{% endif %}</div>
+  <div class="linie"></div>
+
+  {% if kv.training %}<div class="warnung-bon">TRAININGSBUCHUNG – KEIN VERKAUF</div>{% endif %}
+  {% if kv.storno_von %}<div class="warnung-bon">STORNO zu Bon {{ kv.storno_von.beleg.nummer }}</div>{% endif %}
+  {% if kv.kasse.ist_simulation %}<div class="warnung-bon">TSE-SIMULATION – NUR TEST</div>{% endif %}
+
+  <table>
+    <tr><td>Bon-Nr.</td><td class="zahl">{{ b.nummer }}</td></tr>
+    <tr><td>Datum</td><td class="zahl">{{ b.abgeschlossen_am|date:"d.m.Y H:i" }}</td></tr>
+    <tr><td>Kasse</td><td class="zahl">{{ kv.kasse.name }}</td></tr>
+    <tr><td>Bediener</td><td class="zahl">{{ kv.kassierer.first_name|default:kv.kassierer.username }}</td></tr>
+  </table>
+  <div class="linie"></div>
+  <table>
+    {% for p in b.positionen.all %}
+      <tr><td colspan="2">{{ p.bezeichnung }}</td></tr>
+      <tr><td>&nbsp; {{ p.menge|zahl }} x {{ p.einzelpreis_netto|brutto:p.steuersatz|euro }}{% if p.zusatz == 'gs_kauf' or p.zusatz == 'gs_einl' %} G{% elif p.steuersatz == 7 %} B{% elif p.steuersatz == 0 %} C{% else %} A{% endif %}</td>
+        <td class="zahl">{{ p.gesamt_netto|brutto:p.steuersatz|euro }}</td></tr>
+    {% endfor %}
+  </table>
+  <div class="linie"></div>
+  <table>
+    <tr class="summe"><td>SUMME EUR</td><td class="zahl">{{ summen.brutto|euro }}</td></tr>
+    <tr><td>{{ kv.get_zahlart_display }}{% if kv.zahlart == 'bar' and not kv.storno_von %} gegeben{% endif %}</td><td class="zahl">{{ kv.gegeben|euro }}</td></tr>
+    {% if kv.rueckgeld %}<tr><td>Rückgeld</td><td class="zahl">{{ kv.rueckgeld|euro }}</td></tr>{% endif %}
+  </table>
+  <div class="linie"></div>
+  <table>
+    <tr><th>MwSt.</th><th class="zahl">Netto</th><th class="zahl">Steuer</th><th class="zahl">Brutto</th></tr>
+    {% for s in summen.saetze %}
+    <tr><td>{% if s.satz == 7 %}B{% elif s.satz == 0 %}C{% else %}A{% endif %} {{ s.satz|zahl }}%</td><td class="zahl">{{ s.netto|euro }}</td>
+      <td class="zahl">{{ s.steuer|euro }}</td><td class="zahl">{{ s.netto|plus:s.steuer|euro }}</td></tr>
+    {% endfor %}
+  </table>
+  {% if hat_gutschein %}<div class="klein-text">G = Mehrzweck-Gutschein, nicht steuerbar (MwSt. auf die Ware wie oben)</div>{% endif %}
+  <div class="linie"></div>
+
+  <div class="tse">
+    {% if t.status == 'ausfall' %}
+      <div class="warnung-bon">TSE AUSGEFALLEN</div>
+      Kassen-Seriennr.: {{ kv.kasse.seriennummer }}<br>
+      Vorgang begonnen: {{ t.start|date:"d.m.Y H:i:s" }}<br>
+      Die Sicherheitseinrichtung war nicht erreichbar.
+    {% elif t %}
+      Kassen-Seriennr.: {{ kv.kasse.seriennummer }}<br>
+      TSE-Seriennr.: {{ t.tse_seriennummer }}<br>
+      Transaktionsnr.: {{ t.transaktionsnummer }}<br>
+      Signaturzähler: {{ t.signaturzaehler }}<br>
+      Start: {{ t.start|date:"d.m.Y H:i:s" }}<br>
+      Ende: {{ t.ende|date:"d.m.Y H:i:s" }}<br>
+      Zeitformat: {{ t.zeitformat }} · {{ t.signatur_algorithmus }}<br>
+      Signatur: {{ t.signatur }}
+    {% endif %}
+  </div>
+  {% if qr %}<div class="qr">{{ qr }}</div>{% endif %}
+  <div class="linie"></div>
+  {% if kv.kasse.bon_fusstext %}<div class="mitte">{{ kv.kasse.bon_fusstext|linebreaksbr }}</div>{% endif %}
+</div>
+{% with gs=kv.verkaufte_gutscheine.all %}{% if gs %}
+<div class="nur-bildschirm" style="text-align:center;margin:12px 0">
+  {% for g in gs %}<a class="btn primaer" href="{% url 'kasse:gutschein_druck' g.pk %}" target="_blank">🎁 Gutschein {{ g.code }} drucken</a> {% endfor %}
+</div>{% endif %}{% endwith %}
+<script>
+  {% if drucken %}window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 200); });{% endif %}
+  document.addEventListener('keydown', function (e) { if (e.key === 'Enter') { window.location = '{% url "kasse:kasse" %}'; } });
+</script>
+<script src="{% static 'js/app.js' %}"></script>
+</body></html>

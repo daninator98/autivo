@@ -1,0 +1,15 @@
+{% extends "plattform/betreiber/basis.html" %}
+{% block titel %}Fehlerprotokoll{% endblock %}
+{% block inhalt %}
+{% include "plattform/betreiber/_entwickler_reiter.html" %}
+<p class="gedimmt">Programmfehler aller Firmen (Server-Fehler 500). Gleiche Fehler werden zusammengefasst. Gespeichert werden nur Seite und technische Fehlerdetails, keine Eingaben der Benutzer.</p>
+<form method="post" class="zeile" style="margin-bottom:10px">{% csrf_token %}
+  {% if alle %}<a class="btn" href="?">Nur offene</a>{% else %}<a class="btn" href="?alle=1">Auch erledigte</a>{% endif %}
+  {% if liste %}<button class="btn" name="alle_erledigt" value="1">Alle als erledigt markieren</button>{% endif %}</form>
+{% for f in liste %}<details class="karte"{% if forloop.first and not f.erledigt %} open{% endif %}>
+  <summary><strong>{{ f.art }}</strong> · {{ f.methode }} <code>{{ f.pfad }}</code> · Firma {{ f.mandant_nr|default:"–" }} {{ f.firma }}
+    · {{ f.anzahl }}× · zuletzt {{ f.zuletzt|date:"d.m.Y H:i" }}{% if f.erledigt %} · <span class="gedimmt">erledigt</span>{% endif %}</summary>
+  <pre style="white-space:pre-wrap;font-size:12px;max-height:400px;overflow:auto">{{ f.text }}</pre>
+  {% if not f.erledigt %}<form method="post">{% csrf_token %}<button class="btn klein" name="erledigt" value="{{ f.pk }}">Erledigt</button></form>{% endif %}
+</details>{% empty %}<div class="karte">Keine {% if not alle %}offenen {% endif %}Fehler. ✅</div>{% endfor %}
+{% endblock %}

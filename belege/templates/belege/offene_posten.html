@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Offene Posten{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>Offene Posten</h1><div class="unter">Unbezahlte Rechnungen, älteste Fälligkeit zuerst</div></div></div>
+<div class="raster" style="margin-bottom:20px">
+  <div class="kennzahl"><div class="titel">Offen gesamt</div><div class="wert">{{ summe|euro }}</div><div class="gedimmt">{{ rechnungen|length }} Rechnungen</div></div>
+  <div class="kennzahl {% if ueberfaellig > 0 %}warnung{% endif %}"><div class="titel">Davon überfällig</div><div class="wert">{{ ueberfaellig|euro }}</div></div>
+</div>
+<div class="tabelle-rahmen">
+<table>
+  <thead><tr><th>Rechnung</th><th>Kunde</th><th>Datum</th><th>Fällig</th><th>Mahnstufe</th><th class="zahl">Betrag</th><th class="zahl">Offen</th><th></th></tr></thead>
+  <tbody>
+  {% for r in rechnungen %}
+    {% with letzte=r.mahnungen.all.0 %}
+    <tr>
+      <td><a href="{% url 'belege:detail' r.pk %}">{{ r.nummer }}</a></td>
+      <td>{{ r.kunde.name|default:"Barverkauf" }}</td>
+      <td>{{ r.datum|date:"d.m.Y" }}</td>
+      <td>{% if r.faellig_am < heute %}<span class="marke-status offen">{{ r.faellig_am|date:"d.m.Y" }}</span>{% else %}{{ r.faellig_am|date:"d.m.Y" }}{% endif %}</td>
+      <td>{% if letzte %}<a href="{% url 'belege:mahnung_druck' letzte.pk %}">{{ letzte.titel }}</a> <span class="gedimmt">{{ letzte.datum|date:"d.m." }}</span>{% else %}–{% endif %}</td>
+      <td class="zahl">{{ r.summe_brutto|euro }}</td>
+      <td class="zahl minus">{{ r.offen|euro }}</td>
+      <td class="zahl">{% if r.faellig_am < heute and not nur_steuerberater %}
+        <form method="post" action="{% url 'belege:mahnen' r.pk %}" target="_blank">{% csrf_token %}
+          <button class="btn klein">{% if letzte %}Nächste Mahnstufe{% else %}Zahlungserinnerung{% endif %}</button></form>{% endif %}</td>
+    </tr>
+    {% endwith %}
+  {% empty %}<tr><td colspan="8" class="leer">Keine offenen Posten.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

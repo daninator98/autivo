@@ -1,0 +1,74 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "Autivo",
+  "version": "1.0.0",
+  "identifier": "de.autivo.app",
+  "build": {
+    "frontendDist": "../www"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "Autivo",
+        "url": "index.html",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 900,
+        "minHeight": 600,
+        "center": true,
+        "browserAcceleratorKeys": false,
+        "zoomHotkeysEnabled": true,
+        "dragDropEnabled": false
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "createUpdaterArtifacts": true,
+    "publisher": "Autivo",
+    "copyright": "Autivo",
+    "category": "Business",
+    "shortDescription": "Warenwirtschaft & Kasse für den Kfz-Teilehandel",
+    "longDescription": "Autivo – Warenwirtschaft, Kasse und Werkstatt. Das Programm verbindet sich mit dem Autivo-Server.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper"
+      },
+      "nsis": {
+        "installMode": "both",
+        "languages": [
+          "German"
+        ],
+        "displayLanguageSelector": false,
+        "startMenuFolder": "Autivo"
+      },
+      "wix": {
+        "language": "de-DE"
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEUzNkFDMUMyQ0IwNzk0OUIKUldTYmxBZkx3c0ZxNDNadlFtZi9PNkZKclllYkRXU0JwbDNhK2pKL3VQQjlzdVVKbE1ReEhkZXEK",
+      "endpoints": [
+        "https://195-90-220-213.sslip.io/downloads/pc/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  }
+}

@@ -1,0 +1,92 @@
+{% extends "base.html" %}{% load static %}
+{% block titel %}Start{% endblock %}
+{% block inhalt %}
+{# Kundensichere Startseite: nur App-Icons. Keine Beträge, Namen, Entwürfe – Zahlen stehen im Dashboard. #}
+<div class="start-flaeche">
+<div class="kopf start-kopf">
+  <div class="start-gruss">
+    {% if design.logo_hell %}<img class="start-logo" src="{% url 'design_datei' 'logo_hell' %}?v={{ design.geaendert_am|date:'U' }}" alt="{{ design_name }}">{% endif %}
+    <div><h1>{{ gruss }}, {{ user.first_name|default:user.username }}</h1>
+      <div class="unter">{% if design.begruessung %}{{ design.begruessung }} · {% endif %}{% now "l, d. F Y" %}</div></div>
+  </div>
+  {% if anordnen %}<div class="aktionen"><button type="button" class="btn" id="start-anordnen" aria-pressed="false"
+    title="Icons hinzufügen, entfernen, sortieren, Ordner und Verknüpfungen (oder lange auf ein Icon drücken)">✎ Startseite bearbeiten</button></div>{% endif %}
+</div>
+
+{% if dienst_probleme %}
+<ul class="meldungen" role="alert"><li class="error">⚠ Hintergrunddienst{{ dienst_probleme|length|pluralize:",e" }}
+  {% for d in dienst_probleme %}<strong>{{ d.titel }}</strong> ({{ d.status_text }}){% if not forloop.last %}, {% endif %}{% endfor %} –
+  <a href="{% url 'dienste' %}">prüfen</a></li></ul>
+{% endif %}
+
+{% if not nur_steuerberater %}
+<form class="grosse-suche start-suche" method="get" action="{% url 'suche' %}" role="search">
+  <input type="search" name="q" id="start-suche" placeholder="Kunde, Artikel, Kennzeichen suchen …" aria-label="Suche" autocomplete="off" data-scan="absenden">
+  <button class="btn primaer" type="submit">Suchen</button>
+</form>
+{% else %}
+<p class="gedimmt">Steuerberater-Zugang: Sie können alle Unterlagen einsehen und exportieren, aber nichts verändern.</p>
+{% endif %}
+
+{% if anordnen %}<div class="start-anordnen-hinweis" id="start-anordnen-hinweis" hidden role="toolbar" aria-label="Startseite bearbeiten">
+  <span class="start-hinweis-text">Ziehen zum Sortieren (oder auswählen + <kbd>Alt</kbd>+<kbd>←</kbd>/<kbd>→</kbd>), ✕ entfernt, 📁 legt in einen Ordner.</span>
+  <button type="button" class="btn klein" id="start-hinzufuegen">＋ App hinzufügen</button>
+  <button type="button" class="btn klein" id="start-ordner-neu">📁 Neuer Ordner</button>
+  <button type="button" class="btn klein" id="start-link-neu">🔗 Eigene Verknüpfung</button>
+  <span class="start-groesse" role="group" aria-label="Icon-Größe">Größe
+    <button type="button" class="btn klein{% if groesse == 's' %} primaer{% endif %}" data-groesse="s" title="Kleine Icons">S</button>
+    <button type="button" class="btn klein{% if groesse == 'm' %} primaer{% endif %}" data-groesse="m" title="Mittlere Icons">M</button>
+    <button type="button" class="btn klein{% if groesse == 'l' %} primaer{% endif %}" data-groesse="l" title="Große Icons">L</button></span>
+  <button type="button" class="btn klein" id="start-standard">Standard wiederherstellen</button>
+  <button type="button" class="btn klein primaer" id="start-fertig">Fertig</button>
+</div>{% endif %}
+
+<nav class="start-icons groesse-{{ groesse }}" id="start-icons" aria-label="Apps" data-url-speichern="{% url 'start_layout' %}"
+  data-groesse="{{ groesse }}"{% if bearbeiten_sofort %} data-sofort-bearbeiten{% endif %}>
+  {% for e in elemente %}
+    {% if e.t == "ordner" %}
+    <a href="#" role="button" class="start-icon start-ordner" data-typ="ordner" data-name="{{ e.titel }}" data-ordner="{{ forloop.counter }}" title="Ordner {{ e.titel }}">
+      <span class="start-icon-bild ordner-bild" aria-hidden="true">{% for k in e.kinder|slice:":4" %}<span>{{ k.icon }}</span>{% endfor %}</span>
+      {% if e.badge %}<span class="start-badge" aria-label="{{ e.badge }} offen">{{ e.badge }}</span>{% endif %}
+      <span class="start-icon-name">{{ e.titel }}</span>
+      <span class="start-bearb"><span class="start-entfernen" role="button" title="Ordner auflösen" aria-label="Ordner auflösen">✕</span></span>
+    </a>
+    {% else %}{% include "kern/_start_icon.html" %}{% endif %}
+  {% endfor %}
+</nav>
+{% for e in elemente %}{% if e.t == "ordner" %}<template id="ordner-{{ forloop.counter }}">{% for k in e.kinder %}{% include "kern/_start_icon.html" with e=k %}{% endfor %}</template>{% endif %}{% endfor %}
+<p class="start-fuss">{{ design_name }}{% if design.slogan %} · {{ design.slogan }}{% endif %}<br><a href="{% url 'ueber' %}">Autivo · Version {{ autivo_version }}</a></p>
+</div>
+
+<dialog class="start-dialog" id="ordner-dialog" aria-labelledby="ordner-titel">
+  <div class="dialog-kopf"><h2 id="ordner-titel">Ordner</h2>
+    {% if anordnen %}<button type="button" class="btn klein nur-bearbeiten" id="ordner-umbenennen">Umbenennen</button>{% endif %}
+    <form method="dialog"><button class="kopf-knopf" aria-label="Schließen">✕</button></form></div>
+  <div class="start-icons ordner-raster groesse-m" id="ordner-raster"></div>
+</dialog>
+
+{% if anordnen %}
+<dialog class="start-dialog" id="katalog-dialog" aria-labelledby="katalog-titel">
+  <div class="dialog-kopf"><h2 id="katalog-titel">App hinzufügen</h2>
+    <input type="search" id="katalog-filter" placeholder="Suchen …" aria-label="App suchen" autocomplete="off">
+    <form method="dialog"><button class="kopf-knopf" aria-label="Schließen">✕</button></form></div>
+  <div id="katalog-liste" class="katalog-liste"></div>
+</dialog>
+<dialog class="start-dialog" id="link-dialog" aria-labelledby="link-titel">
+  <form method="dialog" id="link-form" class="link-form">
+    <h2 id="link-titel">Eigene Verknüpfung</h2>
+    <label>Name<input name="name" maxlength="40" placeholder="z. B. Neuer Auftrag, Großhändler-Shop"></label>
+    <label>Ziel<select name="art"><option value="aktion">Aktion in Autivo</option><option value="url">Internetseite oder Autivo-Adresse</option></select></label>
+    <label class="link-aktion">Aktion<select name="aktion">{% for a in aktionen %}<option value="{{ a.k }}" data-icon="{{ a.icon }}">{{ a.icon }} {{ a.titel }}</option>{% endfor %}</select></label>
+    <label class="link-url" hidden>Adresse<input name="url" maxlength="500" placeholder="https://shop.grosshaendler.de oder /einkauf/"></label>
+    <label>Icon (ein Emoji, optional)<input name="icon" maxlength="4" placeholder="🔗"></label>
+    <div class="aktionen"><button value="ok" class="btn primaer">Hinzufügen</button><button value="abbrechen" class="btn">Abbrechen</button></div>
+  </form>
+</dialog>
+{{ katalog|json_script:"start-katalog" }}
+{{ gruppen|json_script:"start-gruppen" }}
+{% endif %}
+<form method="post" id="start-post" hidden>{% csrf_token %}</form>
+<script src="{% static 'js/sortieren.js' %}" defer></script>
+<script src="{% static 'js/start.js' %}" defer></script>
+{% endblock %}

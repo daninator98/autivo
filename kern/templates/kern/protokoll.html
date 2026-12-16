@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block titel %}Änderungsprotokoll{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>Änderungsprotokoll</h1><div class="unter">Wer hat wann was geändert (GoBD). Einträge können nicht verändert werden.</div></div></div>
+<form class="filter" method="get">
+  <input type="search" name="q" value="{{ q }}" placeholder="Objekt suchen …">
+  <select name="modell"><option value="">Alle Bereiche</option>
+    {% for m in modelle %}<option value="{{ m }}" {% if m == modell %}selected{% endif %}>{{ m }}</option>{% endfor %}
+  </select>
+  <button class="btn" type="submit">Filtern</button>
+</form>
+<div class="tabelle-rahmen">
+<table>
+  <thead><tr><th>Zeit</th><th>Benutzer</th><th>Bereich</th><th>Objekt</th><th>Aktion</th><th>Änderungen</th></tr></thead>
+  <tbody>
+  {% for e in seite %}
+    <tr>
+      <td style="white-space:nowrap">{{ e.zeit|date:"d.m.Y H:i:s" }}</td>
+      <td>{{ e.benutzer|default:"System" }}</td>
+      <td>{{ e.modell }}</td><td>{{ e.objekt_text }}</td><td>{{ e.aktion }}</td>
+      <td style="font-size:12px">{% for feld, werte in e.aenderungen.items %}<div><strong>{{ feld }}:</strong> <span class="minus">{{ werte.0|default:"–" }}</span> → <span class="plus">{{ werte.1|default:"–" }}</span></div>{% endfor %}</td>
+    </tr>
+  {% empty %}<tr><td colspan="6" class="leer">Keine Einträge.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "teile/seiten.html" %}
+{% endblock %}

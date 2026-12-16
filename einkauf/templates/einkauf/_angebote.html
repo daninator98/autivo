@@ -1,0 +1,26 @@
+{% load autivo %}
+<table>
+  <thead><tr><th>Lieferant</th><th>Lief.-Art.-Nr.</th>{% intern %}<th class="zahl">EK netto</th>{% endintern %}<th class="zahl">Verfügbar</th><th class="zahl">Lieferzeit</th><th></th><th></th></tr></thead>
+  <tbody>
+  {% for a in angebote %}
+    <tr class="{% if not a.lieferbar %}gedimmt{% endif %}">
+      <td><strong>{{ a.lieferant.name }}</strong></td>
+      <td>{{ a.lieferanten_artnr }}</td>
+      {% intern %}<td class="zahl">{{ a.ek_netto|euro }}</td>{% endintern %}
+      <td class="zahl">{% if a.verfuegbar is None %}<span class="gedimmt">?</span>{% elif a.verfuegbar > 0 %}<span class="plus">{{ a.verfuegbar|zahl }}</span>{% else %}<span class="minus">0</span>{% endif %}</td>
+      <td class="zahl">{% if a.tage == 0 %}heute{% elif a.tage == 1 %}morgen{% else %}{{ a.tage }} Tage{% endif %}</td>
+      <td>{% intern %}{% if a.ist_guenstigste %}<span class="marke-status abgeschlossen">günstigste</span>{% endif %}{% endintern %}
+          {% if a.ist_schnellste %}<span class="marke-status grau">schnellste</span>{% endif %}
+          {% if a.ist_haupt %}<span class="marke-status entwurf">Hauptlieferant</span>{% endif %}</td>
+      <td class="zahl">
+        <form method="post" action="{% url 'einkauf:in_bestellung' %}" class="mengen">{% csrf_token %}
+          <input type="hidden" name="angebot" value="{{ a.pk }}">
+          <input type="hidden" name="zurueck" value="{{ request.get_full_path }}">
+          <input type="text" name="menge" value="1" class="klein" style="width:56px">
+          <button class="btn klein primaer">Bestellen</button>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block kopf_extra %}<meta name="robots" content="noindex">{% if turnstile_key %}
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>{% endif %}{% endblock %}
+{% block koerper %}
+<div class="oeffentlich">
+  <header class="oe-kopf">
+    <div class="oe-firma">{{ firma.name }}</div>
+    <div class="oe-unter">{% block untertitel %}Werkstatt-Termin online{% endblock %}</div>
+  </header>
+  <main class="oe-inhalt">
+    {% block oe_inhalt %}{% endblock %}
+  </main>
+  <footer class="oe-fuss">
+    <strong>{{ firma.name }}</strong> · {{ firma.strasse }} · {{ firma.plz }} {{ firma.ort }}
+    {% if firma.telefon %}<br>Telefon <a href="tel:{{ firma.telefon }}">{{ firma.telefon }}</a>{% endif %}
+    {% if firma.email %} · <a href="mailto:{{ firma.email }}">{{ firma.email }}</a>{% endif %}
+  </footer>
+</div>
+{% endblock %}

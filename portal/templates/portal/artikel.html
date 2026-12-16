@@ -1,0 +1,36 @@
+{% extends "portal/base.html" %}{% load autivo %}
+{% block titel %}Teile bestellen{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>Teile bestellen</h1><div class="unter">Ihre Preise netto, inkl. Ihrer Konditionen. Altteilpfand wird bei Rückgabe erstattet.</div></div></div>
+<form class="filter" method="get">
+  <input type="search" name="q" value="{{ q }}" placeholder="Artikelnummer, Herstellernummer, EAN oder Bezeichnung" autofocus style="width:440px">
+  <button class="btn primaer" type="submit">Suchen</button>
+</form>
+{% if q %}
+<div class="tabelle-rahmen">
+<table>
+  <thead><tr><th>Artikel</th><th>Hersteller</th><th class="zahl">Ihr Preis netto</th><th>Verfügbarkeit</th><th></th></tr></thead>
+  <tbody>
+  {% for t in treffer %}
+    <tr>
+      <td><strong>{{ t.a.artikelnummer }}</strong> {{ t.a.bezeichnung }}{% if t.a.pfand_netto %}<br><span class="gedimmt">+ {{ t.a.pfand_netto|euro }} Altteilpfand</span>{% endif %}</td>
+      <td>{{ t.a.hersteller }} <span class="gedimmt">{{ t.a.herstellernummer }}</span></td>
+      <td class="zahl"><strong>{{ t.preis|euro }}</strong>{% if t.preis != t.a.vk_netto %}<br><span class="gedimmt" style="text-decoration:line-through">{{ t.a.vk_netto|euro }}</span>{% endif %}</td>
+      <td class="{{ t.verfuegbar.1 }}">{{ t.verfuegbar.0 }}</td>
+      <td class="zahl">
+        <form method="post" action="{% url 'portal:warenkorb' %}" class="mengen">{% csrf_token %}
+          <input type="hidden" name="aktion" value="hinzu"><input type="hidden" name="artikel" value="{{ t.a.pk }}">
+          <input type="hidden" name="zurueck" value="{{ request.get_full_path }}">
+          <input type="text" name="menge" value="1" class="klein" style="width:56px">
+          <button class="btn klein primaer">In den Warenkorb</button>
+        </form>
+      </td>
+    </tr>
+  {% empty %}<tr><td colspan="5" class="leer">Nichts gefunden. Rufen Sie uns gern an – wir besorgen fast jedes Teil.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<div class="karte gedimmt">Suchen Sie nach Artikel- oder Herstellernummer, EAN oder Bezeichnung (z. B. „Bremsbelag“). Die Suche nach Fahrzeug folgt.</div>
+{% endif %}
+{% endblock %}

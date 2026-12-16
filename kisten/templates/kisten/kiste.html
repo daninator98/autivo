@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Kiste {{ k }}{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>📦 Kiste {{ k }} <span class="marke-status entwurf">{{ k.get_status_display }}</span></h1>
+  <div class="unter">{% if belegung %}{{ belegung.vorgang_text }}{% endif %}{% if k.kunde %} · bei {{ k.kunde.name }}{% endif %}</div></div>
+  <div class="aktionen"><a class="btn" href="{% url 'kisten:uebersicht' %}">Zurück</a>
+    <a class="btn" href="{% url 'kisten:etiketten' %}?k={{ k.pk }}" target="_blank">🏷️ Etikett</a>
+    {% if belegung %}<a class="btn primaer" href="{% url 'kisten:packen' %}?kiste={{ k.pk }}">📦 Packen</a>{% endif %}
+    {% if k.status != 'frei' %}<form method="post" onsubmit="return confirm('Kiste leeren und freigeben?')">{% csrf_token %}<button class="btn" name="aktion" value="frei">Freigeben</button></form>{% endif %}</div></div>
+{% if stand %}<div class="karte">{% include "kisten/_stand.html" %}</div>{% endif %}
+<div class="raster-2">
+  <form method="post" class="karte">{% csrf_token %}<h2>Einstellungen</h2>
+    <div class="filter" style="flex-wrap:wrap">
+      <label>Farbe <select name="farbe">{% for f, n in farben %}<option value="{{ f }}"{% if f == k.farbe %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></label>
+      <label>Bereich <input type="text" name="bereich" value="{{ k.bereich }}"></label>
+      <label>Notiz <input type="text" name="notiz" value="{{ k.notiz }}"></label></div>
+    <button class="btn primaer" name="aktion" value="speichern" style="margin-top:8px">Speichern</button>
+    <button class="btn" name="aktion" value="ausmustern" onclick="return confirm('Kiste ausmustern (kaputt/verloren)?')">Ausmustern</button>
+  </form>
+  <div class="karte"><h2>Verlauf</h2><table>{% for e in ereignisse %}
+    <tr><td class="gedimmt">{{ e.zeit|date:"d.m.Y H:i" }}</td><td>{{ e.get_art_display }}{% if e.kunde %} · {{ e.kunde.name }}{% endif %}{% if e.fahrt %} · {{ e.fahrt }}{% endif %}{% if e.text %} · {{ e.text }}{% endif %}</td><td class="gedimmt">{{ e.benutzer|default:"" }}</td></tr>
+  {% endfor %}</table></div>
+</div>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block titel %}Zwei-Faktor-Anmeldung{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>Zwei-Faktor-Anmeldung</h1><div class="unter">Zusätzlicher Schutz: nach dem Passwort ein Code vom Handy</div></div>
+  <div class="aktionen"><a class="btn" href="{% url 'einstellungen' %}">‹ Einstellungen</a></div></div>
+<div class="karte" style="max-width:560px">
+{% if z.aktiv %}
+  <p>Die Zwei-Faktor-Anmeldung ist <strong>aktiv</strong> (seit {{ z.seit|date:"d.m.Y" }}).</p>
+  <form method="post">{% csrf_token %}<input type="hidden" name="aktion" value="aus">
+    <label>Code zum Ausschalten <input name="code" inputmode="numeric" maxlength="6" required></label> <button class="btn">Ausschalten</button></form>
+{% else %}
+  <ol><li>Authenticator-App öffnen (z. B. die vorinstallierte Passwort-App des Handys oder eine beliebige TOTP-App).</li>
+    <li>QR-Code scannen{% if geheim %} oder den Schlüssel <code>{{ geheim }}</code> eintippen{% endif %}.</li>
+    <li>Den angezeigten 6-stelligen Code eingeben.</li></ol>
+  <div style="text-align:center">{{ qr|safe }}</div>
+  <form method="post">{% csrf_token %}<input type="hidden" name="aktion" value="an">
+    <label>Code <input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required></label> <button class="btn primaer">Aktivieren</button></form>
+{% endif %}
+</div>
+{% endblock %}

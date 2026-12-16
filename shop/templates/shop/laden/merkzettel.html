@@ -1,0 +1,10 @@
+{% extends "shop/laden/basis.html" %}
+{% block titel %}Merkzettel{% endblock %}
+{% block inhalt %}
+<h1>Merkzettel</h1>
+{% if kunde and listen|length > 1 %}<p>{% for l in listen %}<a class="sh-knopf{% if l != liste %} hell{% endif %}" href="?liste={{ l|urlencode }}">{{ l }}</a> {% endfor %}</p>{% endif %}
+<div class="sh-raster liste">{% for z in zeilen %}{% include "shop/laden/_karte.html" %}
+  <form method="post" class="sh-merk-weg">{% csrf_token %}<input type="hidden" name="artikel" value="{{ z.0.pk }}"><input type="hidden" name="liste" value="{{ liste }}"><button class="sh-link" name="aktion" value="weg">✕ entfernen</button></form>
+{% empty %}<p>Noch nichts gemerkt. Auf der Artikelseite „♡ Auf den Merkzettel“ wählen.</p>{% endfor %}</div>
+{% if kunde %}<p class="sh-grau">Geschäftskunden können eigene Listen führen (z. B. „Inspektion Golf 7“): auf der Artikelseite merken und hier die Liste wählen.</p>{% endif %}
+{% endblock %}

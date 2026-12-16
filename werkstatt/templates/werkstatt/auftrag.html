@@ -1,0 +1,161 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}{{ a.nummer }} {{ a.fahrzeug.kennzeichen }}{% endblock %}
+{% block inhalt %}
+<div class="kopf">
+  <div><h1>🛠️ {{ a.fahrzeug.kennzeichen|default:a.kunde.name }} <span class="gedimmt" style="font-weight:400">{{ a.nummer }}</span></h1>
+    <div class="unter"><span class="marke-status auftrag-{{ a.status }}">{{ a.get_status_display }}</span>
+      seit {{ a.status_seit|date:"d.m. H:i" }}
+      {% if a.termin %} · Termin {{ a.termin.beginn|date:"D d.m. H:i" }} {{ a.termin.arbeitsplatz.name }}{% endif %}
+      · {% if a.mechaniker %}👤 {{ a.mechaniker.get_full_name|default:a.mechaniker.username }}{% else %}noch niemand eingetragen{% endif %}
+      · 🧺 {% for kb in kisten %}<a href="{% url 'kisten:packen' %}?kiste={{ kb.kiste.pk }}"><strong>{{ kb.kiste }}</strong></a>{% if not forloop.last %}, {% endif %}{% empty %}keine Kiste{% endfor %}
+      <form method="post" action="{% url 'kisten:zuordnen' %}" style="display:inline">{% csrf_token %}<input type="hidden" name="werkstattauftrag" value="{{ a.pk }}"><button class="btn-link">+ Kiste</button></form></div></div>
+  <div class="aktionen"><a class="btn" href="{% url 'werkstatt:tafel' %}">Zur Werkstatt</a></div>
+</div>
+
+{% if etikett %}<div class="karte hinweis-gruen">✅ {{ etikett }} eingelagert auf <strong>{{ etikett.lagerort }}</strong> –
+  <a class="btn klein primaer" href="{% url 'werkstatt:reifen_etikett' etikett.pk %}" target="_blank">🏷️ Etikett drucken</a></div>{% endif %}
+
+{% if offen %}
+<div class="karte status-leiste">
+  {% if naechster %}<form method="post">{% csrf_token %}<button name="aktion" value="weiter" class="btn primaer gross">{{ naechster_text }} →</button></form>{% endif %}
+  <form method="post" class="status-knoepfe">{% csrf_token %}<input type="hidden" name="aktion" value="status">
+    {% for wert, name in status_liste %}<button name="status" value="{{ wert }}" class="btn{% if wert == a.status %} aktiv{% endif %}"{% if wert == a.status %} disabled{% endif %}>{{ name }}</button>{% endfor %}
+    <button name="status" value="storniert" class="btn gefahr" onclick="return confirm('Auftrag stornieren?')">Storniert</button>
+  </form>
+  {% if a.mechaniker_id != request.user.pk %}<form method="post">{% csrf_token %}<button name="aktion" value="uebernehmen" class="btn">👤 Ich mache das</button></form>{% endif %}
+</div>
+{% endif %}
+
+<div class="raster-2">
+  <div>
+    <div class="karte">
+      <table class="daten">
+        <tr><th>Kunde</th><td>{% if darf.theke %}<a href="{% url 'kunden:detail' a.kunde_id %}">{{ a.kunde.name }}</a>{% else %}{{ a.kunde.name }}{% endif %}
+          {% if a.kunde.mobil or a.kunde.telefon %}<br><a href="tel:{{ a.kunde.mobil|default:a.kunde.telefon }}">📞 {{ a.kunde.mobil|default:a.kunde.telefon }}</a>{% endif %}</td></tr>
+        <tr><th>Fahrzeug</th><td>{{ a.fahrzeug|default:"–" }}{% if a.fahrzeug.fin %}<br><span class="gedimmt">FIN {{ a.fahrzeug.fin }}</span>{% endif %}</td></tr>
+        {% if leistungen %}<tr><th>Leistungen</th><td>{% for l in leistungen %}{{ l.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</td></tr>{% endif %}
+      </table>
+      {% intern %}
+      {% if offen %}
+      <form method="post" style="margin-top:12px">{% csrf_token %}
+        {% include "teile/felder.html" with form=daten %}
+        <button name="aktion" value="daten" class="btn">Speichern</button>
+      </form>
+      {% elif a.notiz %}<p class="pre">{{ a.notiz }}</p>{% endif %}
+      {% endintern %}
+    </div>
+
+    {% if reifenwechsel or am_auto %}
+    <div class="karte" id="reifen">
+      <h2>🛞 Reifenwechsel</h2>
+      <h3>1. Aus dem Lager montieren</h3>
+      <table>{% for s in im_lager %}
+        <tr><td><strong>{{ s.lagerort }}</strong> {{ s.get_saison_display }} · {{ s.dimension }}<br><span class="gedimmt">{{ s.hersteller }} · {{ s.get_status_display }}</span></td>
+          <td class="zahl">{% if offen %}<form method="post">{% csrf_token %}<input type="hidden" name="anker" value="#reifen"><input type="hidden" name="satz" value="{{ s.pk }}">
+            <button name="aktion" value="montiert" class="btn primaer">✅ Montiert</button></form>{% endif %}</td></tr>
+      {% empty %}<tr><td class="gedimmt">Kein Satz dieses Fahrzeugs im Lager.</td></tr>{% endfor %}</table>
+
+      {% if offen %}
+      <h3 style="margin-top:16px">2. Abmontierten Satz einlagern</h3>
+      <form method="post" enctype="multipart/form-data">{% csrf_token %}<input type="hidden" name="anker" value="#reifen">
+        <div class="satz-wahl">
+          {% for s in am_auto %}<label class="leistung"><input type="radio" name="satz" value="{{ s.pk }}" {% if forloop.first %}checked{% endif %}>
+            <span class="l-name">{{ s.get_saison_display }} · {% if s.dimension %}{{ s.dimension }}{% else %}Satz R{{ s.pk }}{% endif %}</span>
+            <span class="l-info">{{ s.hersteller }} – zuletzt Profil {{ s.profil_min|mm }} mm</span></label>{% endfor %}
+          <label class="leistung"><input type="radio" name="satz" value="neu" {% if not am_auto %}checked{% endif %} onchange="document.getElementById('neuer-satz').open=true">
+            <span class="l-name">Neuer Satz</span><span class="l-info">erstmals bei uns einlagern</span></label>
+        </div>
+        <h4>Profiltiefe jetzt (mm)</h4>
+        {% include "teile/felder.html" with form=profil %}
+        {% include "teile/felder.html" with form=platz %}
+        <details id="neuer-satz" {% if not am_auto %}open{% endif %}><summary class="btn link">Daten für neuen Satz</summary>
+          {% include "teile/felder.html" with form=neuer_satz %}
+        </details>
+        <button name="aktion" value="einlagern" class="btn primaer gross">Einlagern + Etikett</button>
+      </form>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="karte" id="positionen">
+      <h2>Positionen</h2>
+      <div class="tabelle-rahmen"><table>
+        <thead><tr><th>Art</th><th>Bezeichnung</th><th class="zahl">Menge</th><th class="zahl">Einzel brutto</th><th class="zahl">Gesamt brutto</th>{% intern %}<th class="zahl">EK netto</th><th class="zahl">Rohertrag</th>{% endintern %}<th></th></tr></thead>
+        <tbody>{% for p in positionen %}
+          <tr><td>{{ p.get_art_display }}</td><td>{{ p.bezeichnung }}{% if p.teilestatus %}
+              <div class="teilestatus"><span class="marke-teil teil-{{ p.teilestatus }}">{{ p.get_teilestatus_display }}</span>
+                {% if p.liefertermin and p.teilestatus == 'bestellt' %}<span class="gedimmt">voraussichtlich {{ p.liefertermin|date:"D d.m." }}</span>{% endif %}
+                {% if p.verspaetet %}<strong class="preis-warnung">⚠ erst nach dem Termin!</strong>{% endif %}</div>{% endif %}</td>
+            <td class="zahl">{{ p.menge|zahl }} {{ p.einheit }}</td>
+            <td class="zahl">{{ p.einzel_brutto|euro }}</td>
+            <td class="zahl">{{ p.gesamt_brutto|euro }}</td>
+            {% intern %}<td class="zahl">{% if p.ek_netto is None %}<span class="gedimmt">–</span>{% else %}{{ p.ek_netto|euro }}{% endif %}</td>
+            <td class="zahl">{% if p.rohertrag is None %}<span class="gedimmt">–</span>{% else %}{{ p.rohertrag|euro }}{% endif %}</td>{% endintern %}
+            <td>{% if offen %}<form method="post">{% csrf_token %}<input type="hidden" name="anker" value="#positionen"><input type="hidden" name="pk" value="{{ p.pk }}"><button name="aktion" value="position_loeschen" class="btn link klein" title="Position entfernen">✕</button></form>{% endif %}</td></tr>
+        {% empty %}<tr><td colspan="8" class="leer">Noch keine Positionen.</td></tr>{% endfor %}</tbody>
+        <tfoot><tr><td colspan="4" class="zahl"><strong>Summe brutto</strong> <span class="gedimmt">(netto {{ summen.netto|euro }})</span></td><td class="zahl"><strong>{{ summen.brutto|euro }}</strong></td>{% intern %}<td></td><td class="zahl"><strong>{{ summen.rohertrag|euro }}</strong><br><span class="gedimmt">{{ summen.marge|prozent }}{% if summen.ohne_ek %} · {{ summen.ohne_ek }} ohne EK{% endif %}</span></td>{% endintern %}<td></td></tr></tfoot>
+      </table></div>
+      {% if offen %}
+      <form method="post" class="filter" style="margin-top:12px">{% csrf_token %}<input type="hidden" name="anker" value="#positionen">
+        <select name="art">{% for w, n in positions_arten %}<option value="{{ w }}">{{ n }}</option>{% endfor %}</select>
+        <input type="text" name="bezeichnung" placeholder="z. B. Arbeitszeit Bremsen" required style="flex:1;min-width:180px">
+        <input type="text" name="menge" value="1" inputmode="decimal" style="width:70px" aria-label="Menge">
+        <input type="text" name="preis" placeholder="Preis brutto" inputmode="decimal" style="width:110px" required>
+        {% intern %}<input type="text" name="ek" placeholder="EK netto (Teil)" inputmode="decimal" style="width:120px" title="Einkaufspreis je Einheit, nur bei Teilen">{% endintern %}
+        <button name="aktion" value="position" class="btn">+ Position</button>
+      </form>
+      <form method="get" action="#teile" class="filter" style="margin-top:12px" id="teile">
+        <input type="search" name="tq" value="{{ tq }}" placeholder="Teil aus dem Lager suchen: Art.-Nr., Bezeichnung, EAN …" data-scan="absenden" style="flex:1;min-width:200px">
+        <button class="btn">Suchen</button>
+      </form>
+      {% if tq %}
+      <div class="teile-treffer">
+        {% for art, frei in teile_treffer %}
+          <form method="post" class="teil-zeile">{% csrf_token %}<input type="hidden" name="anker" value="#positionen"><input type="hidden" name="artikel" value="{{ art.pk }}">
+            <span class="teil-info"><strong>{{ art.artikelnummer }}</strong> {{ art.bezeichnung }}{% if art.hersteller %} <span class="gedimmt">({{ art.hersteller }})</span>{% endif %}</span>
+            <span>{{ art.vk_netto|brutto:art.steuersatz|euro }}</span>
+            <span class="{% if frei <= 0 %}minus{% else %}gedimmt{% endif %}">frei {{ frei|zahl }} {{ art.einheit }}</span>
+            <input type="text" name="menge" value="1" inputmode="decimal" style="width:60px" aria-label="Menge">
+            <button name="aktion" value="teil" class="btn klein primaer">+ Teil</button>
+          </form>
+        {% empty %}<p class="leer">Kein Artikel gefunden.</p>{% endfor %}
+      </div>
+      {% endif %}
+      <p class="gedimmt klein-text">Teile aus dem Lager werden für diesen Auftrag reserviert und mit der Rechnung vom Bestand abgebucht.
+        Ist ein Teil nicht frei am Lager, bestellt Autivo es sofort beim Lieferanten (verknüpft mit diesem Auftrag).</p>
+      {% endif %}
+      {% if a.beleg %}
+        <p style="margin-top:12px">🧾 Rechnung: <a href="{% url 'belege:detail' a.beleg.pk %}"><strong>{{ a.beleg }}</strong></a>
+          <span class="marke-status {{ a.beleg.status }}">{{ a.beleg.get_status_display }}</span></p>
+      {% elif darf_rechnung and darf.theke %}
+        <form method="post" style="margin-top:12px">{% csrf_token %}
+          <button name="aktion" value="rechnung" class="btn primaer" onclick="return confirm('Rechnung aus diesem Auftrag erstellen? Danach sind die Positionen hier gesperrt.')">🧾 Rechnung erstellen</button></form>
+      {% endif %}
+    </div>
+  </div>
+
+  <div>
+    <div class="karte" id="zusatz">
+      <h2>Zusatzarbeiten</h2>
+      {% for z, link in zusatzarbeiten %}
+        <div class="zusatz zusatz-{{ z.status }}">
+          <strong>{{ z.betrag_brutto|euro }}</strong> – {{ z.text }}<br>
+          <span class="marke-status {% if z.status == 'freigegeben' %}abgeschlossen{% elif z.status == 'abgelehnt' %}grau{% else %}entwurf{% endif %}">{{ z.get_status_display }}</span>
+          {% if z.status == 'offen' %}
+            <input type="text" readonly value="{{ link }}" onclick="this.select()" aria-label="Freigabe-Link" style="margin-top:6px">
+            <form method="post" class="aktionen" style="margin-top:6px">{% csrf_token %}<input type="hidden" name="anker" value="#zusatz"><input type="hidden" name="pk" value="{{ z.pk }}"><input type="hidden" name="aktion" value="zusatz_entscheiden">
+              <button name="ja" value="1" class="btn klein erfolg">Telefonisch freigegeben</button><button name="ja" value="0" class="btn klein">Abgelehnt</button></form>
+          {% endif %}
+        </div>
+      {% empty %}<p class="gedimmt">Keine.</p>{% endfor %}
+      {% if offen %}
+      <form method="post" style="margin-top:12px">{% csrf_token %}<input type="hidden" name="anker" value="#zusatz">
+        <div class="feld"><label for="zt">Was ist zusätzlich nötig?</label><textarea id="zt" name="text" rows="2" placeholder="z. B. Bremsscheiben vorne verschlissen, erneuern" required></textarea></div>
+        <div class="feld"><label for="zb">Preis brutto (€)</label><input id="zb" name="betrag" inputmode="decimal" required></div>
+        <button name="aktion" value="zusatz" class="btn">Freigabe beim Kunden anfragen</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

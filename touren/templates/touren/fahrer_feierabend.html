@@ -1,0 +1,19 @@
+{% extends "touren/fahrer_basis.html" %}
+{% block titel %}Feierabend{% endblock %}
+{% block inhalt %}
+<div class="fahrer-app">
+  <div class="karte fahrer-uhr-karte">
+    <div class="fahrer-status">Schönen Feierabend!</div>
+    <div class="fahrer-uhr">{{ z.netto }} h</div>
+    <div class="gedimmt">Arbeitszeit ohne Pausen</div>
+  </div>
+  <div class="karte"><table>
+    <tr><td>Pausen</td><td class="zahl">{{ z.pausen }} h</td></tr>
+    <tr><td>Fahrten</td><td class="zahl">{{ z.fahrten }}</td></tr>
+    <tr><td>Stopps</td><td class="zahl">{{ z.stopps }}</td></tr>
+    <tr><td>Gefahrene Kilometer</td><td class="zahl">{{ z.km }} km</td></tr>
+  </table>
+  {% if z.pruefen %}<p class="fahrer-warnung">Der Tag lief sehr lange und wird vom Büro geprüft.</p>{% endif %}</div>
+  <form method="post">{% csrf_token %}<button class="btn primaer fahrer-knopf">Abmelden</button></form>
+</div>
+{% endblock %}

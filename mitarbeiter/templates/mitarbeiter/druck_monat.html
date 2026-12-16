@@ -1,0 +1,20 @@
+{% load static autivo %}<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><title>Monatsübersicht {{ m.monat_text }}</title>
+<link rel="stylesheet" href="{% static 'css/autivo.css' %}">{% include "touren/_druck_seiten.html" %}</head>
+<body><div class="druck-seite">
+  {% include "belege/_druck_kopf.html" with anschrift="" %}
+  <h1>Monatsübersicht Mitarbeiter {{ m.monat_text }}</h1>
+  <p>{% if m.abgeschlossen %}Monat abgeschlossen am {{ m.abgeschlossen.abgeschlossen_am|date:"d.m.Y" }}{% else %}<strong>Monat noch nicht abgeschlossen</strong>{% endif %}</p>
+  <h2>Arbeitszeit</h2>
+  <table><thead><tr><th>Kürzel</th><th>Name</th><th>Beschäftigung</th><th class="zahl">Tage</th><th class="zahl">Stunden</th><th class="zahl">Stundenlohn</th><th class="zahl">Brutto</th><th>Hinweis</th></tr></thead>
+    <tbody>{% for r in m.leute %}<tr><td>{{ r.f.kuerzel }}</td><td>{{ r.f.name }}</td><td>{{ r.f.get_beschaeftigung_display }}</td><td class="zahl">{{ r.tage }}</td>
+      <td class="zahl">{{ r.z.stunden|zahl }}</td><td class="zahl">{{ r.f.stundenlohn|euro }}</td><td class="zahl">{{ r.z.brutto|euro }}</td>
+      <td>{% if r.z.ueber_limit %}Limit überschritten ({{ r.z.limit|zahl }} Std.){% endif %}{% if r.pruefen %} {{ r.pruefen }} Tag(e) zu prüfen{% endif %}</td></tr>{% endfor %}</tbody>
+    <tfoot class="summen"><tr><td colspan="4">Summe</td><td class="zahl">{{ m.stunden|zahl }}</td><td></td><td class="zahl">{{ m.brutto|euro }}</td><td></td></tr></tfoot></table>
+  <h2>Fahrzeuge</h2>
+  <table><thead><tr><th>Fahrzeug</th><th>Kennzeichen</th><th class="zahl">Fahrten</th><th class="zahl">km Tacho</th><th class="zahl">km GPS</th><th class="zahl">km-Satz</th><th class="zahl">Kilometergeld</th></tr></thead>
+    <tbody>{% for r in m.autos %}<tr><td>{{ r.fz.name }}</td><td>{{ r.fz.kennzeichen }}</td><td class="zahl">{{ r.fahrten }}</td><td class="zahl">{{ r.fb.km_summe }}</td>
+      <td class="zahl">{{ r.km_gps|default:"–" }}</td><td class="zahl">{{ r.fz.km_satz|euro }}</td><td class="zahl">{{ r.fb.km_geld|euro }}</td></tr>{% endfor %}</tbody>
+    <tfoot class="summen"><tr><td colspan="3">Summe</td><td class="zahl">{{ m.km }}</td><td></td><td></td><td class="zahl">{{ m.km_geld|euro }}</td></tr></tfoot></table>
+  <p class="gedimmt" style="font-size:10px;margin-top:20px">Einzelnachweise: Stundenzettel und Fahrtenbücher im selben Paket. Erstellt {{ jetzt|date:"d.m.Y H:i" }}.</p>
+</div></body></html>

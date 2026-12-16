@@ -1,0 +1,48 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}{{ r }}{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>Retoure {{ r.nummer|default:"(Entwurf)" }} <span class="marke-status {% if r.status == 'entwurf' %}entwurf{% elif r.status == 'versendet' %}offen{% elif r.status == 'abgelehnt' %}grau{% else %}abgeschlossen{% endif %}">{{ r.get_status_display }}</span></h1>
+  <div class="unter">an <strong>{{ r.lieferant }}</strong>{% if r.versendet_am %} · versendet {{ r.versendet_am|date:"d.m.Y H:i" }}{% endif %}{% if r.lager_gebucht %} · Lager abgebucht{% endif %}</div></div>
+  <div class="aktionen">{% if r.nummer %}<a class="btn" href="{% url 'einkauf:retoure_druck' r.pk %}" target="_blank" rel="noopener">🖨 Retourenschein</a>{% endif %}
+    {% if r.status == 'entwurf' %}<form method="post" onsubmit="return confirm('Entwurf löschen?')">{% csrf_token %}<button class="btn gefahr" name="aktion" value="loeschen">Entwurf löschen</button></form>{% endif %}</div></div>
+{% include "einkauf/_reiter.html" %}
+<div class="karte"><h2>Positionen</h2>
+  <div class="tabelle-rahmen"><table>
+    <thead><tr><th>Lief.-Art.-Nr.</th><th>Artikel</th><th class="zahl">Menge</th><th class="zahl">EK netto</th><th class="zahl">Summe</th><th>Reklamation</th>{% if r.status == 'entwurf' %}<th></th>{% endif %}</tr></thead>
+    <tbody>{% for p in positionen %}<tr><td>{{ p.lieferanten_artnr|default:"–" }}</td><td>{% if p.artikel %}{{ p.artikel.artikelnummer }} {% endif %}{{ p.bezeichnung }}</td>
+      <td class="zahl">{{ p.menge|zahl }}</td><td class="zahl">{{ p.ek_netto|euro }}</td><td class="zahl">{{ p.gesamt_netto|euro }}</td>
+      <td>{% if p.reklamation %}<a href="{% url 'einkauf:reklamation' p.reklamation_id %}">{{ p.reklamation.nummer }}</a>{% endif %}</td>
+      {% if r.status == 'entwurf' %}<td><form method="post">{% csrf_token %}<input type="hidden" name="position" value="{{ p.pk }}"><button class="btn klein" name="aktion" value="entfernen" aria-label="Entfernen">✕</button></form></td>{% endif %}</tr>
+    {% empty %}<tr><td colspan="7" class="leer">Noch keine Positionen.</td></tr>{% endfor %}</tbody>
+    <tfoot><tr><td colspan="4"><strong>Summe</strong></td><td class="zahl"><strong>{{ r.summe_netto|euro }}</strong></td><td colspan="2"></td></tr></tfoot>
+  </table></div>
+  {% if r.status == 'entwurf' %}
+  <form method="post" class="filter" style="margin-top:12px">{% csrf_token %}<input type="hidden" name="aktion" value="hinzufuegen">
+    <input type="text" name="code" placeholder="Artikel scannen oder Nr./EAN eingeben" data-scan="zaehlen" autocomplete="off" required style="flex:1;min-width:200px">
+    <input type="text" name="menge" value="1" class="klein" inputmode="decimal" aria-label="Menge" style="width:70px">
+    <button class="btn">Hinzufügen</button></form>
+  {% endif %}
+</div>
+<div class="karte"><h2>Grund / Hinweis an den Lieferanten</h2>
+  {% if r.status == 'entwurf' %}<form method="post">{% csrf_token %}<input type="hidden" name="aktion" value="grund">
+    <textarea name="grund" rows="3" style="width:100%">{{ r.grund }}</textarea><button class="btn klein" style="margin-top:6px">Speichern</button></form>
+  {% else %}<p class="pre" style="margin:0">{{ r.grund|default:"–" }}</p>{% endif %}
+</div>
+{% if r.status == 'entwurf' and positionen %}
+<form method="post" class="karte filter">{% csrf_token %}
+  <label class="checkbox" style="font-weight:400;display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" name="lager_buchen" value="1" checked> Ware aus dem Lager abbuchen</label>
+  <button class="btn primaer" name="aktion" value="versenden" onclick="return confirm('Retoure versenden? Danach sind die Positionen fest.')">Versenden (Nummer vergeben)</button>
+  <span class="gedimmt">Häkchen weg, wenn die Ware nie im Lager war (z. B. Defekt direkt vom Kunden ohne Rückbuchung).</span>
+</form>
+{% elif r.status == 'versendet' %}
+<form method="post" class="karte">{% csrf_token %}<h2>Antwort des Lieferanten</h2>
+  <div class="filter" style="margin:0">
+    <input type="text" name="betrag" placeholder="Gutschrift netto (€)" inputmode="decimal" style="width:170px">
+    <button class="btn erfolg" name="aktion" value="gutgeschrieben">✓ Gutgeschrieben</button>
+    <label class="checkbox" style="font-weight:400;display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" name="zurueck" value="1"> Ware kam zurück (wieder einbuchen)</label>
+    <button class="btn gefahr" name="aktion" value="abgelehnt">Abgelehnt</button>
+  </div>
+  <input type="text" name="notiz" placeholder="Notiz (z. B. Gutschrift-Nr. des Lieferanten)" style="width:100%;margin-top:8px">
+</form>
+{% elif r.notiz %}<div class="karte"><h2>Notiz</h2><p class="pre" style="margin:0">{{ r.notiz }}</p></div>{% endif %}
+{% endblock %}

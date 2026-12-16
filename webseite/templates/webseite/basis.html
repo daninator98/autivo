@@ -1,0 +1,45 @@
+{% load static %}<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ titel }} – Autivo</title>
+<meta name="description" content="{{ beschreibung }}">
+<link rel="canonical" href="{{ kanonisch }}">
+<meta property="og:title" content="{{ titel }} – Autivo"><meta property="og:description" content="{{ beschreibung }}">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Autivo">
+<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'webseite/teilen.png' %}">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Autivo-Logo: weißes Lenkrad auf blauem Grund">
+<meta name="twitter:card" content="summary_large_image">
+{% if rechtlich or testbetrieb %}<meta name="robots" content="noindex">{% endif %}
+<link rel="icon" type="image/png" sizes="32x32" href="{% static 'app/favicon-32.png' %}">
+<link rel="apple-touch-icon" href="{% static 'app/apple-touch-icon.png' %}">
+<link rel="stylesheet" href="{% static 'css/webseite.css' %}">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Autivo","applicationCategory":"BusinessApplication","operatingSystem":"Web, Windows, Android, iOS","offers":{"@type":"Offer","priceCurrency":"EUR","price":"{{ pakete.werkstatt.preis_monat|default:'69' }}"}}</script>
+</head><body>
+{% if testbetrieb %}<div class="w-testbetrieb" role="note">Testbetrieb – Angebot, Preise und Rechtstexte sind noch vorläufig. Es werden keine Zahlungen ausgeführt.</div>{% endif %}
+<header class="w-kopf"><div class="w-breite">
+  <a class="w-marke" href="{% url 'webseite:start' %}"><img class="w-logo" src="{% static 'app/icon-192.png' %}" alt="" width="36" height="36">Autivo</a>
+  <button class="w-menue" aria-label="Menü" onclick="document.querySelector('.w-nav').classList.toggle('offen')">☰</button>
+  <nav class="w-nav" aria-label="Hauptmenü">
+    <a href="{% url 'webseite:seite' 'funktionen' %}"{% if seite == 'funktionen' %} class="aktiv"{% endif %}>Funktionen</a>
+    <a href="{% url 'webseite:seite' 'haendler' %}"{% if seite == 'haendler' %} class="aktiv"{% endif %}>Für Händler</a>
+    <a href="{% url 'webseite:seite' 'werkstaetten' %}"{% if seite == 'werkstaetten' %} class="aktiv"{% endif %}>Für Werkstätten</a>
+    <a href="{% url 'webseite:seite' 'shop' %}"{% if seite == 'shop' %} class="aktiv"{% endif %}>Shop</a>
+    <a href="{% url 'webseite:preise' %}"{% if seite == 'preise' %} class="aktiv"{% endif %}>Preise</a>
+    <a href="{% url 'webseite:seite' 'faq' %}"{% if seite == 'faq' %} class="aktiv"{% endif %}>FAQ</a>
+    <a href="{% url 'webseite:kontakt' %}"{% if seite == 'kontakt' %} class="aktiv"{% endif %}>Kontakt</a>
+    <a href="{% url 'webseite:seite' 'download' %}"{% if seite == 'download' %} class="aktiv"{% endif %}>Download</a>
+    <a href="{% url 'webseite:seite' 'anmelden' %}" class="w-login{% if seite == 'anmelden' %} aktiv{% endif %}">Anmelden</a>
+  </nav>
+  <a class="w-knopf" href="{{ app_registrieren }}">30 Tage kostenlos testen</a>
+</div></header>
+<main>{% block inhalt %}{% endblock %}</main>
+<footer class="w-fuss"><div class="w-breite">
+  <div><strong class="w-fuss-marke"><img src="{% static 'app/icon-192.png' %}" alt="" width="28" height="28">Autivo</strong><br>Warenwirtschaft, Kasse und Werkstatt für Kfz-Betriebe. Entwickelt in Deutschland, Server in Deutschland.</div>
+  <div><a href="{% url 'webseite:preise' %}">Preise</a><br><a href="{% url 'webseite:demo' %}">Demo anfragen</a><br><a href="{% url 'webseite:kontakt' %}">Kontakt</a></div>
+  <div><strong style="color:#fff">Zugänge</strong><br><a href="{{ app_anmelden }}">Kundenbereich (Programm öffnen)</a><br>
+    <a href="{% url 'webseite:seite' 'download' %}">Programme herunterladen</a><br>
+    <a href="{{ app_registrieren }}">Neu registrieren</a><br><a href="{{ app_betreiber }}" rel="nofollow">Betreiberbereich</a></div>
+  <div><a href="{% url 'webseite:seite' 'impressum' %}">Impressum</a><br><a href="{% url 'webseite:seite' 'datenschutz' %}">Datenschutz</a><br><a href="{% url 'webseite:seite' 'agb' %}">AGB</a><br><a href="{% url 'webseite:seite' 'avv' %}">AVV</a></div>
+</div></footer>
+{% block skript %}{% endblock %}
+</body></html>

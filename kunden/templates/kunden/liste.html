@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Kunden{% endblock %}
+{% block inhalt %}
+<div class="kopf">
+  <div><h1>Kunden</h1><div class="unter">{{ seite.paginator.count }} Kunden</div></div>
+  <div class="aktionen"><a class="btn primaer" href="{% url 'kunden:neu' %}">+ Neuer Kunde</a></div>
+</div>
+<form class="filter" method="get">
+  <input type="search" name="q" value="{{ q }}" placeholder="Name, Nummer, Ort, Telefon …" autofocus>
+  <select name="typ"><option value="">Alle Kundentypen</option>
+    {% for wert, name in typen %}<option value="{{ wert }}" {% if wert == typ %}selected{% endif %}>{{ name }}</option>{% endfor %}
+  </select>
+  <button class="btn" type="submit">Suchen</button>
+</form>
+<div class="tabelle-rahmen">
+<table>
+  <thead><tr><th>Nr.</th><th>Name</th><th>Typ</th><th>Ort</th><th>Telefon</th><th class="zahl">Rabatt</th></tr></thead>
+  <tbody>
+  {% for k in seite %}
+    <tr>
+      <td><a href="{% url 'kunden:detail' k.pk %}">{{ k.kundennummer }}</a></td>
+      <td>{{ k.name }}{% if k.zusatz %} <span class="gedimmt">{{ k.zusatz }}</span>{% endif %}
+        {% if not k.aktiv %} <span class="marke-status grau">inaktiv</span>{% endif %}</td>
+      <td>{{ k.get_typ_display }}</td><td>{{ k.plz }} {{ k.ort }}</td><td>{{ k.telefon|default:k.mobil }}</td>
+      <td class="zahl">{% if k.rabatt_prozent %}{{ k.rabatt_prozent|zahl }} %{% endif %}</td>
+    </tr>
+  {% empty %}<tr><td colspan="6" class="leer">Keine Kunden gefunden.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "teile/seiten.html" %}
+{% endblock %}

@@ -1,0 +1,15 @@
+{% with n=request.resolver_match.url_name %}
+<div class="reiter">
+  <a href="{% url 'auswertung:start' %}" class="{% if n == 'start' %}aktiv{% endif %}">Übersicht</a>
+  <a href="{% url 'auswertung:lagerwert' %}" class="{% if n == 'lagerwert' %}aktiv{% endif %}">Lagerwert</a>
+  {% if darf.lager %}<a href="{% url 'auswertung:lageranalyse' %}" class="{% if n == 'lageranalyse' %}aktiv{% endif %}">Lageranalyse</a>
+  <a href="{% url 'auswertung:zaehlliste' %}" class="{% if n == 'zaehlliste' %}aktiv{% endif %}">Zählliste</a>{% endif %}
+  {% if darf.buero %}<a href="{% url 'auswertung:verdichtung' %}" class="{% if n == 'verdichtung' %}aktiv{% endif %}">Umsatz verdichtet</a>
+  <a href="{% url 'auswertung:jahresvergleich' %}" class="{% if n == 'jahresvergleich' %}aktiv{% endif %}">Jahresvergleich</a>
+  <a href="{% url 'auswertung:konditionen' %}" class="{% if n == 'konditionen' %}aktiv{% endif %}">Einkaufskonditionen</a>
+  <a href="{% url 'auswertung:provision' %}" class="{% if n == 'provision' or n == 'vertreter' or n == 'vertreter_neu' %}aktiv{% endif %}">Vertreter &amp; Provision</a>
+  <a href="{% url 'auswertung:bonus' %}" class="{% if n == 'bonus' %}aktiv{% endif %}">Jahresbonus</a>{% endif %}
+  {% if darf.theke %}<a href="{% url 'auswertung:kundenliste' %}" class="{% if n == 'kundenliste' %}aktiv{% endif %}">Kundenliste</a>
+  <a href="{% url 'auswertung:preisliste' %}" class="{% if n == 'preisliste' %}aktiv{% endif %}">Preisliste</a>{% endif %}
+</div>
+{% endwith %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Lager{% endblock %}
+{% block inhalt %}
+{% include "lager/_reiter.html" %}
+<form class="filter" method="get">
+  <input type="search" name="q" value="{{ q }}" placeholder="Artikelnummer oder Bezeichnung">
+  <select name="art"><option value="">Alle Arten</option>
+    {% for wert, name in arten %}<option value="{{ wert }}" {% if wert == art %}selected{% endif %}>{{ name }}</option>{% endfor %}
+  </select>
+  <button class="btn" type="submit">Filtern</button>
+</form>
+<div class="tabelle-rahmen">
+<table>
+  <thead><tr><th>Zeit</th><th>Artikel</th><th>Art</th><th>Lagerplatz</th><th class="zahl">Menge</th><th>Text / Beleg</th><th>Von</th></tr></thead>
+  <tbody>
+  {% for b in seite %}
+    <tr>
+      <td>{{ b.zeit|date:"d.m.Y H:i" }}</td>
+      <td><a href="{% url 'artikel:detail' b.artikel_id %}">{{ b.artikel.artikelnummer }}</a> <span class="gedimmt">{{ b.artikel.bezeichnung }}</span></td>
+      <td>{{ b.get_art_display }}</td><td>{{ b.lagerplatz }}</td>
+      <td class="zahl {% if b.menge < 0 %}minus{% else %}plus{% endif %}">{% if b.menge > 0 %}+{% endif %}{{ b.menge|zahl }}</td>
+      <td>{% if b.beleg %}<a href="{% url 'belege:detail' b.beleg_id %}">{{ b.text }}</a>{% else %}{{ b.text }}{% endif %}</td>
+      <td class="gedimmt">{{ b.benutzer|default:"–" }}</td>
+    </tr>
+  {% empty %}<tr><td colspan="7" class="leer">Keine Lagerbewegungen.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "teile/seiten.html" %}
+{% endblock %}

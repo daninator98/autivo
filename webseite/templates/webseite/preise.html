@@ -1,0 +1,86 @@
+{% extends "webseite/basis.html" %}
+{% load l10n %}
+{% block inhalt %}
+<section class="w-abschnitt"><div class="w-breite">
+  <h1 style="color:var(--navy)">Preise</h1>
+  <p class="w-unter">Grundpaket wählen, Add-ons dazunehmen – der Preis wird sofort berechnet. Alle Preise netto zzgl. 19 % MwSt.
+    Direkt kaufen oder erst 30 Tage kostenlos testen – monatlich kündbar.</p>
+  <p><span class="w-schalter" role="group" aria-label="Abrechnung"><button type="button" data-intervall="monat" class="an">monatlich</button><button type="button" data-intervall="jahr">jährlich (2 Monate gratis)</button></span>
+     <span class="w-schalter" role="group" aria-label="Anzeige" style="margin-left:8px"><button type="button" data-anzeige="netto" class="an">netto</button><button type="button" data-anzeige="brutto">brutto</button></span></p>
+  <div class="w-pakete" id="pakete">{% for p in grundpakete %}
+    <div class="w-paket{% if p.hervorheben %} empfohlen{% endif %}{% if p.schluessel == 'handel' %} gewaehlt{% endif %}" data-paket="{{ p.schluessel }}" tabindex="0" role="radio" aria-checked="{% if p.schluessel == 'handel' %}true{% else %}false{% endif %}">
+      {% if p.hervorheben %}<span class="band">Bestes Angebot</span>{% endif %}
+      <h3 style="margin:0">{{ p.name }}</h3><span class="preis" data-monat="{{ p.preis_monat|unlocalize }}" data-jahr="{{ p.preis_jahr|unlocalize }}">{{ p.preis_monat }} €<small> / Monat</small></span>
+      <span>{{ p.kurz }}</span><small style="color:var(--grau)">{{ p.beschreibung }}</small>
+      <small><strong>{{ p.inklusive_benutzer }} Benutzer inklusive</strong></small></div>{% endfor %}</div>
+  <div class="w-rechner">
+    <div><h2 style="font-size:24px">Add-ons</h2>
+      {% for a in addons %}<label class="w-addon" data-addon="{{ a.schluessel }}" data-voraussetzung="{{ a.abhaengig_von }}" data-menge="{{ a.mengenbasiert|yesno:'1,0' }}">
+        {% if a.mengenbasiert %}<input type="number" min="0" max="99" value="0" aria-label="Anzahl {{ a.name }}">{% else %}<input type="checkbox">{% endif %}
+        <span class="name"><strong>{{ a.name }}</strong><small>{{ a.kurz }}</small><small class="hinweis"></small></span>
+        <span><strong>{{ a.preis_monat }} €</strong><small>/ Monat{% if a.mengenbasiert %} je Stück{% endif %}</small></span></label>{% endfor %}</div>
+    <aside class="w-summe" aria-live="polite"><h2 style="color:#fff;font-size:22px;margin-top:0">Ihr Preis</h2>
+      <table id="positionen"></table><hr style="border-color:#2c4a70">
+      <table><tr><td>Netto</td><td id="netto">–</td></tr><tr><td>MwSt. 19 %</td><td id="mwst">–</td></tr><tr><td>Brutto</td><td id="brutto">–</td></tr></table>
+      <p class="gesamt" id="gesamt">–</p><p id="ersparnis" style="color:#ffd29a"></p>
+      <a class="w-knopf" id="kaufen" href="{{ app_registrieren }}?kaufen=1">Jetzt kaufen</a>
+      <a class="w-knopf w-knopf-hell" id="testen" href="{{ app_registrieren }}">oder 30 Tage kostenlos testen</a>
+      <p class="w-klein-hell">Bezahlung per Karte oder SEPA-Lastschrift. Monatlich kündbar, Jahresabo mit 2 Monaten gratis.</p></aside>
+  </div>
+  <h2 style="margin-top:48px">Fragen zu den Preisen</h2>
+  <div class="w-faq">{% for f, a in faq %}<details><summary>{{ f }}</summary><p>{{ a }}</p></details>{% endfor %}</div>
+</div></section>
+{% endblock %}
+{% block skript %}
+<script>
+(() => {
+  const url = "{% url 'webseite:preis_rechnen' %}";
+  let paket = "handel", intervall = "monat", anzeige = "netto", lauf = 0;
+  const euro = (s) => Number(s).toLocaleString("de-DE", {style: "currency", currency: "EUR"});
+  const $ = (s) => document.querySelector(s);
+  function addons() {
+    return [...document.querySelectorAll(".w-addon")].map((el) => {
+      const i = el.querySelector("input");
+      const n = i.type === "checkbox" ? (i.checked ? 1 : 0) : Number(i.value || 0);
+      return n > 0 && !el.classList.contains("inklusive") && !i.disabled ? `${el.dataset.addon}:${n}` : null;
+    }).filter(Boolean).join(",");
+  }
+  function sperren() {
+    document.querySelectorAll(".w-addon").forEach((el) => {
+      const i = el.querySelector("input"), h = el.querySelector(".hinweis");
+      const v = el.dataset.voraussetzung;
+      const inkl = paket === "komplett" && el.dataset.menge === "0";
+      const nichtMoeglich = !inkl && v && paket !== "komplett" && !v.split(",").includes(paket);
+      el.classList.toggle("inklusive", inkl || nichtMoeglich);
+      i.disabled = inkl || nichtMoeglich;
+      h.textContent = inkl ? "im Komplettpaket enthalten" : (nichtMoeglich ? "nur zu einem anderen Grundpaket" : "");
+    });
+    document.querySelectorAll(".w-paket .preis").forEach((p) => {
+      p.innerHTML = `${euro(intervall === "jahr" ? p.dataset.jahr : p.dataset.monat)}<small> / ${intervall === "jahr" ? "Jahr" : "Monat"}</small>`;
+    });
+  }
+  async function rechnen() {
+    sperren();
+    const nr = ++lauf;
+    const r = await fetch(`${url}?paket=${paket}&intervall=${intervall}&addons=${encodeURIComponent(addons())}`).then((a) => a.json());
+    if (nr !== lauf) return;
+    const faktor = anzeige === "brutto" ? 1.19 : 1;
+    $("#positionen").innerHTML = r.positionen.map((p) => `<tr><td>${p.name}${p.menge > 1 ? " × " + p.menge : ""}</td><td>${euro(p.summe * faktor)}</td></tr>`).join("");
+    $("#netto").textContent = euro(r.netto); $("#mwst").textContent = euro(r.mwst); $("#brutto").textContent = euro(r.brutto);
+    const wert = anzeige === "brutto" ? r.brutto : r.netto;
+    $("#gesamt").textContent = `${euro(wert)} / ${intervall === "jahr" ? "Jahr" : "Monat"} ${anzeige}`;
+    $("#ersparnis").textContent = r.ersparnis_jahr && Number(r.ersparnis_jahr) > 0 ? `Sie sparen ${euro(r.ersparnis_jahr)} netto pro Jahr (entspricht ${euro(r.netto_je_monat)} im Monat)` : "";
+    $("#testen").href = r.registrieren; $("#kaufen").href = r.kaufen;
+  }
+  document.querySelectorAll(".w-paket").forEach((el) => {
+    const waehlen = () => { paket = el.dataset.paket; document.querySelectorAll(".w-paket").forEach((x) => { x.classList.toggle("gewaehlt", x === el); x.setAttribute("aria-checked", x === el); }); rechnen(); };
+    el.addEventListener("click", waehlen); el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); waehlen(); } });
+  });
+  document.querySelectorAll("[data-intervall]").forEach((b) => b.addEventListener("click", () => { intervall = b.dataset.intervall; document.querySelectorAll("[data-intervall]").forEach((x) => x.classList.toggle("an", x === b)); rechnen(); }));
+  document.querySelectorAll("[data-anzeige]").forEach((b) => b.addEventListener("click", () => { anzeige = b.dataset.anzeige; document.querySelectorAll("[data-anzeige]").forEach((x) => x.classList.toggle("an", x === b)); rechnen(); }));
+  document.querySelectorAll(".w-addon input").forEach((i) => i.addEventListener("input", rechnen));
+  const start = new URLSearchParams(location.search).get("paket");
+  if (start) { const el = document.querySelector(`[data-paket="${start}"]`); if (el) el.click(); else rechnen(); } else rechnen();
+})();
+</script>
+{% endblock %}

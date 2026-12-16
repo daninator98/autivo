@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-drucker-liste"
+description = "Enables the drucker_liste command without any pre-configured scope."
+commands.allow = ["drucker_liste"]
+
+[[permission]]
+identifier = "deny-drucker-liste"
+description = "Denies the drucker_liste command without any pre-configured scope."
+commands.deny = ["drucker_liste"]

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block titel %}Nachricht{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>{{ n.get_ausloeser_display }}</h1>
+  <div class="unter">an <a href="{% url 'kunden:detail' n.kunde.pk %}">{{ n.kunde.name }}</a> · {{ n.get_kanal_display }} {{ n.empfaenger }}</div></div>
+  <div class="aktionen"><a class="btn" href="{% url 'werkstatt:nachrichten' %}">Zurück</a></div></div>
+<div class="karte">
+  <p><span class="marke-status nachricht-{{ n.status }}">{{ n.get_status_display }}</span>
+    · vorgemerkt {{ n.erstellt|date:"d.m.Y H:i" }}{% if n.senden_ab %} · senden ab {{ n.senden_ab|date:"d.m.Y H:i" }}{% endif %}
+    {% if n.gesendet_am %} · gesendet {{ n.gesendet_am|date:"d.m.Y H:i" }}{% endif %} · Versuche {{ n.versuche }}</p>
+  {% if n.fehler %}<div class="karte hinweis-rot">{{ n.fehler }}</div>{% endif %}
+  {% if n.betreff %}<p><strong>{{ n.betreff }}</strong></p>{% endif %}
+  <p class="pre">{{ n.text }}</p>
+</div>
+{% endblock %}

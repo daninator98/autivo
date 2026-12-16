@@ -1,0 +1,32 @@
+{% extends "shop/laden/basis.html" %}{% load autivo %}
+{% block titel %}{{ a.bezeichnung }} {{ a.hersteller }} {{ a.artikelnummer }}{% endblock %}
+{% block beschreibung %}{{ a.bezeichnung }} – {{ a.hersteller }} {{ a.herstellernummer }}{% endblock %}
+{% block inhalt %}
+<div class="sh-detail">
+  <div class="sh-detail-bild">{% if a.bild %}<img src="/bild/{{ a.pk }}/" alt="{{ a.bezeichnung }}">{% else %}<span>🔧</span>{% endif %}</div>
+  <div>
+    <h1>{{ a.bezeichnung }}</h1>
+    <table class="sh-eigenschaften">
+      <tr><th>Artikelnummer</th><td>{{ a.artikelnummer }}</td></tr>
+      {% if a.hersteller %}<tr><th>Hersteller</th><td>{{ a.hersteller }}</td></tr>{% endif %}
+      {% if a.herstellernummer %}<tr><th>Hersteller-Nr.</th><td>{{ a.herstellernummer }}</td></tr>{% endif %}
+      {% if a.ean %}<tr><th>EAN</th><td>{{ a.ean }}</td></tr>{% endif %}
+      {% if a.warengruppe %}<tr><th>Kategorie</th><td><a href="/kategorie/{{ a.warengruppe|slugify }}/">{{ a.warengruppe }}</a></td></tr>{% endif %}
+      {% if a.gewicht_kg %}<tr><th>Gewicht</th><td>{{ a.gewicht_kg|zahl }} kg</td></tr>{% endif %}
+      <tr><th>Einheit</th><td>{{ a.einheit }}</td></tr>
+    </table>
+    {% if a.verkaufstext %}<div class="sh-pre sh-text">{{ a.verkaufstext }}</div>{% endif %}
+  </div>
+  <div class="sh-box sh-kaufbox">
+    <div class="sh-preis gross">{{ preis.anzeige|euro }}</div>
+    <div class="sh-grau">{% if preis.b2b %}netto zzgl. MwSt.{% if preis.rabatt %} · Ihr Rabatt {{ preis.rabatt|zahl }} %{% endif %}{% else %}inkl. {{ a.steuersatz|zahl }} % MwSt., zzgl. Versand{% endif %}</div>
+    {% if preis.pfand_anzeige %}<div>+ {{ preis.pfand_anzeige|euro }} Pfand (Erstattung bei Rückgabe des Altteils)</div>{% endif %}
+    <div class="sh-ampel sh-{{ ampel.farbe }}"><i></i>{{ ampel.text }}</div>
+    <form method="post" action="/warenkorb/legen/" class="sh-legen gross">{% csrf_token %}<input type="hidden" name="artikel" value="{{ a.pk }}">
+      <input type="number" name="menge" value="1" min="1" max="999" aria-label="Menge"><button type="submit">In den Warenkorb</button></form>
+    <form method="post" action="/merkzettel/">{% csrf_token %}<input type="hidden" name="artikel" value="{{ a.pk }}"><input type="hidden" name="weiter" value="{{ request.path }}"><button class="sh-link">♡ Auf den Merkzettel</button></form>
+  </div>
+</div>
+{% if vergleich %}<h2>OE- und Vergleichsnummern</h2><p class="sh-nummern">{% for v in vergleich %}<span>{% if v.marke %}{{ v.marke }} {% endif %}{{ v.nummer }}</span>{% endfor %}</p>{% endif %}
+{% if dazu %}<h2>Oft zusammen gekauft</h2><div class="sh-raster kacheln">{% for z in dazu %}{% include "shop/laden/_karte.html" %}{% endfor %}</div>{% endif %}
+{% endblock %}

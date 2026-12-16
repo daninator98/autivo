@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Etikett R{{ s.pk }} {{ s.lagerort }}</title>
+<style>
+  @page { size: 100mm 50mm; margin: 0; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; color: #000; background: #e9edf2; }
+  .etikett { width: 100mm; height: 50mm; box-sizing: border-box; padding: 3mm 4mm; background: #fff; margin: 16px auto;
+    display: grid; grid-template-columns: 1fr 30mm; gap: 3mm; overflow: hidden; box-shadow: 0 4px 16px rgba(0,0,0,.15); }
+  .platz { font-size: 30px; font-weight: 800; letter-spacing: .5px; line-height: 1; }
+  .kz { font-size: 20px; font-weight: 700; margin-top: 2mm; border: 2px solid #000; border-radius: 4px; display: inline-block; padding: 0 6px; }
+  .klein { font-size: 10.5px; line-height: 1.3; margin-top: 1.5mm; }
+  .qr svg { width: 30mm; height: 30mm; display: block; }
+  .qr div { font-size: 10px; text-align: center; font-weight: 700; }
+  .knoepfe { text-align: center; margin-top: 12px; }
+  @media print { body { background: #fff; } .etikett { margin: 0; box-shadow: none; } .knoepfe { display: none; } }
+</style></head>
+<body>
+<div class="knoepfe"><button onclick="window.print()" style="font-size:16px;padding:8px 18px">Drucken</button>
+  <div style="font-size:12px;color:#555;margin-top:4px">Etikettendrucker auf 100 × 50 mm einstellen, Ränder „keine“.</div></div>
+<div class="etikett">
+  <div>
+    <div class="platz">{{ s.lagerort|default:"–" }}</div>
+    <div class="kz">{{ s.kennzeichen|default:"ohne Kennz." }}</div>
+    <div class="klein"><strong>{{ s.kunde.name|truncatechars:34 }}</strong><br>
+      {{ s.get_saison_display }} · {{ s.dimension }}<br>
+      {{ s.anzahl }} Stk{% if s.mit_felgen %} · mit Felgen{% endif %}{% if s.rdks %} · RDKS{% endif %} · {{ s.eingelagert_am|date:"d.m.Y" }}</div>
+  </div>
+  <div class="qr">{{ qr|safe }}<div>R{{ s.pk }}</div></div>
+</div>
+</body></html>

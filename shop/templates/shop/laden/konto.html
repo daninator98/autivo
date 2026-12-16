@@ -1,0 +1,15 @@
+{% extends "shop/laden/basis.html" %}{% load autivo %}
+{% block titel %}Mein Konto{% endblock %}
+{% block inhalt %}
+<h1>Mein Konto – {{ kunde.name }}</h1>
+<div class="sh-aktionen"><a class="sh-knopf hell" href="/merkzettel/">♡ Merklisten</a> {% if b2b %}<a class="sh-knopf hell" href="/konto/schnellbestellung/">⚡ Schnellbestellung</a>{% endif %}
+  <form method="post" action="/konto/abmelden/" style="display:inline">{% csrf_token %}<button class="sh-knopf hell">Abmelden</button></form></div>
+{% if tour %}<div class="sh-box">🚚 Ihre Liefertour: <strong>{{ tour.name }}</strong>{% if tour.abfahrt %} · Abfahrt {{ tour.abfahrt|time:"H:i" }} Uhr{% endif %}{% if tour.wochentage_text %} · {{ tour.wochentage_text }}{% endif %}</div>{% endif %}
+<h2>Shop-Bestellungen</h2>
+<table class="sh-tabelle">{% for b in bestellungen %}<tr><td><a href="/bestellung/{{ b.token }}/">{{ b.nummer }}</a></td><td>{{ b.angelegt|date:"d.m.Y" }}</td><td>{{ b.get_status_display }}</td><td class="zahl">{{ b.summe_brutto|euro }}</td></tr>{% empty %}<tr><td>Noch keine.</td></tr>{% endfor %}</table>
+<h2>Belege &amp; Nachbestellen</h2>
+<table class="sh-tabelle">{% for b in belege %}<tr><td>{{ b.get_typ_display }} {{ b.nummer }}</td><td>{{ b.datum|date:"d.m.Y" }}</td>
+  <td><a href="/konto/beleg/{{ b.pk }}/" target="_blank">Ansehen / PDF</a>{% if b.typ == 'RE' %} · <a href="/konto/beleg/{{ b.pk }}/?format=xrechnung">E-Rechnung</a>{% endif %}</td>
+  <td><form method="post" action="/konto/nachbestellen/{{ b.pk }}/">{% csrf_token %}<button class="sh-link">↻ erneut bestellen</button></form></td></tr>
+{% empty %}<tr><td>Noch keine Belege.</td></tr>{% endfor %}</table>
+{% endblock %}

@@ -1,0 +1,4 @@
+zxing.min.js = @zxing/browser 0.2.1 (umd/zxing-browser.min.js, enthält @zxing/library), MIT-Lizenz (ZXING-LICENSE.txt).
+Quelle: https://registry.npmjs.org/@zxing/browser/-/browser-0.2.1.tgz
+npm-Prüfsumme des Pakets: sha512-92pVfVDUXbc15xu9vIEmhNyqIEASMEkDF92CwT6T+7sg2EHXJRktH9CQKoQSXe51UtbNsj+Fm09H/JBWHMs/Sw==
+Wird von static/js/scanner.js nur geladen, wenn der Browser keine BarcodeDetector-API hat (iPhone/Safari, Firefox, Windows).

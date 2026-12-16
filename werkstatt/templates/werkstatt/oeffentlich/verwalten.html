@@ -1,0 +1,46 @@
+{% extends "werkstatt/oeffentlich/basis.html" %}{% load autivo %}
+{% block titel %}Dein Termin – {{ firma.name }}{% endblock %}
+{% block untertitel %}Dein Werkstatt-Termin{% endblock %}
+{% block oe_inhalt %}
+{% if neu %}<div class="karte hinweis-gruen">✅ {% if t.status == 'angefragt' %}Danke! Deine Anfrage ist da – wir bestätigen sie schnellstmöglich.{% else %}Dein Termin ist gebucht!{% endif %} Speichere dir diese Seite, hier kannst du den Termin auch ändern.</div>{% endif %}
+{% if meldung %}<div class="karte hinweis-gruen">{{ meldung }}</div>{% endif %}
+{% if fehler %}<div class="karte hinweis-rot">{{ fehler }}</div>{% endif %}
+
+<div class="karte termin-karte">
+  <div class="termin-datum">{{ t.beginn|date:"l, d.m.Y" }}<strong>{{ t.beginn|time:"H:i" }} Uhr</strong></div>
+  <span class="marke-status termin-{{ t.status }}">{{ t.get_status_display }}</span>
+  <table class="daten" style="margin-top:12px">
+    <tr><th>Leistungen</th><td>{% for l in leistungen %}{{ l.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</td></tr>
+    {% if t.fahrzeug %}<tr><th>Fahrzeug</th><td>{{ t.fahrzeug.kennzeichen }} {{ t.fahrzeug.hersteller }} {{ t.fahrzeug.modell }}</td></tr>{% endif %}
+    {% if t.anliegen %}<tr><th>Anliegen</th><td class="pre">{{ t.anliegen }}</td></tr>{% endif %}
+    <tr><th>Adresse</th><td>{{ firma.strasse }}, {{ firma.plz }} {{ firma.ort }}</td></tr>
+  </table>
+</div>
+
+{% if darf %}
+  <div class="karte">
+    <h2>Termin ändern</h2>
+    <p class="gedimmt">Möglich bis {{ frist|date:"d.m.Y H:i" }} Uhr.</p>
+    {% if tage %}
+      <form method="get" class="tag-wahl">
+        <input type="hidden" name="verschieben" value="1">
+        {% for d, n in tage %}<button type="submit" name="tag" value="{{ d|date:'Y-m-d' }}" class="tag-knopf{% if d == tag %} gewaehlt{% endif %}">
+          <span>{{ d|date:"D" }}</span><strong>{{ d|date:"d.m." }}</strong><small>{{ n }} frei</small></button>{% endfor %}
+      </form>
+      {% if zeiten %}
+      <form method="post" style="margin-top:14px">{% csrf_token %}
+        <div class="zeit-wahl">{% for z in zeiten %}<label class="zeit-knopf"><input type="radio" name="zeit" value="{{ z.isoformat }}" required><span>{{ z|time:"H:i" }}</span></label>{% endfor %}</div>
+        <button class="btn primaer gross" name="aktion" value="verschieben">Auf diese Uhrzeit verschieben</button>
+      </form>
+      {% endif %}
+    {% else %}
+      <a class="btn gross" href="?verschieben=1">📅 Termin verschieben</a>
+    {% endif %}
+    <form method="post" style="margin-top:10px" onsubmit="return confirm('Termin wirklich stornieren?')">{% csrf_token %}
+      <button class="btn gross gefahr" name="aktion" value="storno">Termin stornieren</button>
+    </form>
+  </div>
+{% elif t.status == 'gebucht' or t.status == 'angefragt' %}
+  <div class="karte gedimmt">Änderungen sind jetzt nur noch telefonisch möglich{% if firma.telefon %}: <a href="tel:{{ firma.telefon }}">{{ firma.telefon }}</a>{% endif %}.</div>
+{% endif %}
+{% endblock %}

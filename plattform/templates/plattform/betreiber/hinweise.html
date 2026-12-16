@@ -1,0 +1,15 @@
+{% extends "plattform/betreiber/basis.html" %}
+{% block titel %}Wartungshinweise{% endblock %}
+{% block inhalt %}
+{% include "plattform/betreiber/_entwickler_reiter.html" %}
+<div class="raster">
+<div class="karte"><h2>Neuer Hinweis an alle Firmen</h2>
+  <p class="gedimmt">Erscheint im angegebenen Zeitraum oben in Autivo bei allen angemeldeten Mitarbeitern aller Firmen, z. B. „Heute 22:00 Uhr Update, ca. 5 Minuten nicht erreichbar.“</p>
+  <form method="post">{% csrf_token %}{{ form.as_p }}<button class="btn primaer">Speichern</button></form></div>
+<div class="karte"><h2>Hinweise</h2><table class="schlicht"><tr><th>Text</th><th>Zeitraum</th><th></th></tr>
+  {% for h in liste %}<tr><td>{% if h.art == 'warnung' %}⚠{% else %}ℹ{% endif %} {{ h.text }}{% if h.von <= jetzt and h.bis >= jetzt %} <strong>(sichtbar)</strong>{% endif %}</td>
+    <td>{{ h.von|date:"d.m. H:i" }} – {{ h.bis|date:"d.m. H:i" }}</td>
+    <td><form method="post">{% csrf_token %}<button class="btn klein" name="loeschen" value="{{ h.pk }}">Löschen</button></form></td></tr>
+  {% empty %}<tr><td colspan="3">Keine Hinweise.</td></tr>{% endfor %}</table></div>
+</div>
+{% endblock %}

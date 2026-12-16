@@ -1,0 +1,10 @@
+{% extends "touren/fahrer_basis.html" %}
+{% block titel %}PIN ändern{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>🔑 Eigene PIN festlegen</h1><div class="unter">{{ f.kuerzel }} · 4 bis 6 Ziffern, keine einfache Folge wie 1234</div></div></div>
+<form method="post" class="karte fahrer-form" autocomplete="off">{% csrf_token %}
+  <div class="feld"><label for="neu">Neue PIN</label><input type="password" id="neu" name="neu" inputmode="numeric" pattern="[0-9]*" maxlength="6" required class="fahrer-eingabe" autocomplete="new-password"></div>
+  <div class="feld"><label for="wiederholung">Neue PIN wiederholen</label><input type="password" id="wiederholung" name="wiederholung" inputmode="numeric" pattern="[0-9]*" maxlength="6" required class="fahrer-eingabe" autocomplete="new-password"></div>
+  <button class="btn primaer fahrer-knopf">PIN speichern</button>
+</form>
+{% endblock %}

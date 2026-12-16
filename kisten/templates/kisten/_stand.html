@@ -1,0 +1,11 @@
+{% load autivo %}
+<p><strong>{{ stand.fertig }} von {{ stand.gesamt }} Positionen</strong> vollständig gepackt{% if stand.kisten|length > 1 %} · {{ stand.kisten|length }} Kisten: {% for b in stand.kisten %}{{ b.kiste }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}</p>
+<div class="tabelle-rahmen"><table>
+  <thead><tr><th></th><th>Artikel</th><th class="zahl">gepackt / soll</th><th>in Kiste</th>{% if raus %}<th></th>{% endif %}</tr></thead>
+  <tbody>{% for z in stand.zeilen %}
+    <tr class="{% if not z.fertig %}kisten-fehlt{% endif %}"><td style="font-size:18px">{% if z.fertig %}✅{% elif z.gepackt %}🟡{% else %}⬜{% endif %}</td>
+      <td><strong>{{ z.artikel.artikelnummer }}</strong> {{ z.bezeichnung }}</td>
+      <td class="zahl">{{ z.gepackt|zahl }} / {{ z.soll|zahl }}</td><td>{{ z.kisten|join:", "|default:"–" }}</td>
+      {% if raus %}<td>{% if z.gepackt %}<form method="post">{% csrf_token %}<input type="hidden" name="kiste" value="{{ k.pk }}"><button class="btn-link" name="raus" value="{{ z.artikel.pk }}" title="Einen aus dieser Kiste herausnehmen">− 1</button></form>{% endif %}</td>{% endif %}</tr>
+  {% empty %}<tr><td colspan="5" class="leer">Keine Artikelpositionen im Auftrag.</td></tr>{% endfor %}</tbody>
+</table></div>

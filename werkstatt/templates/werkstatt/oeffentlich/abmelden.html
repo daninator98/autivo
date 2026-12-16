@@ -1,0 +1,18 @@
+{% extends "werkstatt/oeffentlich/basis.html" %}
+{% block titel %}Abmelden – {{ firma.name }}{% endblock %}
+{% block untertitel %}Nachrichten abbestellen{% endblock %}
+{% block oe_inhalt %}
+{% if fehler %}<div class="karte hinweis-rot">{{ fehler }}</div>{% endif %}
+<div class="karte">
+  {% if erledigt %}
+    <div class="hinweis-gruen karte">✅ Erledigt. Wir schicken {{ name }} keine Nachrichten mehr.</div>
+    <p class="gedimmt">Du kannst dich jederzeit wieder bei uns anmelden – sag uns einfach Bescheid.</p>
+  {% else %}
+    <p>Möchtest du keine Nachrichten mehr von <strong>{{ firma.name }}</strong> bekommen
+      (Terminbestätigungen, Erinnerungen, Reifenwechsel)?</p>
+    <form method="post" class="aktionen" style="margin-top:16px">{% csrf_token %}
+      <button class="btn primaer gross">Ja, keine Nachrichten mehr</button>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}

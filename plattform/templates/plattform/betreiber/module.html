@@ -1,0 +1,9 @@
+{% extends "plattform/betreiber/basis.html" %}
+{% block titel %}Module & Preise{% endblock %}
+{% block inhalt %}
+<h1>Module &amp; Preise</h1>
+<p class="gedimmt">Preise netto. Änderungen gelten sofort für neue Buchungen, den Preisrechner der Webseite und die nächste Abrechnung.</p>
+<form method="post">{% csrf_token %}
+<div class="abo-raster">{% for mod, f in formulare %}<div class="karte"><h2>{{ mod.name }} <small class="gedimmt">{{ mod.get_kategorie_display }} · {{ mod.schluessel }}</small></h2>{{ f.as_p }}</div>{% endfor %}</div>
+<p><button class="btn primaer">Alles speichern</button></p></form>
+{% endblock %}

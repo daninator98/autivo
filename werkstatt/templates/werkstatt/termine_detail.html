@@ -1,0 +1,55 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Termin {{ t.beginn|date:"d.m.Y H:i" }}{% endblock %}
+{% block inhalt %}
+<div class="kopf">
+  <div><h1>📅 {{ t.beginn|date:"D d.m.Y" }}, {{ t.beginn|time:"H:i" }}–{{ t.ende|time:"H:i" }}</h1>
+    <div class="unter">{{ t.arbeitsplatz }} · <span class="marke-status termin-{{ t.status }}">{{ t.get_status_display }}</span>
+      · {{ t.get_quelle_display }}{% if t.erstellt_von %} ({{ t.erstellt_von.get_full_name|default:t.erstellt_von.username }}){% endif %}</div></div>
+  <div class="aktionen">{% if auftrag %}<a class="btn primaer" href="{% url 'werkstatt:auftrag' auftrag.pk %}">🛠️ Werkstattauftrag {{ auftrag.nummer }}</a>{% endif %}<a class="btn" href="{% url 'werkstatt:termine' %}?tag={{ t.beginn|date:'Y-m-d' }}">Zum Kalender</a></div>
+</div>
+<div class="raster-2">
+  <div>
+    <div class="karte">
+      <table class="daten">
+        <tr><th>Kunde</th><td>{% if darf.theke %}<a href="{% url 'kunden:detail' t.kunde_id %}">{{ t.kunde.name }}</a>{% else %}{{ t.kunde.name }}{% endif %}
+          <br><span class="gedimmt">{{ t.kunde.mobil|default:t.kunde.telefon }} {{ t.kunde.email }}</span></td></tr>
+        <tr><th>Fahrzeug</th><td>{{ t.fahrzeug|default:"–" }}</td></tr>
+        <tr><th>Leistungen</th><td>{% for l in leistungen %}{{ l.name }} <span class="gedimmt">({{ l.dauer_min }} Min.)</span>{% if not forloop.last %}<br>{% endif %}{% endfor %}</td></tr>
+        {% if t.anliegen %}<tr><th>Anliegen</th><td class="pre">{{ t.anliegen }}</td></tr>{% endif %}
+        {% if t.reifensatz %}<tr><th>Reifen</th><td><a href="{% url 'werkstatt:reifen_detail' t.reifensatz_id %}">🛞 {{ t.reifensatz }}</a> · Platz <strong>{{ t.reifensatz.lagerort|default:"–" }}</strong></td></tr>{% endif %}
+      </table>
+    </div>
+    {% if aufgaben %}<div class="karte"><h2>Aufgaben</h2><table>
+      {% for a in aufgaben %}<tr><td>{% if a.erledigt_am %}✅{% else %}⏳{% endif %} {{ a.text }}<br><span class="gedimmt">fällig {{ a.faellig_am|date:"d.m.Y" }}{% if a.erledigt_am %} · erledigt {{ a.erledigt_am|date:"d.m. H:i" }}{% endif %}</span></td>
+        <td class="zahl">{% if not a.erledigt_am %}<form method="post" action="{% url 'werkstatt:aufgabe_erledigt' a.pk %}">{% csrf_token %}<input type="hidden" name="weiter" value="{{ request.get_full_path }}"><button class="btn klein erfolg">Erledigt</button></form>{% endif %}</td></tr>{% endfor %}
+    </table></div>{% endif %}
+    <div class="karte"><h2>Link für den Kunden</h2>
+      <p class="gedimmt">Damit kann der Kunde den Termin ansehen, verschieben oder stornieren (z. B. per WhatsApp schicken).</p>
+      <input type="text" readonly value="{{ kundenlink }}" onclick="this.select()">
+    </div>
+  </div>
+  <div>
+    {% if t.status == 'gebucht' or t.status == 'angefragt' %}
+    <div class="karte"><h2>Status</h2>
+      <form method="post">{% csrf_token %}
+        {% if t.status == 'angefragt' %}<button name="aktion" value="bestaetigen" class="btn gross primaer">✅ Anfrage bestätigen</button>{% endif %}
+        <button name="aktion" value="erledigt" class="btn gross">Erledigt</button>
+        <button name="aktion" value="nicht_erschienen" class="btn gross">Nicht erschienen</button>
+        <button name="aktion" value="storno" class="btn gross gefahr" onclick="return confirm('Termin stornieren?')">Stornieren</button>
+      </form>
+    </div>
+    <div class="karte"><h2>Verschieben</h2>
+      <form method="get" class="filter"><input type="date" name="tag" value="{{ tag|date:'Y-m-d'|default:'' }}" required style="width:auto"><button class="btn">Freie Zeiten</button></form>
+      {% if tag %}
+        {% if zeiten %}
+        <form method="post">{% csrf_token %}
+          <div class="zeit-wahl">{% for z in zeiten %}<label class="zeit-knopf"><input type="radio" name="zeit" value="{{ z.isoformat }}" required><span>{{ z|time:"H:i" }}</span></label>{% endfor %}</div>
+          <button name="aktion" value="verschieben" class="btn primaer" style="margin-top:10px">Verschieben</button>
+        </form>
+        {% else %}<p class="gedimmt">Am {{ tag|date:"d.m.Y" }} ist nichts frei.</p>{% endif %}
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

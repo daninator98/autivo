@@ -1,0 +1,18 @@
+<!DOCTYPE html>{% load static %}
+<html lang="de"><head><meta charset="utf-8"><title>Tastenkürzel Belegerfassung · Autivo</title>
+<style>
+  body { font: 13px/1.4 "Segoe UI", system-ui, sans-serif; margin: 24px; color: #1c2430; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  .tasten-tabelle { border-collapse: collapse; width: 100%; }
+  .tasten-tabelle th { text-align: left; background: #e8f0fb; padding: 6px 8px; font-size: 13px; }
+  .tasten-tabelle td { border-bottom: 1px solid #dde3ea; padding: 4px 8px; vertical-align: top; white-space: normal; }
+  .tasten-tabelle td:first-child { white-space: nowrap; width: 34%; } .tasten-tabelle td[colspan] { white-space: normal; }
+  kbd { border: 1px solid #9aa6b5; border-bottom-width: 2px; border-radius: 3px; padding: 0 4px; font: 12px Consolas, monospace; background: #f7f9fb; }
+  .gedimmt { color: #5d6b7c; font-size: 12px; }
+  @media print { button { display: none; } body { margin: 10mm; } }
+</style></head>
+<body>
+<h1>Autivo · Belegerfassung – Tastenkürzel</h1>
+<p class="gedimmt">Stand {% now "d.m.Y" %} · <button onclick="window.print()">⎙ Drucken</button></p>
+{% include "belege/_platz_tasten.html" %}
+</body></html>

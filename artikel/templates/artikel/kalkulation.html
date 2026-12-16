@@ -1,0 +1,35 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Kalkulation{% endblock %}
+{% block inhalt %}
+<div class="kopf">
+  <div><h1>Kalkulation</h1><div class="unter">VK-Vorschlag = (EK + Bezugskosten) × (1 + Aufschlag) × (1 + Teuerung), dann gerundet.
+    Stufen der Warengruppe gehen vor allgemeinen; je Stufe nach EK-Rabatt (wenn Listenpreis bekannt) oder EK-Betrag.
+    Bezugskosten und Teuerung stehen beim Lieferanten, Rundung und Standard-Aufschlag in den Firmendaten.</div></div>
+</div>
+<form method="post" class="karte">{% csrf_token %}
+  <h2>Aufschlag-Staffel</h2>
+  {{ formset.management_form }}
+  <div class="tabelle-rahmen"><table>
+    <thead><tr><th>Warengruppe</th><th>Art</th><th>bis</th><th>Aufschlag %</th><th>Entf.</th></tr></thead>
+    <tbody>{% for f in formset %}<tr><td>{{ f.id }}{{ f.warengruppe }}</td><td>{{ f.art }}</td><td>{{ f.bis_wert }}</td>
+      <td>{{ f.aufschlag_prozent }}{% for e in f.errors.values %}<div class="fehler">{{ e|join:" " }}</div>{% endfor %}</td>
+      <td>{% if f.instance.pk %}{{ f.DELETE }}{% endif %}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <datalist id="liste-warengruppen">{% for w in warengruppen %}<option value="{{ w }}">{% endfor %}</datalist>
+  <p class="gedimmt">Beispiel „nach EK-Betrag“: bis 5 € → 120 %, bis 20 € → 70 %, bis 100 € → 45 %, bis 99999 € → 30 %.</p>
+  <div class="aktionen"><button class="btn primaer">Speichern</button></div>
+</form>
+<div class="karte"><h2>Preisrundung</h2>
+  {% if rundung %}<table>{% for bis, raster, abzug in rundung %}<tr><td>bis {{ bis|euro }} brutto</td><td>auf {{ raster|euro }} aufrunden, minus {{ abzug|euro }}</td></tr>{% endfor %}</table>
+  {% else %}<p class="gedimmt">Keine Regeln – „schöne Preise“ enden auf ,90.</p>{% endif %}
+  {% if darf.chef %}<a class="btn klein" href="{% url 'firma' %}">In den Firmendaten ändern</a>{% endif %}
+</div>
+<div class="karte"><h2>Probe-Rechnung</h2>
+  <form method="get" class="filter" style="margin:0"><input type="search" name="artikel" value="{{ code }}" placeholder="Art.-Nr., EAN oder Herstellernr." data-scan="absenden">
+    <button class="btn">Rechnen</button></form>
+  {% if beispiel %}{% if beispiel.artikel %}{% with r=beispiel.rechnung a=beispiel.artikel %}
+    <p><strong>{{ a.artikelnummer }}</strong> {{ a.bezeichnung }}: EK {{ r.ek|euro }} → +{{ r.aufschlag|zahl }} % ({{ r.quelle }})
+      → <strong>{{ r.vk_netto|euro }} netto / {{ r.vk_brutto|euro }} brutto</strong>, Marge {{ r.marge|prozent }} · aktuell {{ a.vk_netto|euro }}</p>
+  {% endwith %}{% else %}<p class="fehler">Kein eindeutiger Artikel.</p>{% endif %}{% endif %}
+</div>
+{% endblock %}

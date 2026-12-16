@@ -1,0 +1,15 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Kisten-Etiketten</title>
+<style>
+  body { font-family: Arial, sans-serif; margin: 0; }
+  .blatt { display: grid; grid-template-columns: repeat(3, 70mm); grid-auto-rows: 37mm; }
+  .etikett { box-sizing: border-box; padding: 3mm; display: flex; align-items: center; gap: 3mm; border: 1px dashed #ccc; overflow: hidden; }
+  .etikett svg { width: 28mm; height: 28mm; flex: none; }
+  .nr { font-size: 26pt; font-weight: bold; letter-spacing: .5px; }
+  .klein { font-size: 9pt; color: #444; }
+  @media print { .etikett { border: 0; } .knopf { display: none; } @page { size: A4; margin: 10mm 0 0 0; } }
+</style></head><body>
+<p class="knopf" style="padding:8px"><button onclick="window.print()">Drucken</button> – A4, 3 × 8 Etiketten (70 × 37 mm). {{ liste|length }} Kisten.</p>
+<div class="blatt">{% for k, qr in liste %}
+  <div class="etikett">{{ qr|safe }}<div><div class="nr">{{ k.nummer }}</div><div class="klein">{% if k.bereich %}{{ k.bereich }}{% endif %}{% if k.farbe %} · {{ k.get_farbe_display }}{% endif %}</div></div></div>
+{% endfor %}</div>
+</body></html>

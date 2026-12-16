@@ -1,0 +1,12 @@
+django>=5.2,<6
+segno>=1.6,<2
+anthropic>=1,<2
+pypdf>=5,<7
+whitenoise>=6.6,<7
+waitress>=3,<4
+# Passwort-Hash Argon2 (Django-Standard dafür)
+argon2-cffi>=23.1,<26
+# PDF/ZUGFeRD; braucht Pango (Linux). Unter Windows meist nicht nutzbar -> PDF-Knöpfe aus
+weasyprint>=62,<70
+# Für den Echtbetrieb mit PostgreSQL zusätzlich:
+# psycopg[binary]>=3.2

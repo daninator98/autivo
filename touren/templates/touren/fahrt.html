@@ -1,0 +1,77 @@
+{% extends "base.html" %}{% load autivo static %}
+{% block titel %}{{ f }}{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>🗺️ {{ f }}</h1>
+  <div class="unter">{{ f.datum|date:"l, d.m.Y" }} · {{ f.get_status_display }} · Fahrer {{ fahrer_name|default:"– noch nicht zugeteilt –" }}{% if f.fahrzeug %} · 🚐 {{ f.fahrzeug.kennzeichen }}{% endif %}{% if f.gestartet_am %} · los {{ f.gestartet_am|date:"H:i" }}{% endif %}{% if f.beendet_am %} · zurück {{ f.beendet_am|date:"H:i" }}{% endif %}
+    {% if f.km_berechnet %} · berechnet {{ f.km_berechnet }} km / ca. {{ f.fahrzeit_min }} min{% endif %}{% if f.km_gps %} · GPS {{ f.km_gps }} km{% endif %}
+    {% if f.km_gefahren %} · gefahren {{ f.km_gefahren }} km ({{ f.km_start }} → {{ f.km_ende }}){% endif %}</div></div>
+  <div class="aktionen"><a class="btn" href="{% url 'touren:planung' %}?datum={{ f.datum|date:'Y-m-d' }}">Planung</a>
+    {% if navi %}<a class="btn" href="{{ navi }}" target="_blank" rel="noopener">🧭 Navigation</a>{% endif %}
+    <a class="btn" href="{% url 'touren:pickliste' f.pk %}" target="_blank">📋 Kommissionierliste</a>
+    {% if f.km_start is None %}<form method="post" style="display:inline">{% csrf_token %}<button class="btn" name="aktion" value="kisten" title="Jeder Stopp ohne Kiste bekommt die nächste freie Kiste">🧺 Kisten zuordnen</button></form>{% endif %}
+    <a class="btn" href="{% url 'touren:scannen' f.pk %}" title="Vollständigkeit vor der Abfahrt prüfen">📦 Belege{% if scan.kisten %} &amp; Kisten{% endif %} scannen{% if scan %} ({{ scan.gescannt }}/{{ scan.gesamt }}){% endif %}</a></div></div>
+{% if f.km_hinweis %}<div class="karte fahrer-warnung">⚠ {{ f.km_hinweis }}</div>{% endif %}
+
+<form method="post" class="karte">{% csrf_token %}<input type="hidden" name="aktion" value="kopf">
+  <div class="formular-raster" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
+    <div class="feld"><label for="name">Bezeichnung</label><input id="name" name="name" value="{{ f.name|default:f.titel }}"></div>
+    <div class="feld"><label for="fahrer">Fahrer</label><select id="fahrer" name="fahrer"><option value="">– offen –</option>
+      {% for u, name in fahrer_liste %}<option value="{{ u.pk }}" {% if u.pk == f.fahrer_id %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></div>
+    <div class="feld"><label for="datum">Datum</label><input type="date" id="datum" name="datum" value="{{ f.datum|date:'Y-m-d' }}" {% if f.km_start is not None %}disabled{% endif %}></div>
+    <div class="feld"><label for="fahrzeug">Fahrzeug</label><select id="fahrzeug" name="fahrzeug" {% if f.km_start is not None %}disabled{% endif %}><option value="">–</option>
+      {% for fz in fahrzeuge %}<option value="{{ fz.pk }}" {% if fz.pk == f.fahrzeug_id %}selected{% endif %}>{{ fz }}</option>{% endfor %}</select></div>
+    <div class="feld"><label for="start">Start</label><input id="start" name="start" value="{{ f.start_adresse }}" placeholder="{{ start }}"></div>
+    <div class="feld"><label for="ziel">Ziel</label><input id="ziel" name="ziel" value="{{ f.ziel_adresse }}" placeholder="{{ ziel }}"></div>
+  </div>
+  <button class="btn" style="margin-top:8px">Speichern</button>
+  <span class="gedimmt">Leer = Firmenadresse ({{ start }})</span>
+</form>
+
+<div class="aktionen" style="margin:10px 0">
+  {% if routen %}{% if f.status != 'fertig' %}<form method="post">{% csrf_token %}<button class="btn primaer" name="aktion" value="optimieren">⇅ Reihenfolge optimieren</button></form>{% endif %}
+  <form method="post">{% csrf_token %}<button class="btn" name="aktion" value="route">📏 Kilometer &amp; Fahrzeit berechnen</button></form>
+  {% else %}<span class="gedimmt">Routenberechnung nicht eingerichtet (Google-Maps-Schlüssel in daten/geheim.env).</span>{% endif %}
+</div>
+
+{% include "touren/_stoppliste.html" %}
+
+{% if planbar %}
+<details class="karte" open><summary><strong>📦 Offene Lieferungen &amp; Bestellungen einplanen ({{ planbar|length }})</strong></summary>
+  <p class="gedimmt">Lieferscheine/Rechnungen werden beim Kunden mit Unterschrift zugestellt. Aufträge kommen als Kundenstopp mit Beleg dazu (ein Stopp je Kunde).</p>
+  <form method="post">{% csrf_token %}<input type="hidden" name="aktion" value="einplanen">
+    <div class="tabelle-rahmen"><table><thead><tr><th></th><th>Kunde</th><th>Ort</th><th>Beleg</th><th>Datum</th></tr></thead>
+    <tbody>{% for b in planbar %}<tr><td><input type="checkbox" name="beleg" value="{{ b.pk }}" id="b{{ b.pk }}" aria-label="{{ b.nummer }} einplanen"></td>
+      <td><label for="b{{ b.pk }}">{{ b.kunde.name }}</label></td><td>{{ b.kunde.plz }} {{ b.kunde.ort }}</td>
+      <td><a href="{% url 'belege:detail' b.pk %}">{{ b.get_typ_display }} {{ b.nummer }}</a></td><td>{{ b.datum|date:"d.m." }}</td></tr>{% endfor %}</tbody></table></div>
+    <button class="btn primaer" style="margin-top:8px">Ausgewählte zur Fahrt hinzufügen</button>
+  </form>
+</details>
+{% endif %}
+
+{% if kundenbelege %}
+<details class="karte"><summary><strong>Lieferscheine/Aufträge einem Kundenstopp zuordnen</strong></summary>
+  {% for s in stopps %}{% if s.kunde_id and not s.erledigt %}
+  <form method="post" style="margin-top:10px">{% csrf_token %}<input type="hidden" name="aktion" value="belege"><input type="hidden" name="stopp" value="{{ s.pk }}">
+    <strong>{{ s.reihenfolge }}. {{ s.name }}</strong>
+    {% for k, liste in kundenbelege.items %}{% if k == s.pk %}{% for b in liste %}
+      <label style="display:block"><input type="checkbox" name="beleg" value="{{ b.pk }}" {% if b in s.belege.all %}checked disabled{% endif %}> {{ b.get_typ_display }} {{ b.nummer }} vom {{ b.datum|date:"d.m." }}</label>
+    {% empty %}<div class="gedimmt">Keine Belege der letzten 30 Tage.</div>{% endfor %}{% endif %}{% endfor %}
+    <button class="btn klein">Zuordnen</button></form>
+  {% endif %}{% endfor %}
+</details>
+{% endif %}
+
+{% if f.status != 'fertig' %}{% include "touren/_stopp_hinzufuegen.html" %}{% endif %}
+
+<h2>Nachweise</h2>
+<div class="tabelle-rahmen"><table>
+  <thead><tr><th>#</th><th>Ziel</th><th>Status / Zeit</th><th>Nachweis</th></tr></thead>
+  <tbody>{% for s in stopps %}{% if s.erledigt %}
+  <tr><td>{{ s.reihenfolge }}</td><td>{{ s.name }}<br><span class="gedimmt">{{ s.routen_adresse }}</span></td>
+    <td>{% if s.art == 'lieferung' %}{{ s.get_status_display }}{% else %}angekommen{% endif %}<br><span class="gedimmt">{{ s.angekommen_am|default:s.zeit|date:"d.m. H:i" }} · {{ s.fahrer|default:"" }}</span>{% if s.notiz %}<br><span class="gedimmt">{{ s.notiz }}</span>{% endif %}</td>
+    <td>{% if s.empfaenger %}Empfänger: {{ s.empfaenger }}<br>{% endif %}
+      {% if s.unterschrift %}<img src="{% url 'touren:stopp_datei' s.pk 'unterschrift' %}" alt="Unterschrift" style="max-height:60px;background:#fff;border:1px solid var(--linie)">{% endif %}
+      {% if s.foto %}<a href="{% url 'touren:stopp_datei' s.pk 'foto' %}" target="_blank">📷 Foto</a>{% endif %}</td></tr>
+  {% endif %}{% empty %}<tr><td colspan="4" class="leer">Noch nichts erledigt.</td></tr>{% endfor %}</tbody></table></div>
+<script src="{% static 'js/fahrer.js' %}"></script>
+{% endblock %}

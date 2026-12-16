@@ -1,0 +1,7 @@
+{% with n=request.resolver_match.url_name %}
+<div class="reiter">
+  <a href="{% url 'kisten:uebersicht' %}" class="{% if n == 'uebersicht' %}aktiv{% endif %}">Kisten</a>
+  <a href="{% url 'kisten:packen' %}" class="{% if n == 'packen' %}aktiv{% endif %}">📦 Packen (Scan)</a>
+  <a href="{% url 'kisten:leergut' %}" class="{% if n == 'leergut' %}aktiv{% endif %}">↩ Leergut</a>
+</div>
+{% endwith %}

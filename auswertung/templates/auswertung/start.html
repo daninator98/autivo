@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block titel %}Auswertungen{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>Auswertungen</h1><div class="unter">Lager, Umsatz, Einkauf und Listen – alles auch als CSV und zum Drucken.</div></div></div>
+{% include "auswertung/_reiter.html" %}
+<div class="raster">
+  <a class="karte" href="{% url 'auswertung:lagerwert' %}"><h2>📦 Lagerwert</h2><p class="gedimmt">Bestand × EK zu jedem Stichtag, je Warengruppe – z. B. für den Jahresabschluss.</p></a>
+  {% if darf.lager and not nur_steuerberater %}
+  <a class="karte" href="{% url 'auswertung:lageranalyse' %}"><h2>🐢 Lageranalyse &amp; Ladenhüter</h2><p class="gedimmt">Umschlag, Reichweite, ABC-Klassen und Teile, die nur Platz und Geld binden.</p></a>
+  <a class="karte" href="{% url 'auswertung:zaehlliste' %}"><h2>📋 Inventur-Zählliste</h2><p class="gedimmt">Je Lagerplatz drucken, mit oder ohne Sollbestand.</p></a>
+  {% endif %}
+  {% if darf.buero %}
+  <a class="karte" href="{% url 'auswertung:verdichtung' %}"><h2>📊 Umsatz verdichtet</h2><p class="gedimmt">Umsatz und Rohertrag nach Kunde, Gruppe, Vertreter, Warengruppe, Marke, Artikel oder Monat.</p></a>
+  <a class="karte" href="{% url 'auswertung:jahresvergleich' %}"><h2>📅 Mehrjahresvergleich</h2><p class="gedimmt">Umsatz je Monat über bis zu 6 Jahre – gesamt, je Kunde oder Warengruppe, mit „bis zum gleichen Tag“.</p></a>
+  <a class="karte" href="{% url 'auswertung:konditionen' %}"><h2>🚚 Einkaufskonditionen</h2><p class="gedimmt">Je Lieferant: Einkauf, Lieferzeit, Pünktlichkeit, Retouren und Preisposition.</p></a>
+  <a class="karte" href="{% url 'auswertung:provision' %}"><h2>🤝 Vertreter &amp; Provision</h2><p class="gedimmt">Außendienst je Kunde, Provision auf Umsatz oder Rohertrag.</p></a>
+  <a class="karte" href="{% url 'auswertung:bonus' %}"><h2>🎁 Jahresbonus</h2><p class="gedimmt">Bonusstaffeln je Kunde/Gruppe, Gutschrift mit einem Klick.</p></a>
+  <a class="karte" href="{% url 'belege:nein_verkaeufe' %}"><h2>🚫 Nein-Verkäufe</h2><p class="gedimmt">Was Kunden nicht kauften – mit entgangenem Umsatz.</p></a>
+  {% endif %}
+  {% if darf.theke %}
+  <a class="karte" href="{% url 'auswertung:kundenliste' %}"><h2>👥 Kundenliste</h2><p class="gedimmt">Gefiltert nach Gruppe, Vertreter, Typ – Druck und CSV.</p></a>
+  <a class="karte" href="{% url 'auswertung:preisliste' %}"><h2>🏷️ Preisliste für Kunden</h2><p class="gedimmt">Sortiment mit den Preisen des Kunden – zum Mitgeben oder Mailen.</p></a>
+  {% endif %}
+</div>
+{% endblock %}

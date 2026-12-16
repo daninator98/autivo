@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block titel %}Alle Apps{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>Alle Apps</h1><div class="unter">{{ anzahl }} Funktionen, die du nutzen darfst – nach Bereichen</div></div>
+  <div class="aktionen"><input type="search" id="alle-filter" placeholder="App suchen …" aria-label="App suchen" autocomplete="off"></div></div>
+{% for g in gruppen %}
+<section class="alle-gruppe" data-gruppe>
+  <h2><span class="gruppen-punkt farbe-{{ g.farbe }}" aria-hidden="true"></span>{{ g.name }}</h2>
+  <div class="alle-raster">
+    {% for a in g.apps %}<a class="alle-app{% if a.gesperrt %} app-gesperrt{% endif %}" href="{{ a.url }}" data-app="{{ a.schluessel }}" data-suche="{{ a.titel|lower }} {{ a.text|lower }}">
+      <span class="wechsel-bild farbe-{{ a.farbe }}" aria-hidden="true">{{ a.icon }}</span>
+      <span><strong>{{ a.titel }}{% if a.gesperrt %} 🔒{% elif a.nur_lesen %} 👁{% endif %}</strong><small>{% if a.gesperrt %}Nicht gebucht · <u>Jetzt dazubuchen</u>{% elif a.nur_lesen %}Gekündigt – nur lesen{% else %}{{ a.text }}{% endif %}</small></span></a>{% endfor %}
+  </div>
+</section>
+{% endfor %}
+<script>
+(function () {
+  var f = document.getElementById("alle-filter");
+  f.addEventListener("input", function () {
+    var q = f.value.trim().toLowerCase();
+    document.querySelectorAll("[data-gruppe]").forEach(function (g) {
+      var n = 0;
+      g.querySelectorAll(".alle-app").forEach(function (a) { var ja = !q || a.getAttribute("data-suche").indexOf(q) >= 0; a.hidden = !ja; if (ja) n++; });
+      g.hidden = !n;
+    });
+  });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block titel %}Einrichtung{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>Willkommen – in wenigen Schritten startklar</h1><div class="unter">Sie können jeden Schritt auch später erledigen.</div></div></div>
+{% if kaufen %}<div class="meldung success" style="max-width:720px">Sie haben <strong>{{ m.grundpaket.name }}</strong> gewählt.
+  Nach „Fertig“ geht es direkt zur Bezahlung – oder <a href="{% url 'plattform:abo' %}">jetzt gleich buchen</a>.</div>{% endif %}
+<div class="karte" style="max-width:720px">
+  <ol class="einrichtung-schritte">{% for s in schritte %}
+    <li><strong><a href="{{ s.url }}">{{ s.titel }}</a></strong><br><span class="gedimmt">{{ s.text }}</span></li>{% endfor %}</ol>
+  <form method="post">{% csrf_token %}<button class="btn primaer">{% if kaufen %}Fertig – weiter zur Bezahlung{% else %}Fertig – los geht's{% endif %}</button></form>
+</div>
+{% endblock %}

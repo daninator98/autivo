@@ -1,0 +1,11 @@
+{% extends "shop/laden/basis.html" %}
+{% block titel %}Anmelden{% endblock %}
+{% block inhalt %}
+<div class="sh-schmal"><h1>Anmelden</h1>
+{% if fehler %}<div class="sh-meldung error">{{ fehler }}</div>{% endif %}
+<form method="post" class="sh-box sh-felder">{% csrf_token %}<input type="hidden" name="weiter" value="{{ weiter }}">
+  <label>Benutzername oder E-Mail<input name="benutzer" autocomplete="username" required></label>
+  <label>Passwort<input type="password" name="passwort" autocomplete="current-password" required></label>
+  <button class="sh-knopf">Anmelden</button></form>
+<p>Noch kein Konto? <a href="/konto/registrieren/">Jetzt registrieren</a> · Geschäftskunden mit Portalzugang melden sich mit denselben Daten an.</p></div>
+{% endblock %}

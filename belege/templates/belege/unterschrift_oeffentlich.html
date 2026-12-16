@@ -1,0 +1,41 @@
+{% extends "werkstatt/oeffentlich/basis.html" %}{% load static autivo %}
+{% block titel %}Unterschrift – {{ firma.name }}{% endblock %}
+{% block untertitel %}{% if a.art == 'beleg' %}{{ b.get_typ_display }} {{ b.nummer }} bestätigen{% else %}Datenschutz &amp; Einwilligung{% endif %}{% endblock %}
+{% block oe_inhalt %}
+{% if fertig %}
+  <div class="karte" style="text-align:center;padding:30px">
+    <div style="font-size:48px">✅</div><h2>Vielen Dank, {{ fertig.name }}!</h2>
+    <p>Ihre Unterschrift wurde gespeichert.</p></div>
+  {% if zurueck %}<script>setTimeout(function () { history.go(-2); }, 1500);</script>{% endif %}
+  {% if tablet %}<script>setTimeout(function () { location.href = '{% url "belege:unterschrift_tablet" %}'; }, 3000);</script>{% endif %}
+{% elif not offen %}
+  <div class="karte"><p>Diese Unterschrift wurde bereits geleistet oder abgebrochen.</p></div>
+  {% if tablet %}<script>setTimeout(function () { location.href = '{% url "belege:unterschrift_tablet" %}'; }, 3000);</script>{% endif %}
+{% else %}
+<form method="post" class="karte">{% csrf_token %}
+  {% if fehler %}<p class="fehler">{{ fehler }}</p>{% endif %}
+  {% if a.art == 'beleg' %}
+    <h2 style="margin-top:0">{{ b.get_typ_display }} {{ b.nummer }}</h2>
+    <p class="gedimmt">vom {{ b.datum|date:"d.m.Y" }}{% if b.kunde %} · {{ b.kunde.name }}{% endif %}</p>
+    <table style="width:100%">
+      {% for p in positionen %}<tr><td class="zahl" style="width:4em">{{ p.menge|zahl }}</td><td>{{ p.bezeichnung }}{% if p.artikelnummer %} <span class="gedimmt">{{ p.artikelnummer }}</span>{% endif %}</td></tr>{% endfor %}
+    </table>
+    <p style="text-align:right"><strong>Summe {{ b.summe_brutto|euro }}</strong> <span class="gedimmt">inkl. MwSt.</span></p>
+    <p><strong>{{ text }}</strong></p>
+  {% else %}
+    <h2 style="margin-top:0">Datenschutz &amp; Benachrichtigungen</h2>
+    <p>Ich habe die Datenschutzhinweise von {{ firma.name }} erhalten.</p>
+    <p>Ich möchte über Angebote, Aktionen und Erinnerungen (z. B. Reifenwechsel, Service) informiert werden per:</p>
+    {% for k, t in kanaele %}<label style="display:block;margin:6px 0;font-size:18px"><input type="checkbox" name="kanal" value="{{ k }}" style="width:22px;height:22px"> {{ t }}</label>{% endfor %}
+    <p class="gedimmt">Ohne Häkchen bekommen Sie nur Nachrichten zu Ihren Aufträgen (z. B. „Fahrzeug fertig“). Die Einwilligung können Sie jederzeit widerrufen.</p>
+  {% endif %}
+  <label>Ihr Name<input type="text" name="name" value="{{ name_vorschlag }}" required maxlength="100" autocomplete="name"></label>
+  <p style="margin:12px 0 4px">Unterschrift</p>
+  <canvas class="unterschrift-feld" data-ziel="unterschrift" style="height:200px" aria-label="Unterschriftenfeld"></canvas>
+  <input type="hidden" name="unterschrift" id="unterschrift">
+  <div style="display:flex;gap:10px;margin-top:12px"><button type="button" class="btn" data-unterschrift-weg>Löschen</button>
+    <button class="btn primaer" style="flex:1">Unterschreiben</button></div>
+</form>
+<script src="{% static 'js/unterschrift.js' %}"></script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,12 @@
+<div class="kopf">
+  <div><h1>Lager</h1></div>
+  <div class="aktionen">
+    <a class="btn" href="{% url 'lager:inventur' %}">Inventur erfassen</a>
+    <a class="btn primaer" href="{% url 'lager:buchung' %}">+ Lagerbuchung</a>
+  </div>
+</div>
+<div class="reiter">
+  <a href="{% url 'lager:journal' %}" class="{% if request.resolver_match.url_name == 'journal' %}aktiv{% endif %}">Bewegungsjournal</a>
+  <a href="{% url 'lager:mindestbestand' %}" class="{% if request.resolver_match.url_name == 'mindestbestand' %}aktiv{% endif %}">Unter Mindestbestand</a>
+  <a href="{% url 'lager:plaetze' %}" class="{% if request.resolver_match.url_name == 'plaetze' %}aktiv{% endif %}">Lagerplätze</a>
+</div>

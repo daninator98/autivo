@@ -1,0 +1,11 @@
+{% load autivo %}<div class="dash-zahlen">
+  <div class="kennzahl {% if d.null_anzahl %}warnung{% endif %}"><div class="titel">Bestand 0</div><div class="wert">{{ d.null_anzahl }}</div><div class="gedimmt">Lagerartikel ausverkauft</div></div>
+  <div class="kennzahl {% if d.unter_min_anzahl %}warnung{% endif %}"><div class="titel">Unter Mindestbestand</div><div class="wert">{{ d.unter_min_anzahl }}</div>
+    <div class="gedimmt">von {{ d.aktiv }} aktiven Artikeln</div></div>
+</div>
+<table>
+  {% for a in d.unter_min %}
+    <tr><td><a href="{% url 'artikel:detail' a.pk %}">{{ a.artikelnummer }}</a></td><td>{{ a.bezeichnung|truncatechars:28 }}</td>
+      <td class="zahl minus">{{ a.lagerbestand|zahl }} / {{ a.mindestbestand|zahl }}</td></tr>
+  {% empty %}<tr><td class="gedimmt">Alle Artikel ausreichend am Lager.</td></tr>{% endfor %}
+</table>

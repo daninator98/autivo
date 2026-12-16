@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block titel %}Benachrichtigungen{% endblock %}
+{% block inhalt %}
+<div class="kopf">
+  <div><h1>💬 Benachrichtigungen</h1>
+    <div class="unter">{{ wartend }} warten auf Versand{% if fehler %} · <span class="minus">{{ fehler }} mit Fehler</span>{% endif %}</div></div>
+  <div class="aktionen">{% if darf.buero %}<form method="post" action="{% url 'werkstatt:nachrichten_senden' %}">{% csrf_token %}
+    <button class="btn primaer">Fällige jetzt senden</button></form>{% endif %}</div>
+</div>
+{% if not smtp %}<div class="karte hinweis-gelb">E-Mail-Versand ist noch nicht eingerichtet: Nachrichten landen als Datei in
+  <code>daten/mails</code>. Für echten Versand <code>AUTIVO_SMTP_HOST</code> usw. in <code>daten/geheim.env</code> eintragen.</div>{% endif %}
+{% if not whatsapp_bereit %}<div class="karte gedimmt">WhatsApp ist nicht eingerichtet – Kunden mit WhatsApp bekommen stattdessen eine E-Mail
+  (falls Adresse vorhanden). SMS ist noch nicht angebunden und weicht ebenfalls auf E-Mail aus.</div>{% endif %}
+<div class="raster-2">
+  <div class="karte">
+    <h2>Versandprotokoll</h2>
+    <form method="get" class="aktionen" style="margin-bottom:10px">
+      <select name="status" onchange="this.form.submit()"><option value="">alle</option>
+        {% for w, t in status_wahl %}<option value="{{ w }}" {% if w == status %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
+    </form>
+    <div class="tabelle-rahmen"><table>
+      <thead><tr><th>Wann</th><th>Kunde</th><th>Anlass</th><th>Kanal</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for n in liste %}
+        <tr><td><a href="{% url 'werkstatt:nachricht' n.pk %}">{{ n.erstellt|date:"d.m. H:i" }}</a>{% if n.senden_ab and n.status == 'wartend' %}<br><span class="gedimmt">ab {{ n.senden_ab|date:"d.m. H:i" }}</span>{% endif %}</td>
+          <td><a href="{% url 'kunden:detail' n.kunde.pk %}">{{ n.kunde.name }}</a></td>
+          <td>{{ n.get_ausloeser_display }}</td><td>{{ n.get_kanal_display }}</td>
+          <td><span class="marke-status nachricht-{{ n.status }}">{{ n.get_status_display }}</span>
+            {% if n.fehler %}<br><span class="gedimmt klein-text">{{ n.fehler|truncatechars:70 }}</span>{% endif %}
+            {% if n.status == 'fehler' and darf.buero %}<form method="post" action="{% url 'werkstatt:nachricht_erneut' n.pk %}">{% csrf_token %}<button class="btn klein">Erneut</button></form>{% endif %}</td></tr>
+      {% empty %}<tr><td colspan="5" class="leer">Noch keine Nachrichten.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </div>
+  <div class="karte">
+    <h2>Vorlagen</h2>
+    <table>
+      {% for v in vorlagen %}
+        <tr><td>{% if darf.buero %}<a href="{% url 'werkstatt:nachricht_vorlage' v.pk %}">{{ v }}</a>{% else %}{{ v }}{% endif %}
+          {% if not v.aktiv %} <span class="gedimmt">(aus)</span>{% endif %}<br><span class="gedimmt">{{ v.betreff }}</span></td>
+          <td>{% if v.whatsapp_vorlage %}WhatsApp ✓{% endif %}</td></tr>
+      {% endfor %}
+    </table>
+    <p class="gedimmt klein-text">Service-Nachrichten (Termin, fertig, Zusatzarbeit) gehen über den Kontaktkanal des Kunden.
+      Saison-Erinnerungen und Profil-Hinweise nur mit Einwilligung. Jede Nachricht hat einen Abmeldelink.</p>
+  </div>
+</div>
+{% endblock %}

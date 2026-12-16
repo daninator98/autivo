@@ -1,0 +1,41 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Bestandsplanung{% endblock %}
+{% block inhalt %}
+<div class="kopf">
+  <div><h1>Bestandsplanung</h1>
+    <div class="unter">Vorschlag aus dem Absatz der letzten {{ tage }} Tage: Mindestbestand deckt Lieferzeit + 3 Tage,
+      Idealbestand Lieferzeit + {{ reichweite }} Tage (Reichweite in den Firmendaten). Saisonfaktoren gelten beim Bestellen.</div></div>
+  <div class="aktionen"><a class="btn" href="{% url 'einkauf:vorschlag' %}">Bestellvorschlag</a></div>
+</div>
+<form class="filter" method="get">
+  <select name="tage" aria-label="Zeitraum">
+    <option value="90"{% if tage == 90 %} selected{% endif %}>letzte 90 Tage</option>
+    <option value="180"{% if tage == 180 %} selected{% endif %}>letzte 180 Tage</option>
+    <option value="365"{% if tage == 365 %} selected{% endif %}>letzte 365 Tage</option>
+  </select>
+  <select name="warengruppe" aria-label="Warengruppe"><option value="">Alle Warengruppen</option>{% for w in warengruppen %}<option{% if request.GET.warengruppe == w %} selected{% endif %}>{{ w }}</option>{% endfor %}</select>
+  <select name="hersteller" aria-label="Hersteller"><option value="">Alle Hersteller</option>{% for h in hersteller %}<option{% if request.GET.hersteller == h %} selected{% endif %}>{{ h }}</option>{% endfor %}</select>
+  <button class="btn">Berechnen</button>
+</form>
+<form method="post">{% csrf_token %}<input type="hidden" name="tage" value="{{ tage }}">
+<div class="tabelle-rahmen">
+<table>
+  <thead><tr><th><input type="checkbox" aria-label="alle" onclick="document.querySelectorAll('input[name=uebernehmen]').forEach(c=>c.checked=this.checked)"></th>
+    <th>Artikel</th><th class="zahl">Absatz</th><th class="zahl">Ø / Monat</th><th class="zahl">Lieferzeit</th><th class="zahl">Bestand</th>
+    <th class="zahl">Mindest jetzt → neu</th><th class="zahl">Ideal jetzt → neu</th><th>Saison</th></tr></thead>
+  <tbody>
+  {% for z in zeilen %}<tr>
+    <td>{% if z.geaendert %}<input type="checkbox" name="uebernehmen" value="{{ z.artikel.pk }}" aria-label="übernehmen">{% endif %}</td>
+    <td><a href="{% url 'artikel:detail' z.artikel.pk %}">{{ z.artikel.artikelnummer }}</a> {{ z.artikel.bezeichnung }}</td>
+    <td class="zahl">{{ z.absatz|zahl }}</td><td class="zahl">{{ z.tagesabsatz|monatlich|zahl }}</td><td class="zahl">{{ z.lieferzeit }} T.</td>
+    <td class="zahl">{{ z.artikel.bestand|zahl }}</td>
+    <td class="zahl">{{ z.artikel.mindestbestand|zahl }} → <strong>{{ z.mindest|zahl }}</strong></td>
+    <td class="zahl">{{ z.artikel.idealbestand|zahl }} → <strong>{{ z.ideal|zahl }}</strong></td>
+    <td class="gedimmt">{% if z.artikel.saison_monate %}{{ z.artikel.saison_monate }} × {{ z.artikel.saison_faktor|zahl }}{% endif %}</td>
+  </tr>{% empty %}<tr><td colspan="9" class="leer">Keine Artikel mit Absatz oder Mindestbestand im Zeitraum.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% if zeilen %}<p><button class="btn primaer">Ausgewählte übernehmen</button></p>{% endif %}
+</form>
+{% endblock %}

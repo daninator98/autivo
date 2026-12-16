@@ -1,0 +1,10 @@
+{% extends "plattform/betreiber/basis.html" %}
+{% block inhalt %}
+<div class="karte plattform-hinweis"><h1>Betreiber-Anmeldung</h1>
+  {% if fehler %}<p class="meldung error">{{ fehler }}</p>{% endif %}
+  <form method="post" style="text-align:left">{% csrf_token %}
+    <div class="feld"><label>Benutzername <input name="benutzername" autocomplete="username" required autofocus></label></div>
+    <div class="feld"><label>Passwort <input type="password" name="passwort" autocomplete="current-password" required></label></div>
+    <button class="btn primaer">Weiter</button></form>
+  <p class="gedimmt">Getrennt vom normalen Autivo-Login. Danach folgt der Code aus der Authenticator-App.</p></div>
+{% endblock %}

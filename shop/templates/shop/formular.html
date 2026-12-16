@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block titel %}Shop – {{ titel }}{% endblock %}
+{% block inhalt %}
+{% include "shop/_kopf.html" %}
+<form method="post" enctype="multipart/form-data" class="karte formular">{% csrf_token %}<h2>{{ titel }}</h2>
+  {% if aktiv == 'recht' %}<p class="gedimmt">Texte bitte von Ihrem Anwalt bzw. einem Rechtstexte-Dienst übernehmen. Autivo liefert keine Rechtsberatung und keine fertigen Rechtstexte.</p>{% endif %}
+  {% if aktiv == 'zahlung' %}<p class="gedimmt">Bei Online-Zahlung geht das Geld direkt an Ihre Firma (verbundenes Konto bei Stripe bzw. Mollie). Solange Autivo noch keinen Plattform-Zugang beim Anbieter hat, läuft die Zahlung im Testmodus (Simulation, kein Geld). Rechnung nur für Kunden mit Haken „Shop: Kauf auf Rechnung erlaubt“, Lastschrift nur mit aktivem SEPA-Mandat.</p>{% endif %}
+  {{ form.as_p }}
+  <button class="btn primaer">Speichern</button></form>
+{% endblock %}

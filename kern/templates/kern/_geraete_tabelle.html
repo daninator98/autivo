@@ -1,0 +1,13 @@
+<div class="tabelle-rahmen"><table>
+  <thead><tr><th>Gerät</th><th>Plattform</th><th>Angemeldet</th><th>Zuletzt benutzt</th><th>Status</th>{% if abmeldbar %}<th></th>{% endif %}</tr></thead>
+  <tbody>
+  {% for g in liste %}<tr>
+    <td><strong>{{ g.name }}</strong>{% if dieses == g.pk %} <span class="gedimmt">(dieses Gerät)</span>{% endif %}{% if g.app_version %}<br><span class="gedimmt">Version {{ g.app_version }}</span>{% endif %}</td>
+    <td>{{ g.get_plattform_display }}{% if g.push_token %} <span title="Push-Benachrichtigungen aktiv">🔔</span>{% endif %}</td>
+    <td>{{ g.angelegt_am|date:"d.m.Y H:i" }}</td>
+    <td>{{ g.zuletzt_am|date:"d.m.Y H:i"|default:"–" }}</td>
+    <td>{% if g.widerrufen_am %}abgemeldet {{ g.widerrufen_am|date:"d.m.Y" }}{% elif g.aktiv %}aktiv bis {{ g.laeuft_ab|date:"d.m.Y" }}{% else %}abgelaufen{% endif %}</td>
+    {% if abmeldbar %}<td>{% if g.aktiv %}<form method="post">{% csrf_token %}<button class="btn klein" name="geraet" value="{{ g.pk }}" title="Nur dieses Gerät abmelden">Abmelden</button></form>{% endif %}</td>{% endif %}
+  </tr>{% empty %}<tr><td colspan="6" class="leer">Noch keine Geräte – PC-Programm oder App installieren und anmelden.</td></tr>{% endfor %}
+  </tbody>
+</table></div>

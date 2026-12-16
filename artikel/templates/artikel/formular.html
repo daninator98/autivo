@@ -1,0 +1,138 @@
+{% extends basis|default:"base.html" %}{% load autivo %}
+{% block titel %}{{ titel }}{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>{{ titel }}</h1></div></div>
+<form method="post" enctype="multipart/form-data" id="artikel-form">
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="fehlerliste">{{ form.non_field_errors }}</div>{% endif %}
+
+  <div class="karte" id="kalkulation">
+    <h2>Preise{% intern %} &amp; Kalkulation{% endintern %}</h2>
+    {% intern %}<p class="gedimmt klein-text">Gespeichert werden EK netto, VK netto und MwSt. Alles andere rechnet sich mit –
+      tippe wahlweise netto, brutto, Aufschlag oder Marge ein.</p>{% endintern %}
+    <div class="kalk"{% intern %} data-intern="1" data-mindestmarge="{{ mindestmarge }}"{% endintern %}>
+      {% for name in preisfelder %}{% for feld in form %}{% if feld.name == name %}
+        <div class="feld">
+          <label for="{{ feld.id_for_label }}">{{ feld.label }}</label>
+          {% if name == "steuersatz" %}{{ feld }}{% else %}{{ feld.as_widget }}{% endif %}
+          {% for f in feld.errors %}<div class="fehler">{{ f }}</div>{% endfor %}
+        </div>
+      {% endif %}{% endfor %}{% endfor %}
+    </div>
+    {% intern %}
+    <div class="kalk-ergebnis" aria-live="polite">
+      <div>Rohertrag<strong id="k-rohertrag">–</strong></div>
+      <div>Marge<strong id="k-marge">–</strong></div>
+      <div>Aufschlag<strong id="k-aufschlag">–</strong></div>
+    </div>
+    <div class="kalk-warnung" id="k-warnung" hidden></div>
+    {% endintern %}
+  </div>
+
+  <div class="karte">
+    <h2>Artikeldaten</h2>
+    {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
+    <div class="formular-raster">
+    {% for feld in form.visible_fields %}{% if feld.name not in preisfelder %}
+      <div class="feld{% if feld.field.widget.input_type == 'checkbox' %} checkbox{% endif %}">
+        {% if feld.field.widget.input_type == 'checkbox' %}<label>{{ feld }} {{ feld.label }}</label>
+        {% else %}<label for="{{ feld.id_for_label }}">{{ feld.label }}{% if feld.field.required %} *{% endif %}</label>{{ feld }}{% endif %}
+        {% if feld.help_text %}<div class="hilfe">{{ feld.help_text }}</div>{% endif %}
+        {% for f in feld.errors %}<div class="fehler">{{ f }}</div>{% endfor %}
+      </div>
+    {% endif %}{% endfor %}
+    </div>
+    <div class="aktionen">
+      <button type="submit" class="btn primaer">Speichern</button>
+      {% if inline %}<button type="button" class="btn" data-inline-schliessen>Abbrechen</button>{% elif zurueck %}<a class="btn" href="{{ zurueck }}">Abbrechen</a>{% endif %}
+    </div>
+  </div>
+</form>
+
+<script>
+/* Live-Rechnung netto/brutto in ganzen Cent (BigInt, keine Kommazahlen), kaufmännisch gerundet wie auf dem Server. */
+(function () {
+  var box = document.querySelector(".kalk");
+  if (!box) return;
+  {% if intern %}var grenze = parseHundertstel(box.dataset.mindestmarge || "10");{% endif %}
+  function el(n) { return document.getElementById("id_" + n); }
+  var F = {vkN: el("vk_netto"), vkB: el("vk_brutto"), satz: el("steuersatz"){% if intern %},
+           ekN: el("ek_netto"), ekB: el("ek_brutto"), auf: el("aufschlag"), mar: el("marge"){% endif %}};
+
+  // "12,5" -> 1250n (Hundertstel); leer/ungültig -> null
+  function parseHundertstel(t) {
+    t = String(t || "").trim().replace(/\s/g, "").replace(",", ".");
+    var m = /^(-?)(\d*)(?:\.(\d*))?$/.exec(t);
+    if (!m || (m[2] === "" && !m[3])) return null;
+    var frac = ((m[3] || "") + "00");
+    var rest = frac.slice(2);
+    var v = BigInt(m[2] || "0") * 100n + BigInt(frac.slice(0, 2));
+    if (rest && rest[0] >= "5") v += 1n;  // kaufmännisch auf 2 Stellen
+    return m[1] ? -v : v;
+  }
+  function rundDiv(a, b) {  // a/b kaufmännisch gerundet, b > 0
+    var neg = a < 0n; if (neg) a = -a;
+    var q = (2n * a + b) / (2n * b);
+    return neg ? -q : q;
+  }
+  function fmt(h) {  // Hundertstel -> "1234,56"
+    if (h === null) return "";
+    var neg = h < 0n; if (neg) h = -h;
+    var s = (h / 100n).toString() + "," + (h % 100n).toString().padStart(2, "0");
+    return (neg ? "-" : "") + s;
+  }
+  function fmtEuro(h) { return h === null ? "–" : fmt(h).replace(/\B(?=(\d{3})+,)/g, ".") + " €"; }
+  function fmtProzent(z) { // z in Zehntel-Prozent
+    if (z === null) return "–";
+    var neg = z < 0n; if (neg) z = -z;
+    return (neg ? "-" : "") + (z / 10n) + "," + (z % 10n) + " %";
+  }
+  function satzBp() { return parseHundertstel(F.satz.value) || 0n; } // 19,00 % -> 1900
+  function brutto(n) { return n === null ? null : rundDiv(n * (10000n + satzBp()), 10000n); }
+  function netto(b) { return b === null ? null : rundDiv(b * 10000n, 10000n + satzBp()); }
+  function wert(f) { return f ? parseHundertstel(f.value) : null; }
+  function setze(f, h) { if (f && document.activeElement !== f) f.value = fmt(h); }
+
+  {% if intern %}
+  function kennzahlen() {
+    var ek = wert(F.ekN) || 0n, vk = wert(F.vkN);
+    var roh = vk === null ? null : vk - ek;
+    var marge = (vk && vk !== 0n) ? rundDiv((vk - ek) * 1000n, vk) : null;     // Zehntel-%
+    var auf = (vk !== null && ek !== 0n) ? rundDiv((vk - ek) * 1000n, ek) : null;
+    document.getElementById("k-rohertrag").textContent = fmtEuro(roh);
+    document.getElementById("k-marge").textContent = fmtProzent(marge);
+    document.getElementById("k-aufschlag").textContent = fmtProzent(auf);
+    if (document.activeElement !== F.mar) F.mar.value = marge === null ? "" : fmt(marge * 10n).replace(/0$/, "");
+    if (document.activeElement !== F.auf) F.auf.value = auf === null ? "" : fmt(auf * 10n).replace(/0$/, "");
+    var w = document.getElementById("k-warnung"), text = "";
+    if (vk !== null && vk < ek) text = "VK liegt unter dem EK – Verlust bei jedem Verkauf!";
+    else if (marge !== null && ek !== 0n && marge * 10n < grenze) text = "Marge " + fmtProzent(marge) + " liegt unter der Mindestmarge von " + fmtProzent(grenze / 10n) + ".";
+    w.textContent = text; w.hidden = !text;
+    F.mar.classList.toggle("preis-warnung", !!text);
+  }
+
+  {% else %}
+  function kennzahlen() {}
+  {% endif %}
+  var regeln = {
+    vkN: function () { setze(F.vkB, brutto(wert(F.vkN))); },
+    vkB: function () { setze(F.vkN, netto(wert(F.vkB))); },
+    satz: function () { setze(F.vkB, brutto(wert(F.vkN))); {% if intern %}setze(F.ekB, brutto(wert(F.ekN)));{% endif %} }
+  };
+  {% if intern %}
+  regeln.ekN = function () { setze(F.ekB, brutto(wert(F.ekN))); };
+  regeln.ekB = function () { setze(F.ekN, netto(wert(F.ekB))); };
+  regeln.auf = function () { var ek = wert(F.ekN), a = wert(F.auf); if (ek === null || a === null) return;
+    var vk = rundDiv(ek * (10000n + a), 10000n); setze(F.vkN, vk); setze(F.vkB, brutto(vk)); };
+  regeln.mar = function () { var ek = wert(F.ekN), m = wert(F.mar); if (ek === null || m === null || m >= 10000n) return;
+    var vk = rundDiv(ek * 10000n, 10000n - m); setze(F.vkN, vk); setze(F.vkB, brutto(vk)); };
+  {% endif %}
+  Object.keys(regeln).forEach(function (k) {
+    if (!F[k]) return;
+    F[k].addEventListener(k === "satz" ? "change" : "input", function () { regeln[k](); kennzahlen(); });
+    F[k].addEventListener("blur", function () { kennzahlen(); });
+  });
+  kennzahlen();
+})();
+</script>
+{% endblock %}

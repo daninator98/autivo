@@ -1,0 +1,97 @@
+/* Autivo Shop – eigenes, schlichtes Design; Farben kommen aus dem Firmen-Design (CSS-Variablen --haupt, --akzent). */
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; font-family: var(--schrift, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif); color: #1f2937; background: #f6f7f9; line-height: 1.45; }
+a { color: var(--blau, #1f5fae); }
+h1 { font-size: 1.6rem; margin: 18px 0 12px; } h2 { font-size: 1.2rem; margin: 22px 0 10px; }
+.sh-innen { max-width: 1240px; margin: 0 auto; padding: 0 16px; }
+.sh-vorschau { background: #fde68a; color: #4a3500; text-align: center; padding: 6px 10px; font-size: 14px; }
+.sh-kopf { background: var(--haupt, #1f5fae); color: var(--haupt-text, #fff); box-shadow: 0 2px 6px #0002; position: sticky; top: 0; z-index: 5; }
+.sh-kopf-zeile { display: flex; align-items: center; gap: 16px; padding-top: 10px; padding-bottom: 10px; }
+.sh-logo { color: inherit; text-decoration: none; font-size: 1.25rem; flex: none; }
+.sh-logo img { max-height: 46px; max-width: 200px; display: block; background: #fff; border-radius: 6px; padding: 3px; }
+.sh-suche { flex: 1; display: flex; min-width: 0; }
+.sh-suche input { flex: 1; min-width: 0; font-size: 16px; padding: 11px 14px; border: 0; border-radius: 8px 0 0 8px; }
+.sh-suche button { border: 0; padding: 0 18px; border-radius: 0 8px 8px 0; background: var(--akzent, #f59e0b); color: var(--akzent-text, #111); font-weight: 600; cursor: pointer; }
+.sh-symbole { display: flex; gap: 14px; flex: none; }
+.sh-symbole a { color: inherit; text-decoration: none; display: flex; flex-direction: column; align-items: center; font-size: 20px; position: relative; }
+.sh-symbole span { font-size: 12px; }
+.sh-korb b { position: absolute; top: -6px; right: -4px; background: var(--akzent, #f59e0b); color: var(--akzent-text, #111); border-radius: 10px; font-size: 11px; padding: 0 6px; }
+.sh-fahrzeug { padding-bottom: 10px; }
+.sh-fz { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 14px; }
+.sh-fz input { padding: 6px; border-radius: 6px; border: 0; } .sh-fz a { color: inherit; }
+main.sh-innen { padding-top: 8px; padding-bottom: 40px; min-height: 60vh; }
+.sh-meldung { padding: 10px 14px; border-radius: 8px; margin: 10px 0; background: #e7f6ec; border-left: 5px solid #2e9e5b; }
+.sh-meldung.error { background: #fdecec; border-color: #d33; }
+.sh-banner { background: linear-gradient(135deg, var(--haupt, #1f5fae), var(--seite, #18212d)); color: #fff; background-size: cover; background-position: center;
+  border-radius: 12px; padding: 34px 28px; margin: 16px 0; }
+.sh-banner h1 { margin: 0 0 6px; font-size: 2rem; } .sh-banner p { margin: 0 0 12px; font-size: 1.1rem; }
+.sh-knopf { display: inline-block; background: var(--akzent, #f59e0b); color: var(--akzent-text, #111); border: 0; border-radius: 8px; padding: 10px 18px;
+  font-weight: 600; text-decoration: none; cursor: pointer; font-size: 15px; }
+.sh-knopf.hell { background: #fff; color: #1f2937; border: 1px solid #d1d5db; }
+.sh-knopf.gross { width: 100%; font-size: 17px; padding: 14px; margin-top: 10px; }
+.sh-link { background: none; border: 0; color: var(--blau, #1f5fae); cursor: pointer; padding: 4px 0; font-size: 14px; }
+.sh-kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+.sh-kachel { background: #fff; border-radius: 10px; padding: 18px 14px; text-decoration: none; color: inherit; box-shadow: 0 1px 3px #0001; border-top: 4px solid var(--haupt, #1f5fae); }
+.sh-kachel span { display: block; font-size: 13px; color: #6b7280; }
+.sh-raster.kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+.sh-raster.liste { display: flex; flex-direction: column; gap: 10px; }
+.sh-karte { background: #fff; border-radius: 10px; box-shadow: 0 1px 3px #0001; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.sh-raster.liste .sh-karte { flex-direction: row; align-items: center; }
+.sh-bild { display: grid; place-items: center; height: 150px; background: #f3f4f6; border-radius: 8px; overflow: hidden; text-decoration: none; font-size: 40px; }
+.sh-raster.liste .sh-bild { width: 110px; height: 90px; flex: none; }
+.sh-bild img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.sh-karte-text { flex: 1; min-width: 0; }
+.sh-titel { font-weight: 600; color: inherit; text-decoration: none; display: block; }
+.sh-grau { color: #6b7280; font-size: 13px; }
+.sh-ampel { font-size: 13px; display: inline-flex; align-items: center; gap: 6px; }
+.sh-ampel i { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+.sh-gruen i { background: #16a34a; } .sh-gelb i { background: #eab308; } .sh-rot i { background: #dc2626; }
+.sh-preis { font-weight: 700; font-size: 1.15rem; } .sh-preis.gross { font-size: 1.9rem; }
+.sh-preis small { font-weight: 400; font-size: 12px; color: #6b7280; } .sh-rabatt { color: #b45309 !important; }
+.sh-legen { display: flex; gap: 6px; margin-top: 6px; }
+.sh-legen input { width: 64px; padding: 8px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 16px; }
+.sh-legen button { flex: 1; border: 0; border-radius: 8px; background: var(--haupt, #1f5fae); color: var(--haupt-text, #fff); font-size: 16px; cursor: pointer; padding: 8px 12px; }
+.sh-filter { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; background: #fff; padding: 10px 12px; border-radius: 10px; }
+.sh-filter select { padding: 6px; border-radius: 6px; }
+.sh-umschalter button { border: 1px solid #d1d5db; background: #fff; padding: 4px 10px; cursor: pointer; font-size: 16px; }
+.sh-umschalter button.aktiv { background: var(--haupt, #1f5fae); color: var(--haupt-text, #fff); }
+.sh-detail { display: grid; grid-template-columns: 1fr 1.2fr 0.9fr; gap: 22px; margin-top: 14px; align-items: start; }
+.sh-detail-bild { background: #fff; border-radius: 10px; display: grid; place-items: center; min-height: 300px; font-size: 70px; }
+.sh-detail-bild img { max-width: 100%; max-height: 420px; }
+.sh-eigenschaften th { text-align: left; color: #6b7280; font-weight: 400; padding: 4px 14px 4px 0; vertical-align: top; }
+.sh-box { background: #fff; border-radius: 10px; padding: 16px; box-shadow: 0 1px 3px #0001; margin-bottom: 14px; }
+.sh-nummern span { display: inline-block; background: #fff; border: 1px solid #e5e7eb; border-radius: 6px; padding: 3px 8px; margin: 0 6px 6px 0; font-size: 13px; }
+.sh-tabelle { width: 100%; border-collapse: collapse; background: #fff; border-radius: 10px; overflow: hidden; }
+.sh-tabelle th, .sh-tabelle td { padding: 10px; border-bottom: 1px solid #eef0f3; text-align: left; vertical-align: top; }
+.sh-tabelle .zahl, .zahl { text-align: right; white-space: nowrap; }
+.sh-tabelle.klein td { padding: 6px 4px; } .sh-gesamt td { font-weight: 700; font-size: 1.1rem; }
+.sh-summen { text-align: right; margin: 12px 0; } .sh-aktionen { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; margin: 12px 0; align-items: center; }
+.sh-kasse { display: grid; grid-template-columns: 1.4fr 1fr; gap: 18px; }
+.sh-felder { display: grid; gap: 10px; } .sh-felder label, .sh-kasse label { display: block; font-size: 14px; }
+.sh-felder input, .sh-felder textarea, .sh-kasse input[type=text], .sh-kasse input:not([type]), .sh-kasse input[type=email], .sh-kasse textarea {
+  width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 16px; margin-top: 3px; }
+.sh-wahl { display: block; padding: 8px 0; } .sh-honig { position: absolute; left: -9999px; }
+.sh-schmal { max-width: 520px; margin: 0 auto; }
+.sh-info-raster { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-top: 22px; }
+.sh-pre { white-space: pre-line; } .sh-text { margin-top: 12px; }
+.sh-fuss { background: #1f2937; color: #e5e7eb; margin-top: 30px; padding: 24px 0 10px; font-size: 14px; }
+.sh-fuss a { color: #e5e7eb; } .sh-fuss-raster { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 18px; }
+.sh-powered { text-align: center; color: #9ca3af; font-size: 12px; padding: 14px 0 4px; }
+.sh-hinweis { display: grid; place-items: center; min-height: 100vh; }
+@media (max-width: 860px) {
+  .sh-kopf-zeile { flex-wrap: wrap; } .sh-suche { order: 3; flex-basis: 100%; }
+  .sh-symbole { margin-left: auto; } .sh-symbole span { display: none; }
+  .sh-detail, .sh-kasse { grid-template-columns: 1fr; }
+  .sh-tabelle th:nth-child(2), .sh-tabelle td:nth-child(2) { display: none; }
+  .sh-banner { padding: 22px 16px; } .sh-banner h1 { font-size: 1.5rem; }
+  .sh-raster.liste .sh-karte { flex-wrap: wrap; gap: 10px; }
+  .sh-raster.liste .sh-bild { width: 72px; height: 64px; font-size: 28px; }
+  .sh-raster.liste .sh-karte-text { flex: 1 1 calc(100% - 90px); }
+  .sh-raster.liste .sh-kaufen { flex-basis: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .sh-raster.liste .sh-legen { margin-top: 0; }
+  .sh-filter { gap: 8px 14px; }
+  .sh-kacheln { grid-template-columns: repeat(2, 1fr); gap: 8px; } .sh-kachel { padding: 12px 10px; }
+  .sh-raster.kacheln { grid-template-columns: repeat(2, 1fr); gap: 8px; } .sh-bild { height: 110px; }
+}
+.sh-seiten { display: flex; gap: 12px; justify-content: center; align-items: center; margin: 22px 0; }
+.sh-zurueck { margin-left: 12px; font-weight: 600; color: #4a3500; }

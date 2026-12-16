@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block titel %}Packen{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>📦 Kisten packen</h1><div class="unter">Erst die Kiste scannen, dann jeden Artikel. Grün = richtig, rot = falscher Artikel oder zu viel.</div></div></div>
+{% include "kisten/_reiter.html" %}
+{% if meldung %}<div class="karte kisten-meldung {% if ok %}gut{% else %}schlecht{% endif %}">{{ meldung }}</div>{% endif %}
+<form method="post" class="karte filter">{% csrf_token %}{% if k %}<input type="hidden" name="kiste" value="{{ k.pk }}">{% endif %}
+  <input type="text" name="code" placeholder="{% if k %}Artikel scannen (EAN/Art.-Nr.) – oder andere Kiste{% else %}Kiste scannen (z. B. K-047){% endif %}"
+         aria-label="Code" data-scan="absenden" autocomplete="off" autofocus style="flex:1;min-width:220px;font-size:18px">
+  <input type="text" name="menge" value="1" inputmode="decimal" aria-label="Menge" style="width:4em">
+  <button class="btn primaer">OK</button>
+</form>
+{% if k %}
+<div class="karte">
+  <h2>Kiste {{ k }}{% if belegung %} · {{ belegung.vorgang_text }}{% if stand.kisten|length > 1 %} · Kiste {{ belegung.nr }} von {{ stand.kisten|length }}{% endif %}{% endif %}</h2>
+  {% if belegung %}
+    {% if belegung.beleg.kommissionier_hinweis %}<p class="kisten-hinweis">⚠ {{ belegung.beleg.kommissionier_hinweis }}</p>{% endif %}
+    {% include "kisten/_stand.html" with raus=True %}
+    <form method="post" action="{% url 'kisten:zuordnen' %}" style="margin-top:10px">{% csrf_token %}
+      {% if belegung.beleg_id %}<input type="hidden" name="beleg" value="{{ belegung.beleg_id }}">{% else %}<input type="hidden" name="werkstattauftrag" value="{{ belegung.werkstattauftrag_id }}">{% endif %}
+      <input type="hidden" name="packen" value="1"><button class="btn">＋ Weitere Kiste für diesen Auftrag</button></form>
+  {% else %}<p class="gedimmt">Diese Kiste gehört zu keinem Auftrag.</p>{% endif %}
+</div>{% endif %}
+{% endblock %}

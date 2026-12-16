@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block titel %}Unterschrift{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>✍ Unterschrift</h1>
+  <div class="unter">{% if a.beleg %}{{ a.beleg.get_typ_display }} {{ a.beleg.nummer }}{% if a.kunde %} · {{ a.kunde.name }}{% endif %}{% else %}Einwilligung Datenschutz/Werbung · {{ a.kunde.name }}{% endif %}</div></div></div>
+<div class="raster-2">
+  <div class="karte" style="text-align:center">
+    <h2 style="margin-top:0">Am Theke-Tablet</h2>
+    <p>Ein Tablet mit geöffneter Seite <a href="{% url 'belege:unterschrift_tablet' %}" target="_blank">„Theke-Tablet“</a> zeigt die Unterschrift jetzt automatisch an.</p>
+    <p><a class="btn" href="{{ hier }}?tablet=0">Hier an diesem Gerät unterschreiben</a></p>
+  </div>
+  <div class="karte" style="text-align:center">
+    <h2 style="margin-top:0">Am Handy des Kunden</h2>
+    <div style="width:200px;margin:0 auto">{{ qr|safe }}</div>
+    <p class="gedimmt">QR-Code mit der Handykamera scannen. Der Link gilt 30 Minuten.</p>
+  </div>
+</div>
+<p id="u-status" class="gedimmt" style="margin-top:14px">⏳ Warte auf die Unterschrift …</p>
+<form method="post">{% csrf_token %}<button class="btn gefahr">Abbrechen</button></form>
+<script>
+(function () {
+  var url = '{% url "belege:unterschrift_status" a.pk %}';
+  function pruefen() {
+    fetch(url, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (d) {
+      if (d.fertig) { document.getElementById('u-status').textContent = '✅ Unterschrieben.'; location.href = d.weiter; }
+      else if (d.abgebrochen) { location.href = d.weiter; }
+      else setTimeout(pruefen, 2000);
+    }).catch(function () { setTimeout(pruefen, 5000); });
+  }
+  setTimeout(pruefen, 2000);
+})();
+</script>
+{% endblock %}

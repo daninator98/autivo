@@ -1,0 +1,25 @@
+{% load static %}<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SEPA-Lastschriftmandat {{ k.name }}</title>
+<link rel="stylesheet" href="{% static 'css/autivo.css' %}">
+<style>.linie-feld{border-bottom:1px solid #000;min-height:28px;margin:4px 0 14px;padding-top:6px}</style></head>
+<body>
+<div class="druck-seite">
+  <div class="nur-bildschirm" style="margin-bottom:16px"><button class="btn primaer" onclick="window.print()">Drucken</button></div>
+  <h1>SEPA-Lastschriftmandat</h1>
+  <p><strong>Zahlungsempfänger:</strong> {{ firma.name }}, {{ firma.strasse }}, {{ firma.plz }} {{ firma.ort }}<br>
+    <strong>Gläubiger-Identifikationsnummer:</strong> {{ firma.sepa_glaeubiger_id|default:"________________" }}<br>
+    <strong>Mandatsreferenz:</strong> {{ referenz }}</p>
+  <p>Ich ermächtige {{ firma.name }}, Zahlungen von meinem Konto mittels Lastschrift einzuziehen. Zugleich weise ich mein
+    Kreditinstitut an, die von {{ firma.name }} auf mein Konto gezogenen Lastschriften einzulösen.</p>
+  <p>Hinweis: Ich kann innerhalb von acht Wochen, beginnend mit dem Belastungsdatum, die Erstattung des belasteten Betrages
+    verlangen. Es gelten dabei die mit meinem Kreditinstitut vereinbarten Bedingungen.</p>
+  <p>Die Vorabankündigung (Pre-Notification) erfolgt mit der Rechnung, spätestens einen Tag vor dem Einzug.</p>
+  <div>Kontoinhaber (Name, Vorname / Firma)</div><div class="linie-feld">{{ k.name }}</div>
+  <div>Anschrift</div><div class="linie-feld">{{ k.strasse }}, {{ k.plz }} {{ k.ort }}</div>
+  <div>IBAN</div><div class="linie-feld">DE__ ____ ____ ____ ____ __</div>
+  <div>BIC (bei ausländischen Konten)</div><div class="linie-feld"></div>
+  <div style="display:flex;gap:40px"><div style="flex:1">Ort, Datum<div class="linie-feld"></div></div>
+    <div style="flex:1">Unterschrift des Kontoinhabers<div class="linie-feld"></div></div></div>
+  <p class="gedimmt" style="font-size:11px">Kundennummer {{ k.kundennummer }} · Bitte unterschrieben zurückgeben.</p>
+</div>
+</body></html>

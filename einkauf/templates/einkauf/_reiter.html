@@ -1,0 +1,14 @@
+{% with n=request.resolver_match.url_name %}
+<div class="reiter">
+  <a href="{% url 'einkauf:anfrage' %}" class="{% if n == 'anfrage' %}aktiv{% endif %}">Teileanfrage &amp; Preisvergleich</a>
+  <a href="{% url 'einkauf:bestellungen' %}" class="{% if n == 'bestellungen' or n == 'bestellung' %}aktiv{% endif %}">Bestellungen</a>
+  {% if darf.lager %}<a href="{% url 'einkauf:vorschlag' %}" class="{% if n == 'vorschlag' %}aktiv{% endif %}">Bestellvorschlag</a>{% endif %}
+  <a href="{% url 'einkauf:wareneingaenge' %}" class="{% if n == 'wareneingaenge' or n == 'lieferschein_vorschau' %}aktiv{% endif %}">Wareneingänge</a>
+  <a href="{% url 'einkauf:rueckstaende' %}" class="{% if n == 'rueckstaende' %}aktiv{% endif %}">Rückstände</a>
+  <a href="{% url 'einkauf:reklamationen' %}" class="{% if n == 'reklamationen' or n == 'reklamation' or n == 'reklamation_neu' %}aktiv{% endif %}">Reklamationen</a>
+  {% if darf.lager %}<a href="{% url 'einkauf:retouren' %}" class="{% if n == 'retouren' or n == 'retoure' %}aktiv{% endif %}">Retouren</a>{% endif %}
+  <a href="{% url 'einkauf:benachrichtigungen' %}" class="{% if n == 'benachrichtigungen' %}aktiv{% endif %}">Kunden benachrichtigen</a>
+  {% if darf.buero %}<a href="{% url 'einkauf:rechnungen' %}" class="{% if n == 'rechnungen' or n == 'rechnung' %}aktiv{% endif %}">Eingangsrechnungen</a>{% endif %}
+  <a href="{% url 'einkauf:lieferanten' %}" class="{% if n == 'lieferanten' %}aktiv{% endif %}">Lieferanten-Register</a>
+</div>
+{% endwith %}

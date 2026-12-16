@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#18212d">
+<title>Autivo</title>
+<!-- Startseite von PC-Programm und Handy-App: prüft die Verbindung zum Autivo-Server und öffnet ihn.
+     Ohne Verbindung: verständliche Meldung, automatischer neuer Versuch alle 5 Sekunden. -->
+<script src="konfig.js"></script>
+<style>
+  html, body { height:100%; }
+  body { margin:0; display:flex; align-items:center; justify-content:center; background:linear-gradient(160deg,#1f5fae,#18212d);
+         font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:#1c2430; }
+  .start { text-align:center; color:#fff; }
+  .start img { width:96px; height:96px; border-radius:22px; box-shadow:0 8px 24px rgba(0,0,0,.3); }
+  .start h1 { font-size:26px; margin:14px 0 4px; letter-spacing:.5px; }
+  .start p { margin:0; opacity:.8; }
+  .punkt { display:inline-block; width:8px; height:8px; margin:14px 3px 0; border-radius:50%; background:#fff; animation:p 1.2s infinite; }
+  .punkt:nth-child(2) { animation-delay:.2s } .punkt:nth-child(3) { animation-delay:.4s }
+  @keyframes p { 0%,80%,100% { opacity:.2 } 40% { opacity:1 } }
+  .karte { background:#fff; border-radius:14px; padding:28px 26px; max-width:400px; margin:16px; text-align:center;
+           box-shadow:0 10px 30px rgba(0,0,0,.25); }
+  .karte img { width:64px; height:64px; border-radius:14px; }
+  .karte h1 { font-size:20px; margin:12px 0 6px; }
+  .karte p { color:#5d6b7c; margin:0 0 18px; }
+  button { background:#1f5fae; color:#fff; border:0; border-radius:8px; padding:12px 22px; font-size:16px; cursor:pointer; }
+  .klein { font-size:13px; margin-top:14px; color:#5d6b7c; word-break:break-all; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<div class="start" id="start">
+  <img src="icon-192.png" alt="">
+  <h1>Autivo</h1>
+  <p>Verbinde mit dem Server …</p>
+  <div><span class="punkt"></span><span class="punkt"></span><span class="punkt"></span></div>
+</div>
+<div class="karte" id="offline" role="alert" hidden>
+  <img src="icon-192.png" alt="">
+  <h1 id="titel">Keine Verbindung zum Autivo-Server</h1>
+  <p id="text">Bitte Internet bzw. WLAN prüfen. Sobald die Verbindung wieder da ist, geht es automatisch weiter –
+     alles, was schon gespeichert war, bleibt erhalten.</p>
+  <button type="button" id="nochmal">Erneut versuchen</button>
+  <div class="klein" id="status"></div>
+</div>
+<script>
+(function () {
+  var K = window.AUTIVO || {};
+  var SERVER = (K.server || "").replace(/\/$/, "");
+  var versuche = 0, timer = null;
+
+  function vergleiche(a, b) {           // "1.2.0" vs "1.10.0"
+    var x = String(a || "0").split("."), y = String(b || "0").split(".");
+    for (var i = 0; i < 3; i++) { var d = (parseInt(x[i], 10) || 0) - (parseInt(y[i], 10) || 0); if (d) return d; }
+    return 0;
+  }
+  function offline(titel, text) {
+    document.getElementById("start").hidden = true;
+    document.getElementById("offline").hidden = false;
+    if (titel) document.getElementById("titel").textContent = titel;
+    if (text) document.getElementById("text").textContent = text;
+    document.getElementById("status").textContent = "Server: " + SERVER + " · neuer Versuch alle 5 Sekunden";
+  }
+  function versuchen() {
+    versuche++;
+    var abbruch = new AbortController();
+    var t = setTimeout(function () { abbruch.abort(); }, 8000);
+    fetch(SERVER + "/api/app/konfig.json", { cache: "no-store", signal: abbruch.signal })
+      // Server antwortet (auch ältere Server ohne konfig.json): weiter. Nur ohne Verbindung die Offline-Meldung.
+      .then(function (r) { return r.ok ? r.json() : {}; })
+      .then(function (k) {
+        clearTimeout(t);
+        if (k.min_app_version && vergleiche(K.version, k.min_app_version) < 0) {
+          offline("Bitte Autivo aktualisieren",
+            "Diese App-Version (" + K.version + ") ist zu alt für den Server (mindestens " + k.min_app_version + "). " +
+            "Bitte die neue Version aus dem Store bzw. vom Server installieren.");
+          return;
+        }
+        location.replace(SERVER + "/?quelle=app");
+      })
+      .catch(function () {
+        clearTimeout(t);
+        offline();
+        clearTimeout(timer);
+        timer = setTimeout(versuchen, 5000);
+      });
+  }
+  document.getElementById("nochmal").addEventListener("click", function () { clearTimeout(timer); versuchen(); });
+  window.addEventListener("online", function () { clearTimeout(timer); versuchen(); });
+  if (!SERVER) offline("Server-Adresse fehlt", "In apps/autivo.config.json ist keine Server-Adresse eingetragen.");
+  else versuchen();
+})();
+</script>
+</body>
+</html>

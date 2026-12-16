@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Rückstände bei Lieferanten{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>Einkauf</h1><div class="unter">Bestellt, aber noch nicht geliefert – zum Nachhaken beim Lieferanten.</div></div>
+  <div class="aktionen"><a class="btn" href="?{{ request.GET.urlencode }}&amp;druck=1" target="_blank" rel="noopener">🖨 Drucken</a></div></div>
+{% include "einkauf/_reiter.html" %}
+<form class="filter" method="get">
+  <select name="lieferant" aria-label="Lieferant"><option value="">Alle Lieferanten</option>{% for l in lieferanten %}<option value="{{ l.pk }}"{% if lieferant.pk == l.pk %} selected{% endif %}>{{ l.name }}</option>{% endfor %}</select>
+  <select name="nur" aria-label="Filter"><option value="">Alle offenen</option><option value="ueberfaellig"{% if request.GET.nur == 'ueberfaellig' %} selected{% endif %}>Nur überfällige</option></select>
+  <button class="btn">Anzeigen</button>
+  {% if ueberfaellig %}<span class="minus">{{ ueberfaellig }} überfällig</span>{% endif %}
+</form>
+<div class="tabelle-rahmen"><table>
+  <thead><tr><th>Lieferant</th><th>Bestellung</th><th>Bestellt</th><th class="zahl">Alter</th><th>Artikel</th><th class="zahl">Offen</th><th>Für Kunde</th></tr></thead>
+  <tbody>
+  {% for p in liste %}<tr{% if p.ueberfaellig %} style="background:#fff4e5"{% endif %}>
+    <td>{{ p.bestellung.lieferant }}{% if p.bestellung.lieferant.telefon %}<br><a class="gedimmt" href="tel:{{ p.bestellung.lieferant.telefon }}">{{ p.bestellung.lieferant.telefon }}</a>{% endif %}</td>
+    <td><a href="{% url 'einkauf:bestellung' p.bestellung_id %}">{{ p.bestellung.nummer }}</a>{% if p.bestellung.strecke %} <span class="marke-status grau">Strecke</span>{% endif %}</td>
+    <td>{{ p.bestellung.bestellt_am|date:"d.m.Y" }}</td>
+    <td class="zahl">{{ p.alter_tage }} T.{% if p.ueberfaellig %} <span class="minus" title="Länger als die übliche Lieferzeit ({{ p.bestellung.lieferant.lieferzeit_tage }} T.)">⚠</span>{% endif %}</td>
+    <td>{{ p.lieferanten_artnr }} {{ p.bezeichnung }}</td><td class="zahl">{{ p.offen|zahl }}</td>
+    <td>{% if p.kundenbeleg %}<a href="{% url 'belege:detail' p.kundenbeleg_id %}">{{ p.kundenbeleg.kunde.name|default:p.kundenbeleg }}</a>{% else %}<span class="gedimmt">Lager</span>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="7" class="leer">Keine offenen Bestellpositionen.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

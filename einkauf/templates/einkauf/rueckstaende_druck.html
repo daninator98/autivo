@@ -1,0 +1,19 @@
+{% load static autivo %}<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><title>Rückstandsliste{% if lieferant %} {{ lieferant }}{% endif %}</title>
+<link rel="stylesheet" href="{% static 'css/autivo.css' %}"></head>
+<body>
+<div class="druck-seite">
+  {% include "belege/_druck_kopf.html" with anschrift=lieferant.name|default:"" %}
+  <h1>Rückstandsliste{% if lieferant %} – {{ lieferant }}{% endif %}</h1>
+  <p class="gedimmt">Stand: {{ jetzt|date:"d.m.Y H:i" }}{% if lieferant.kundennummer %} · Unsere Kundennummer: {{ lieferant.kundennummer }}{% endif %}</p>
+  <p>Folgende bestellte Artikel sind noch nicht bei uns eingegangen. Bitte teilen Sie uns den Liefertermin mit.</p>
+  <table>
+    <thead><tr>{% if not lieferant %}<th>Lieferant</th>{% endif %}<th>Bestellung</th><th>Datum</th><th>Ihre Art.-Nr.</th><th>Bezeichnung</th><th class="zahl">Offen</th></tr></thead>
+    <tbody>{% for p in liste %}<tr>{% if not lieferant %}<td>{{ p.bestellung.lieferant }}</td>{% endif %}<td>{{ p.bestellung.nummer }}</td>
+      <td>{{ p.bestellung.bestellt_am|date:"d.m.Y" }}</td><td>{{ p.lieferanten_artnr }}</td><td>{{ p.bezeichnung }}</td><td class="zahl">{{ p.offen|zahl }}</td></tr>{% endfor %}</tbody>
+  </table>
+  <p style="margin-top:24px">Mit freundlichen Grüßen<br>{{ firma.name }}</p>
+  {% include "belege/_druck_fuss.html" %}
+</div>
+<script>window.print()</script>
+</body></html>

@@ -1,0 +1,37 @@
+{% extends "plattform/betreiber/basis.html" %}
+{% block titel %}Shop {{ m.name }}{% endblock %}
+{% block inhalt %}
+<p><a href="{% url 'betreiber:shops' %}">← alle Shops</a></p>
+<h1>🛒 Shop einrichten: {{ m.nr }} · {{ m.name }}</h1>
+{% if not darf %}<div class="meldung warnung">Nur ansehen: Die Firma hat keinen Support-Zugang freigegeben. Zum Einrichten muss der Chef der Firma unter <em>Einstellungen → Abo &amp; Module → Support-Zugang</em> eine Freigabe erteilen (z. B. 7 Tage). Alle Änderungen erscheinen dort im Support-Protokoll.</div>
+{% else %}<div class="meldung">Support-Freigabe bis {{ m.support_erlaubt_bis|date:"d.m.Y H:i" }} – jede Änderung steht im Support-Protokoll der Firma.</div>{% endif %}
+{% if not gebucht %}<div class="meldung warnung">Das Modul „Autivo Shop“ ist für diese Firma nicht gebucht. Einrichten geht trotzdem; online schalten erst nach Buchung (<a href="{% url 'betreiber:firma' m.nr %}">Firma → Add-ons</a>).</div>{% endif %}
+<div class="karte"><h2>Stand</h2><table class="schlicht">
+  <tr><td>Pflichtseiten</td><td>{% if pflicht_fehlt %}⬜ fehlen: {{ pflicht_fehlt|join:", " }}{% else %}✅ vollständig{% endif %}</td></tr>
+  <tr><td>Logo</td><td>{% if hat_logo %}✅ vorhanden{% else %}⬜ fehlt (Teil „Design“){% endif %}</td></tr>
+  <tr><td>Domain</td><td>{% for d in domains %}{{ d.domain }}{% if d.haupt %} ★{% endif %}: {{ d.get_status_display }}{% if not forloop.last %}<br>{% endif %}{% empty %}⬜ keine{% endfor %}</td></tr>
+  <tr><td>Online</td><td>{% if e.online %}✅ online{% else %}⬜ offline{% endif %}</td></tr>
+</table>
+<form method="post" class="zeile" style="margin-top:8px">{% csrf_token %}
+  {% if vorschau_host %}<a class="btn" href="{% url 'betreiber:shop_vorschau' m.nr %}">👁 Vorschau öffnen</a>{% endif %}
+  {% if e.online %}<button class="btn" name="aktion" value="offline"{% if not darf %} disabled{% endif %}>Offline schalten</button>
+  {% else %}<button class="btn primaer" name="aktion" value="online"{% if not darf %} disabled{% endif %}>Online schalten</button>{% endif %}</form></div>
+<div class="reiter" style="margin:12px 0">{% for k, n in teile %}<a href="?teil={{ k }}" class="{% if k == teil %}aktiv{% endif %}">{{ n }}</a>{% endfor %}</div>
+{% if teil == 'domain' %}
+<div class="karte"><h2>Domain</h2>
+  <form method="post" class="zeile">{% csrf_token %}<input type="hidden" name="teil" value="domain"><input type="hidden" name="aktion" value="anlegen">
+    <input name="domain" placeholder="z. B. www.teile-mueller.de" aria-label="Domain" required{% if not darf %} disabled{% endif %}><button class="btn primaer"{% if not darf %} disabled{% endif %}>Eintragen</button></form>
+  <table class="schlicht" style="margin-top:10px">{% for d in domains %}<tr><td><strong>{{ d.domain }}</strong>{% if d.haupt %} ★ Hauptdomain{% endif %}<br><small class="gedimmt">{{ d.meldung }}</small></td><td>{{ d.get_status_display }}</td>
+    <td><form method="post" class="zeile">{% csrf_token %}<input type="hidden" name="teil" value="domain"><input type="hidden" name="sd" value="{{ d.pk }}">
+      <button class="btn klein" name="aktion" value="pruefen"{% if not darf %} disabled{% endif %}>Jetzt prüfen</button>
+      {% if not d.haupt %}<button class="btn klein" name="aktion" value="haupt"{% if not darf %} disabled{% endif %}>Hauptdomain</button>{% endif %}
+      <button class="btn klein" name="aktion" value="entfernen"{% if not darf %} disabled{% endif %}>Entfernen</button></form></td></tr>
+  {% empty %}<tr><td>Noch keine Domain.</td></tr>{% endfor %}</table>
+  <p>DNS beim Anbieter der Firma: <strong>CNAME</strong> <code>www</code> → <code>{{ ziel|default:"shops.<Autivo-Domain>" }}</code> (Domain ohne www: A-Eintrag auf die Server-IP).</p></div>
+{% else %}
+<form method="post" enctype="multipart/form-data" class="karte formular">{% csrf_token %}<input type="hidden" name="teil" value="{{ teil }}"><input type="hidden" name="aktion" value="speichern">
+  {% if teil == 'recht' %}<p class="gedimmt">Texte liefert die Firma (Anwalt/Rechtstexte-Dienst). Bitte keine eigenen Rechtstexte erfinden.</p>{% endif %}
+  {{ form.as_p }}<button class="btn primaer"{% if not darf %} disabled{% endif %}>Speichern</button></form>
+{% endif %}
+{% if protokoll %}<details class="karte"><summary>Protokoll Shop-Einrichtung</summary><table class="schlicht">{% for p in protokoll %}<tr><td>{{ p.zeit|date:"d.m.Y H:i" }}</td><td>{{ p.wer }}</td><td>{{ p.text }}</td></tr>{% endfor %}</table></details>{% endif %}
+{% endblock %}

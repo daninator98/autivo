@@ -1,0 +1,108 @@
+{% extends "base.html" %}{% load static %}
+{% block titel %}Firmen-Design{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>Firmen-Design</h1>
+  <div class="unter">Gilt für Browser, PC-Programm, Apps, Anmeldung, Dashboard und E-Mails. „Autivo“ bleibt immer sichtbar;
+    Signalfarben der Belegerfassung und Warnfarben sind fest.</div></div>
+  <div class="aktionen">
+    <form method="post">{% csrf_token %}<button class="btn" name="aktion" value="rueckgaengig" {% if not d.vorher %}disabled{% endif %} title="Letzte gespeicherte Änderung zurücknehmen">↶ Rückgängig</button></form>
+    <form method="post">{% csrf_token %}<button class="btn" name="aktion" value="export">⇩ Exportieren</button></form>
+    <form method="post" enctype="multipart/form-data" class="design-import">{% csrf_token %}<input type="hidden" name="aktion" value="import">
+      <label class="btn">⇧ Importieren<input type="file" name="datei" accept=".json,application/json" hidden onchange="this.form.submit()"></label></form>
+    <form method="post" onsubmit="return confirm('Design auf den Autivo-Standard zurücksetzen? Logos und Hintergrundbild werden entfernt.')">{% csrf_token %}
+      <button class="btn" name="aktion" value="zuruecksetzen">Zurücksetzen</button></form>
+  </div></div>
+
+<div class="karte design-vorlagen"><h2>Vorlagen</h2>
+  <form method="post" class="vorlagen-reihe">{% csrf_token %}<input type="hidden" name="aktion" value="vorlage">
+    {% for k, v in vorlagen.items %}<button class="vorlage-knopf" name="vorlage" value="{{ k }}" title="Vorlage übernehmen (Rückgängig möglich)">
+      <span class="vorlage-farben"><i style="background:{{ v.kopffarbe }}"></i><i style="background:{{ v.hauptfarbe }}"></i><i style="background:{{ v.akzentfarbe }}"></i></span>{{ v.titel }}</button>{% endfor %}
+  </form>
+</div>
+
+<div class="design-layout">
+<form method="post" enctype="multipart/form-data" class="karte design-form" id="design-form">{% csrf_token %}
+  <input type="hidden" name="aktion" value="speichern">
+  {% if form.non_field_errors %}<ul class="meldungen">{% for f in form.non_field_errors %}<li class="error">{{ f }}</li>{% endfor %}</ul>{% endif %}
+  <fieldset><legend>Name & Texte</legend>
+    <div class="feld"><label for="id_firmenname">{{ form.firmenname.label }}</label>{{ form.firmenname }}<small class="gedimmt">{{ form.firmenname.help_text }}</small></div>
+    <div class="feld"><label for="id_slogan">{{ form.slogan.label }}</label>{{ form.slogan }}</div>
+    <div class="feld"><label for="id_begruessung">{{ form.begruessung.label }}</label>{{ form.begruessung }}</div>
+  </fieldset>
+  <fieldset><legend>Logo</legend>
+    <p class="gedimmt">PNG, JPG, GIF, WebP oder SVG, höchstens {{ max_mb }} MB. SVG wird von Skripten und externen Verweisen bereinigt.</p>
+    <div class="feld"><label for="logo_hell">Logo für helle Flächen (Startseite, Anmeldung, Belege)</label>
+      {% if d.logo_hell %}<div class="logo-vorhanden hell"><img src="{% url 'design_datei' 'logo_hell' %}?v={{ d.geaendert_am|date:'U' }}" alt="" id="logo-hell-bild"><button class="btn klein" form="entfernen-form" name="aktion" value="entfernen_logo_hell">Entfernen</button></div>{% endif %}
+      <input type="file" name="logo_hell" id="logo_hell" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml" data-max="{{ max_mb }}"></div>
+    <div class="feld"><label for="logo_dunkel">Logo für dunkle Flächen (Kopfleiste)</label>
+      {% if d.logo_dunkel %}<div class="logo-vorhanden dunkel"><img src="{% url 'design_datei' 'logo_dunkel' %}?v={{ d.geaendert_am|date:'U' }}" alt="" id="logo-dunkel-bild"><button class="btn klein" form="entfernen-form" name="aktion" value="entfernen_logo_dunkel">Entfernen</button></div>{% endif %}
+      <input type="file" name="logo_dunkel" id="logo_dunkel" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml" data-max="{{ max_mb }}"></div>
+    <button type="button" class="btn klein" id="farben-aus-logo">🎨 Farben aus Logo übernehmen</button> <span class="gedimmt" id="logo-status" role="status"></span>
+  </fieldset>
+  <fieldset><legend>Farben</legend>
+    <div class="farb-reihe">
+      {% for f in form %}{% if f.name in "hauptfarbe akzentfarbe kopffarbe" %}<div class="feld"><label for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{{ f.errors }}</div>{% endif %}{% endfor %}
+    </div>
+    <ul class="kontrast-liste" id="kontrast-liste" aria-live="polite">{% for stufe, text in pruefung %}<li class="{{ stufe }}">{% if stufe == 'ok' %}✓{% else %}⚠{% endif %} {{ text }}</li>{% endfor %}</ul>
+  </fieldset>
+  <fieldset><legend>Startseiten-Hintergrund</legend>
+    <div class="feld radio-reihe">{{ form.hintergrund }}</div>
+    <div class="farb-reihe"><div class="feld"><label for="id_hintergrund_farbe">{{ form.hintergrund_farbe.label }}</label>{{ form.hintergrund_farbe }}</div>
+      <div class="feld nur-verlauf"><label for="id_hintergrund_farbe2">{{ form.hintergrund_farbe2.label }}</label>{{ form.hintergrund_farbe2 }}</div></div>
+    <div class="feld nur-bild"><label for="hintergrund_bild">Hintergrundbild</label>
+      {% if d.hintergrund_bild %}<div class="logo-vorhanden"><img src="{% url 'design_datei' 'hintergrund_bild' %}?v={{ d.geaendert_am|date:'U' }}" alt=""><button class="btn klein" form="entfernen-form" name="aktion" value="entfernen_hintergrund_bild">Entfernen</button></div>{% endif %}
+      <input type="file" name="hintergrund_bild" id="hintergrund_bild" accept="image/png,image/jpeg,image/webp" data-max="{{ max_mb }}"></div>
+    <div class="feld nur-bild"><label for="id_abdunkeln">{{ form.abdunkeln.label }}: <output id="abdunkeln-wert">{{ d.abdunkeln }}</output> %</label>{{ form.abdunkeln }}</div>
+  </fieldset>
+  <fieldset><legend>Icons & Schrift</legend>
+    <div class="feld"><span class="label">{{ form.icon_form.label }}</span><div class="radio-reihe">{{ form.icon_form }}</div></div>
+    <div class="feld"><span class="label">{{ form.icon_stil.label }}</span><div class="radio-reihe">{{ form.icon_stil }}</div></div>
+    <div class="feld"><label for="id_schrift">{{ form.schrift.label }}</label>{{ form.schrift }}<small class="gedimmt">Nur lokale Schriften – nichts wird aus dem Internet geladen.</small></div>
+  </fieldset>
+  <fieldset><legend>Belege & PDF</legend>
+    <label class="schalter">{{ form.auf_belegen }} {{ form.auf_belegen.label }}</label>
+    <label class="schalter">{{ form.belege_autivo_hinweis }} {{ form.belege_autivo_hinweis.label }}</label>
+  </fieldset>
+  <div class="aktionen design-speichern"><button class="btn primaer">Speichern</button>
+    <button type="button" class="btn" id="vorschau-zurueck" disabled title="Letzte Eingabe zurücknehmen (vor dem Speichern)">↶ Eingabe zurück</button></div>
+</form>
+<form method="post" id="entfernen-form">{% csrf_token %}</form>
+
+<div class="design-vorschau-spalte">
+  <div class="reiter vorschau-reiter" role="tablist" aria-label="Vorschau">
+    <button type="button" role="tab" class="aktiv" aria-selected="true" data-vorschau="start">Startseite</button>
+    <button type="button" role="tab" aria-selected="false" data-vorschau="beleg">Belegmaske</button>
+    <button type="button" role="tab" aria-selected="false" data-vorschau="login">Anmeldung</button>
+    <button type="button" role="tab" aria-selected="false" data-vorschau="handy">Handy</button>
+  </div>
+  <div class="vorschau" id="vorschau" aria-label="Live-Vorschau">
+    <div class="vs vs-start" data-ansicht="start">
+      <div class="vs-kopf"><span class="vs-logo-dunkel"></span><b class="vs-name"></b><span class="vs-tab">🔧 Artikel</span><span class="vs-tab aktiv">⌨️ Beleg</span><span class="vs-rechts">▦ 🔍 👁 <i class="vs-kreis">DW</i> <small>Autivo</small></span></div>
+      <div class="vs-flaeche"><div class="vs-gruss"><span class="vs-logo-hell"></span><div><b>Guten Morgen, Daniel</b><small class="vs-begruessung"></small></div></div>
+        <div class="vs-icons">{% for i in "💶🔍👥🚚📄📊🧾📦" %}<span class="vs-icon"><i>{{ i }}</i><small>App</small></span>{% endfor %}</div>
+        <small class="vs-fuss"><span class="vs-name"></span> · Autivo · Version {{ autivo_version }}</small></div>
+    </div>
+    <div class="vs vs-beleg" data-ansicht="beleg" hidden>
+      <div class="vs-kopf"><span class="vs-logo-dunkel"></span><b class="vs-name"></b><span class="vs-tab aktiv">⌨️ Belegerfassung</span><span class="vs-rechts">▦ 🔍 👁 <small>Autivo</small></span></div>
+      <div class="vs-belegmaske"><div class="vs-zeile kopfzeile"><span>Pos</span><span>Bezeichnung</span><span class="vk">VK</span><span class="ek">EK</span></div>
+        <div class="vs-zeile aktiv"><span>1</span><span>Bremsbelag vorne</span><span class="vk">49,90</span><span class="ek">28,10</span></div>
+        <div class="vs-zeile"><span>2</span><span>Ölfilter</span><span class="vk">12,50</span><span class="ek">6,20</span></div>
+        <p class="gedimmt"><small>Signalfarben (orange VK, blau EK, blaue aktive Zeile) bleiben immer gleich.</small></p>
+        <span class="vs-knopf">Abschließen</span></div>
+    </div>
+    <div class="vs vs-login" data-ansicht="login" hidden>
+      <div class="vs-loginbox"><span class="vs-logo-hell"></span><b class="vs-name"></b><small class="vs-slogan"></small>
+        <span class="vs-feld">Benutzername</span><span class="vs-feld">Passwort</span><span class="vs-knopf">Anmelden</span>
+        <small class="gedimmt">Powered by Autivo</small></div>
+    </div>
+    <div class="vs vs-handy" data-ansicht="handy" hidden>
+      <div class="vs-telefon"><div class="vs-kopf"><span class="vs-logo-dunkel"></span><b class="vs-name"></b><span class="vs-rechts">▦</span></div>
+        <div class="vs-flaeche"><div class="vs-icons">{% for i in "💶🔍👥🚚📄📊🧾📦🔧" %}<span class="vs-icon"><i>{{ i }}</i><small>App</small></span>{% endfor %}</div></div>
+        <div class="vs-favs">⌨️ 💶 🔍 👥 🔲</div></div>
+    </div>
+  </div>
+</div>
+</div>
+{{ firmenname_standard|json_script:"design-standardname" }}
+<script src="{% static 'js/design.js' %}" defer></script>
+{% endblock %}

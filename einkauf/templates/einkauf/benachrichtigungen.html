@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block titel %}Kunden benachrichtigen{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>Einkauf</h1><div class="unter">Ware für Kundenaufträge ist eingetroffen – Kunde anrufen oder per E-Mail informieren, dann abhaken.</div></div></div>
+{% include "einkauf/_reiter.html" %}
+<div class="tabelle-rahmen">
+<table>
+  <thead><tr><th>Seit</th><th>Kunde</th><th>Was</th><th>Kontakt</th><th></th></tr></thead>
+  <tbody>
+  {% for n in offen %}
+    <tr>
+      <td>{{ n.erstellt|date:"d.m. H:i" }}</td>
+      <td>{% if n.kunde %}<a href="{% url 'kunden:detail' n.kunde_id %}">{{ n.kunde.name }}</a>{% else %}–{% endif %}</td>
+      <td>{{ n.text }}<br><a href="{% url 'belege:detail' n.beleg_id %}" class="gedimmt">{{ n.beleg }}</a></td>
+      <td>{% if n.kunde.telefon %}{{ n.kunde.telefon }}<br>{% endif %}{% if n.kunde.mobil %}{{ n.kunde.mobil }}<br>{% endif %}
+        {% if n.kunde.email %}<a href="mailto:{{ n.kunde.email }}?subject={{ 'Ihre Bestellung ist abholbereit'|urlencode }}&body={{ n.text|urlencode }}%0A%0A{{ firma.name|urlencode }}">E-Mail schreiben</a>{% endif %}</td>
+      <td class="zahl"><form method="post">{% csrf_token %}<input type="hidden" name="id" value="{{ n.pk }}"><button class="btn klein erfolg">Erledigt</button></form></td>
+    </tr>
+  {% empty %}<tr><td colspan="5" class="leer">Keine offenen Benachrichtigungen.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% if erledigt %}
+<div class="karte" style="margin-top:20px"><h2>Zuletzt erledigt</h2><table>
+  {% for n in erledigt %}<tr class="gedimmt"><td>{{ n.erledigt_am|date:"d.m. H:i" }}</td><td>{{ n.text }}</td><td>{{ n.erledigt_von }}</td></tr>{% endfor %}
+</table></div>
+{% endif %}
+{% endblock %}

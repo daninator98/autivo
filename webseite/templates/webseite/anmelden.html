@@ -1,0 +1,20 @@
+{% extends "webseite/basis.html" %}
+{% block inhalt %}
+<section class="w-abschnitt"><div class="w-breite">
+  <h1 style="color:var(--navy)">Anmelden</h1>
+  <p class="w-unter">Wählen Sie Ihren Zugang.</p>
+  <div class="w-kacheln">
+    <div class="w-kachel"><span class="symbol" aria-hidden="true">🔑</span><h2>Kundenbereich</h2>
+      <p>Das Autivo-Programm Ihrer Firma: Belege, Kasse, Lager, Werkstatt – und unter Einstellungen Ihr Abo, Ihre Module
+        und Rechnungen.</p>
+      <a class="w-knopf" href="{{ app_anmelden }}">Zum Programm</a></div>
+    <div class="w-kachel"><span class="symbol" aria-hidden="true">⬇️</span><h2>Programme herunterladen</h2>
+      <p>Autivo für Windows-PC und Android, Anleitung für iPhone und iPad.</p>
+      <a class="w-knopf" href="{% url 'webseite:seite' 'download' %}">Zu den Downloads</a></div>
+    <div class="w-kachel"><span class="symbol" aria-hidden="true">✨</span><h2>Neu bei Autivo?</h2>
+      <p>Pakete und Preise ansehen, direkt kaufen oder 30 Tage kostenlos testen.</p>
+      <a class="w-knopf" href="{% url 'webseite:preise' %}">Pakete ansehen</a></div>
+  </div>
+  <p class="klein" style="margin-top:32px;color:var(--grau)">Betreiber von Autivo: <a href="{{ app_betreiber }}" rel="nofollow">Betreiberbereich</a></p>
+</div></section>
+{% endblock %}

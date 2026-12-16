@@ -1,0 +1,7 @@
+<form class="sh-fz" method="get" action="/suche/" aria-label="Fahrzeugauswahl">
+  <strong>🚗 Mein Fahrzeug</strong>
+  <input name="hsn" placeholder="HSN" maxlength="4" style="width:5em"> <input name="tsn" placeholder="TSN" maxlength="3" style="width:5em">
+  <span class="sh-grau">oder Hersteller → Modell → Motor</span>
+  {% if kunde %}<a href="/konto/">Meine Fahrzeuge</a>{% endif %}
+  <button type="submit">Passende Teile</button>
+</form>

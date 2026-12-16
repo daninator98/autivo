@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block titel %}Werkstatt{% endblock %}
+{% block inhalt %}
+<div class="kopf">
+  <div><h1>🛠️ Werkstatt {% if tag == heute %}heute{% else %}{{ tag|date:"D d.m.Y" }}{% endif %}</h1>
+    <div class="unter">{{ anzahl }} offene Aufträge{% if fertig %} · <strong class="plus">{{ fertig }} fertig zur Abholung</strong>{% endif %}</div></div>
+  <div class="aktionen">
+    <a class="btn" href="{% url 'werkstatt:termine' %}?tag={{ tag|date:'Y-m-d' }}">📅 Kalender</a>
+    <a class="btn primaer" href="{% url 'werkstatt:auftrag_neu' %}">+ Auftrag ohne Termin</a>
+  </div>
+</div>
+<form class="filter tag-nav" method="get">
+  <a class="btn" href="?tag={{ gestern|date:'Y-m-d' }}{% if meine %}&meine=1{% endif %}" aria-label="Vortag">←</a>
+  <a class="btn{% if tag == heute %} primaer{% endif %}" href="?{% if meine %}meine=1{% endif %}">Heute</a>
+  <a class="btn" href="?tag={{ morgen|date:'Y-m-d' }}{% if meine %}&meine=1{% endif %}" aria-label="Nächster Tag">→</a>
+  <label class="checkbox-zeile"><input type="checkbox" name="meine" value="1" {% if meine %}checked{% endif %} onchange="this.form.submit()"> nur meine + freie</label>
+  <input type="hidden" name="tag" value="{{ tag|date:'Y-m-d' }}">
+</form>
+
+{% if aufgaben %}
+<div class="karte hinweis-gelb">
+  <h2>📋 Aufgaben</h2>
+  {% for a in aufgaben %}
+    <form method="post" action="{% url 'werkstatt:aufgabe_erledigt' a.pk %}" class="aufgabe">{% csrf_token %}
+      <input type="hidden" name="weiter" value="{{ request.get_full_path }}">
+      <button class="btn erfolg" title="Erledigt">✓</button><span>{{ a.text }}</span>
+    </form>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="tafel">
+  {% for sp in spalten %}
+    <section class="tafel-spalte status-{{ sp.status }}">
+      <h2>{{ sp.titel }} <span class="zaehler">{{ sp.auftraege|length }}</span></h2>
+      {% for a in sp.auftraege %}
+        <article class="auftrag-karte">
+          <a class="auftrag-link" href="{% url 'werkstatt:auftrag' a.pk %}">
+            <div class="ak-kopf"><span class="ak-zeit">{% if a.termin %}{{ a.termin.beginn|time:"H:i" }}{% if a.termin.beginn|date:"Y-m-d" != tag|date:"Y-m-d" %} <small>{{ a.termin.beginn|date:"d.m." }}</small>{% endif %}{% else %}ohne Termin{% endif %}</span>
+              {% if a.termin %}<span class="ak-platz">{{ a.termin.arbeitsplatz.name }}</span>{% endif %}</div>
+            <div class="ak-kz">{{ a.fahrzeug.kennzeichen|default:a.kunde.name }}</div>
+            <div class="ak-text">{% if a.fahrzeug %}{{ a.kunde.name }} · {{ a.fahrzeug.hersteller }} {{ a.fahrzeug.modell }}<br>{% endif %}
+              {% for l in a.termin.leistungen.all %}{{ l.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</div>
+            {% if a.termin.reifensatz and a.termin.reifensatz.im_lager %}<div class="ak-hinweis">🛞 Reifen auf {{ a.termin.reifensatz.lagerort }}</div>{% endif %}
+            {% if a.zusatz_offen %}<div class="ak-hinweis gelb">⏳ Freigabe Zusatzarbeit offen</div>{% endif %}
+            <div class="ak-fuss">{% if a.mechaniker %}👤 {{ a.mechaniker.get_full_name|default:a.mechaniker.username }}{% endif %}</div>
+          </a>
+          {% if a.naechster %}
+          <form method="post" action="{% url 'werkstatt:auftrag' a.pk %}">{% csrf_token %}
+            <input type="hidden" name="aktion" value="weiter">
+            <button class="btn ak-weiter">{{ a.naechster_text }} →</button>
+          </form>
+          {% endif %}
+        </article>
+      {% empty %}<div class="tafel-leer">–</div>{% endfor %}
+    </section>
+  {% endfor %}
+</div>
+
+{% if liegengeblieben %}
+<div class="karte">
+  <h2>Nicht erschienen? <span class="gedimmt">(geplant, Termin ist vorbei)</span></h2>
+  <table>{% for a in liegengeblieben %}
+    <tr><td><a href="{% url 'werkstatt:auftrag' a.pk %}">{{ a.nummer }}</a> {{ a.termin.beginn|date:"d.m. H:i" }} · {{ a.fahrzeug.kennzeichen|default:"" }} {{ a.kunde.name }}</td>
+      <td class="zahl"><a class="btn klein" href="{% url 'werkstatt:termin' a.termin_id %}">Termin öffnen</a></td></tr>
+  {% endfor %}</table>
+</div>
+{% endif %}
+{% endblock %}

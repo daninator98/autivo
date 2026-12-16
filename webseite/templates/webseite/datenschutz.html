@@ -1,0 +1,13 @@
+{% extends "webseite/basis.html" %}
+{% block inhalt %}<section class="w-abschnitt"><div class="w-breite w-text"><h1>Datenschutzhinweise</h1>{% include "webseite/_recht.html" %}
+<h2>1. Verantwortlicher</h2><p>[Firmenname, Anschrift, Kontakt; ggf. Datenschutzbeauftragter]</p>
+<h2>2. Aufruf der Webseite</h2><p>Beim Aufruf verarbeitet der Server technisch notwendige Daten (IP-Adresse, Zeitpunkt, aufgerufene Seite) zur
+  Auslieferung und zur Abwehr von Angriffen. [Speicherdauer der Server-Protokolle eintragen.] Rechtsgrundlage: [prüfen].</p>
+<h2>3. Cookies und Tracking</h2><p>Diese Webseite verwendet <strong>keine</strong> Tracking- oder Werbe-Cookies und keine Analyse-Dienste. Beim
+  Absenden von Formularen wird ein technisch notwendiges Sicherheits-Cookie (Schutz vor Formular-Missbrauch) gesetzt.</p>
+<h2>4. Kontakt- und Demo-Formular</h2><p>Ihre Angaben (Name, Firma, E-Mail, Telefon, Nachricht) werden zur Bearbeitung der Anfrage gespeichert.
+  [Speicherdauer, Rechtsgrundlage eintragen.]</p>
+<h2>5. Registrierung und Nutzung von Autivo</h2><p>Für Ihren Zugang verarbeiten wir Firmen- und Kontaktdaten. Die Daten, die Sie in Autivo
+  erfassen, verarbeiten wir als Auftragsverarbeiter nach dem <a href="{% url 'webseite:seite' 'avv' %}">AVV</a>. [Hosting-Anbieter, Serverstandort, Zahlungsanbieter eintragen.]</p>
+<h2>6. Ihre Rechte</h2><p>Auskunft, Berichtigung, Löschung, Einschränkung, Datenübertragbarkeit, Widerspruch, Beschwerde bei einer Aufsichtsbehörde. [Prüfen und ergänzen.]</p>
+</div></section>{% endblock %}

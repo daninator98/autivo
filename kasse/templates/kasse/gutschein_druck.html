@@ -1,0 +1,31 @@
+{% load static autivo %}<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><title>Gutschein {{ g.code }}</title>
+<link rel="stylesheet" href="{% static 'css/autivo.css' %}">
+<style>.bon-papier { width: {{ breite }}mm; } .bon-papier .wert { font-size: 26px; font-weight: 800; text-align: center; margin: 8px 0; }
+  .bon-papier .code { font-size: 16px; font-weight: 700; text-align: center; letter-spacing: 1px; }
+  .bon-logo { display: block; max-width: 70%; max-height: 22mm; margin: 0 auto 4px; filter: grayscale(1); }
+  @media print { @page { size: {{ breite }}mm auto; margin: 2mm; } }</style>
+</head>
+<body class="bon-seite">
+<div class="nur-bildschirm" style="text-align:center;margin-top:16px;display:flex;gap:8px;justify-content:center">
+  <button class="btn primaer" onclick="window.print()">Gutschein drucken</button>
+  <a class="btn" href="{% url 'kasse:kasse' %}">Zur Kasse</a>
+</div>
+<div class="bon-papier">
+  {% if firma.logo %}<img class="bon-logo" src="{{ firma.logo_data_uri }}" alt="">{% endif %}
+  <h1>{{ firma.name }}</h1>
+  <div class="mitte">{{ firma.strasse }} · {{ firma.plz }} {{ firma.ort }}</div>
+  <div class="linie"></div>
+  <div class="mitte"><strong>GUTSCHEIN</strong></div>
+  <div class="wert">{{ g.wert|euro }}</div>
+  <div class="qr">{{ qr }}</div>
+  <div class="code">{{ g.code }}</div>
+  <div class="linie"></div>
+  <div class="mitte">Ausgestellt am {{ g.ausgestellt_am|date:"d.m.Y" }}<br>Gültig bis {{ g.gueltig_bis|date:"d.m.Y" }}</div>
+  <div class="linie"></div>
+  <div class="mitte klein-text">Einlösbar für alle Waren und Leistungen, auch in mehreren Teilen. Keine Barauszahlung.
+    Bitte gut aufbewahren – der Code ist der Gutschein.</div>
+</div>
+<script>window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 200); });</script>
+<script src="{% static 'js/app.js' %}"></script>
+</body></html>

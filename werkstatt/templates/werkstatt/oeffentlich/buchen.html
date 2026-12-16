@@ -1,0 +1,71 @@
+{% extends "werkstatt/oeffentlich/basis.html" %}{% load autivo %}
+{% block titel %}Termin buchen – {{ firma.name }}{% endblock %}
+{% block oe_inhalt %}
+{% if einladung %}<div class="karte hinweis-gruen">👋 Hallo {{ einladung.0.name }}{% if einladung.1 %} – Termin für <strong>{{ einladung.1.kennzeichen }}</strong>{% endif %}. Deine Daten sind schon hinterlegt.</div>{% endif %}
+{% if fehler %}<div class="karte hinweis-rot">{{ fehler }}</div>{% endif %}
+
+<form method="get" class="karte" id="schritt1" action="#schritt2">
+  {% if einladung_token %}<input type="hidden" name="einladung" value="{{ einladung_token }}">{% endif %}
+  <details class="schritt-klappe"{% if not gewaehlt %} open{% endif %}>
+  <summary><h2><span class="schritt-nr">1</span> {% if gewaehlt %}{% for l in gewaehlt %}{{ l.name }}{% if not forloop.last %}, {% endif %}{% endfor %} <span class="aendern">ändern</span>{% else %}Was dürfen wir machen?{% endif %}</h2></summary>
+  <div class="leistung-wahl">
+    {% for l in alle %}
+      <label class="leistung{% if l.pk in gewaehlt_ids %} gewaehlt{% endif %}">
+        <input type="checkbox" name="l" value="{{ l.pk }}" {% if l.pk in gewaehlt_ids %}checked{% endif %}>
+        <span class="l-name">{{ l.name }}</span>
+        {% if l.beschreibung %}<span class="l-text">{{ l.beschreibung }}</span>{% endif %}
+        <span class="l-info">ca. {{ l.dauer_min }} Min.{% if l.preis_ab %} · ab {{ l.preis_ab|euro }}{% endif %}</span>
+      </label>
+    {% empty %}<p class="gedimmt">Online-Buchung ist gerade nicht möglich. Bitte ruf uns an.</p>{% endfor %}
+  </div>
+  {% if alle %}<button class="btn primaer gross" type="submit">Freie Termine anzeigen</button>{% endif %}
+  </details>
+</form>
+
+{% if gewaehlt %}
+<form method="get" class="karte" id="schritt2" action="#schritt3">
+  {% if einladung_token %}<input type="hidden" name="einladung" value="{{ einladung_token }}">{% endif %}
+  {% for id in gewaehlt_ids %}<input type="hidden" name="l" value="{{ id }}">{% endfor %}
+  <h2><span class="schritt-nr">2</span> Wann passt es dir?</h2>
+  <p class="gedimmt">Wir planen ca. {{ dauer_min }} Minuten ein.{% if summe_ab %} Preis ab {{ summe_ab|euro }}.{% endif %}</p>
+  {% if tage %}
+    <div class="tag-wahl">
+      {% for t, n in tage %}
+        <button type="submit" name="tag" value="{{ t|date:'Y-m-d' }}" class="tag-knopf{% if t == tag %} gewaehlt{% endif %}">
+          <span>{{ t|date:"D" }}</span><strong>{{ t|date:"d.m." }}</strong><small>{{ n }} frei</small></button>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="hinweis-rot karte">In den nächsten Wochen ist leider nichts mehr frei. Bitte ruf uns an.</p>
+  {% endif %}
+</form>
+{% endif %}
+
+{% if zeiten %}
+<form method="post" class="karte" id="schritt3">
+  {% csrf_token %}
+  {% if einladung_token %}<input type="hidden" name="einladung" value="{{ einladung_token }}">{% endif %}
+  {% for id in gewaehlt_ids %}<input type="hidden" name="l" value="{{ id }}">{% endfor %}
+  <input type="hidden" name="tag" value="{{ tag|date:'Y-m-d' }}">
+  <h2><span class="schritt-nr">3</span> Uhrzeit am {{ tag|date:"l, d.m.Y" }}</h2>
+  <div class="zeit-wahl">
+    {% for z in zeiten %}
+      <label class="zeit-knopf"><input type="radio" name="zeit" value="{{ z.isoformat }}" required{% if request.POST.zeit == z.isoformat %}checked{% endif %}><span>{{ z|time:"H:i" }}</span></label>
+    {% endfor %}
+  </div>
+
+  <h2 style="margin-top:22px"><span class="schritt-nr">4</span> {% if einladung %}Noch etwas?{% else %}Deine Daten{% endif %}</h2>
+  {% if einladung %}
+    <div class="feld"><label for="anliegen">Was sollen wir machen? (optional)</label><textarea id="anliegen" name="anliegen" rows="3" maxlength="1000"></textarea></div>
+    <div class="feld"><label for="teile">Benötigte Teile (optional)</label><textarea id="teile" name="teile" rows="2" maxlength="1000" placeholder="z. B. 2x Bremsbeläge vorne oder Teilenummer"></textarea>
+      <div class="hilfe">Je Zeile ein Teil. Wir prüfen den Bestand und bestellen, was fehlt.</div></div>
+  {% else %}
+    {% include "teile/felder.html" with form=form %}
+  {% endif %}
+  <div class="unsichtbar" aria-hidden="true"><label>Webseite <input type="text" name="webseite" tabindex="-1" autocomplete="off"></label></div>
+  {% if turnstile_key %}<div class="cf-turnstile" data-sitekey="{{ turnstile_key }}" data-language="de"></div>{% endif %}
+  <p class="gedimmt klein-text">Wir speichern deine Angaben nur für den Termin und die Rechnung. Erinnerungen bekommst du nur, wenn du oben zustimmst.</p>
+  <button class="btn primaer gross" type="submit">Verbindlich buchen</button>
+</form>
+{% endif %}
+{% endblock %}

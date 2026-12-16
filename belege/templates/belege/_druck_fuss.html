@@ -1,0 +1,7 @@
+<div class="druck-fuss">
+  <div>{{ firma.name }}<br>{{ firma.strasse }}, {{ firma.plz }} {{ firma.ort }}</div>
+  <div>{% if firma.steuernummer %}Steuernummer: {{ firma.steuernummer }}<br>{% endif %}{% if firma.ust_id %}USt-IdNr.: {{ firma.ust_id }}{% endif %}</div>
+  <div>{% if firma.bank %}{{ firma.bank }}<br>{% endif %}{% if firma.iban %}IBAN {{ firma.iban }}{% endif %}{% if firma.bic %} · BIC {{ firma.bic }}{% endif %}</div>
+</div>
+{% if firma.druck_fusszeile %}<div class="druck-fuss-zusatz">{{ firma.druck_fusszeile|linebreaksbr }}</div>{% endif %}
+{% load autivo %}{% beleg_design as bd %}{% if bd.hinweis %}<div class="druck-autivo">Erstellt mit Autivo</div>{% endif %}

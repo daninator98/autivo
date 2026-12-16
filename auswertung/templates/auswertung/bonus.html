@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Jahresbonus {{ jahr }}{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>Jahresbonus {{ jahr }}</h1>
+  <div class="unter">Bonus nach Jahresumsatz netto. Eine Staffel am Kunden geht der Staffel seiner Kundengruppe vor. Die Gutschrift entsteht als Entwurf.</div></div>
+  <form method="get" class="filter" style="margin:0"><select name="jahr" onchange="this.form.submit()" aria-label="Jahr">{% for j in jahre %}<option{% if j == jahr %} selected{% endif %}>{{ j }}</option>{% endfor %}</select></form></div>
+{% include "auswertung/_reiter.html" %}
+<form method="post">{% csrf_token %}<input type="hidden" name="aktion" value="gutschrift">
+<div class="tabelle-rahmen"><table>
+  <thead><tr><th></th><th>Kunde</th><th class="zahl">Umsatz {{ jahr }}</th><th>Staffel</th><th class="zahl">Bonus</th><th>Status</th></tr></thead>
+  <tbody>{% for z in zeilen %}<tr>
+    <td>{% if z.betrag and not z.schon %}<input type="checkbox" name="kunde" value="{{ z.kunde.pk }}" checked aria-label="{{ z.kunde.name }} auswählen">{% endif %}</td>
+    <td><a href="{% url 'kunden:detail' z.kunde.pk %}">{{ z.kunde }}</a>{% if z.kunde.kundengruppe %} <span class="gedimmt">({{ z.kunde.kundengruppe }})</span>{% endif %}</td>
+    <td class="zahl">{{ z.umsatz|euro }}</td><td>{% if z.staffel %}ab {{ z.staffel.ab_umsatz|euro }} → {{ z.prozent|prozent }}{% else %}<span class="gedimmt">unter der ersten Stufe</span>{% endif %}</td>
+    <td class="zahl"><strong>{{ z.betrag|euro }}</strong></td><td>{% if z.schon %}✓ gutgeschrieben{% elif z.betrag %}offen{% else %}–{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="6" class="leer">Keine Kunden mit Bonusstaffel. Unten eine Staffel anlegen.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% if zeilen %}<button class="btn primaer" style="margin-top:10px">Markierte als Gutschrift-Entwurf anlegen</button>{% endif %}
+</form>
+<div class="karte" style="margin-top:18px"><h2>Bonusstaffeln</h2>
+  <table>{% for s in staffeln %}<tr><td>{% if s.kunde %}Kunde {{ s.kunde }}{% else %}Gruppe {{ s.kundengruppe }}{% endif %}</td><td class="zahl">ab {{ s.ab_umsatz|euro }}</td><td class="zahl">{{ s.prozent|prozent }}</td>
+    <td><form method="post">{% csrf_token %}<input type="hidden" name="aktion" value="staffel_loeschen"><button class="btn klein" name="staffel" value="{{ s.pk }}" aria-label="Staffel löschen">✕</button></form></td></tr>
+  {% empty %}<tr><td class="leer">Noch keine Staffel.</td></tr>{% endfor %}</table>
+  <form method="post" class="filter" style="margin-top:10px">{% csrf_token %}<input type="hidden" name="aktion" value="staffel">
+    <select name="kundengruppe" aria-label="Kundengruppe"><option value="">Kundengruppe …</option>{% for g in gruppen %}<option value="{{ g.pk }}">{{ g }}</option>{% endfor %}</select>
+    <span class="gedimmt">oder</span><input type="text" name="kundennummer" placeholder="Kundennummer" style="width:130px">
+    <input type="text" name="ab_umsatz" placeholder="ab Umsatz €" inputmode="decimal" required style="width:120px">
+    <input type="text" name="prozent" placeholder="Bonus %" inputmode="decimal" required style="width:90px">
+    <button class="btn">Staffel hinzufügen</button></form>
+  <p class="gedimmt" style="margin-bottom:0">Die Gutschrift wird nach Steuersätzen aufgeteilt. Bitte die Bonus-Gutschrift einmal mit dem Steuerberater abstimmen.</p>
+</div>
+{% endblock %}

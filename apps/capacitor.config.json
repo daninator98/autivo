@@ -1,0 +1,32 @@
+{
+  "appId": "de.autivo.app",
+  "appName": "Autivo",
+  "webDir": "www",
+  "server": {
+    "url": "https://195-90-220-213.sslip.io",
+    "errorPath": "index.html",
+    "androidScheme": "https",
+    "cleartext": false
+  },
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "ios": {
+    "contentInset": "never",
+    "limitsNavigationsToAppBoundDomains": false
+  },
+  "plugins": {
+    "FirebaseMessaging": {
+      "presentationOptions": [
+        "alert",
+        "badge",
+        "sound"
+      ]
+    },
+    "SplashScreen": {
+      "launchShowDuration": 800,
+      "backgroundColor": "#1f5fae"
+    }
+  }
+}

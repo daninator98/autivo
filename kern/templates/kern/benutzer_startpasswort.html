@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% load static %}
+{% block titel %}Startpasswort{% endblock %}
+{% block inhalt %}
+<div class="kopf">
+  <div><h1>{% if neu %}Benutzer angelegt{% else %}Passwort zurückgesetzt{% endif %}: {{ u.username }}</h1>
+    <div class="unter">Das Startpasswort wird <strong>nur jetzt</strong> angezeigt. Bitte sicher weitergeben.</div></div>
+</div>
+<div class="karte startpasswort">
+  <div class="kv-gross"><span class="gedimmt">Benutzername</span><code>{{ u.username }}</code></div>
+  <div class="kv-gross"><span class="gedimmt">Startpasswort</span><code id="startpasswort">{{ passwort }}</code>
+    <button type="button" class="btn" data-kopieren="startpasswort">📋 Kopieren</button></div>
+  <div class="kv-gross"><span class="gedimmt">Anmeldung</span><code>{{ anmelde_url }}</code></div>
+  <p>Gültig bis <strong>{{ zugang.start_gueltig_bis|date:"d.m.Y H:i" }} Uhr</strong>. Bei der ersten Anmeldung muss {{ u.get_full_name|default:u.username }}
+    ein eigenes Passwort festlegen – vorher ist nichts anderes möglich.</p>
+  {% if gesendet %}<p class="meldung-ok">✓ Zugangsdaten wurden per E-Mail an {{ u.email }} gesendet.</p>{% endif %}
+  {% if hinweis %}<p class="hinweis-gelb karte">{{ hinweis }}</p>{% endif %}
+  <div class="aktionen">
+    <a class="btn primaer" href="{% url 'benutzer_detail' u.pk %}">Fertig</a>
+    <a class="btn" href="{% url 'benutzer_liste' %}">Zur Benutzerliste</a>
+  </div>
+</div>
+<script src="{% static 'js/passwort.js' %}" defer></script>
+{% endblock %}

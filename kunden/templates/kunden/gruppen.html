@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Kundengruppen{% endblock %}
+{% block inhalt %}
+<div class="kopf">
+  <div><h1>Kundengruppen &amp; Rabatte</h1><div class="unter">Grundrabatt und Rabattmatrix je Hersteller/Warengruppe, Festpreise.
+    Einzelne Kunden haben zusätzlich eigene Konditionen (Kunde → Konditionen).</div></div>
+  <div class="aktionen"><a class="btn primaer" href="{% url 'kunden:gruppe_neu' %}">＋ Neue Kundengruppe</a></div>
+</div>
+<div class="karte tabelle-rahmen"><table>
+  <thead><tr><th>Gruppe</th><th class="zahl">Grundrabatt</th><th class="zahl">Regeln</th><th class="zahl">Kunden</th></tr></thead>
+  <tbody>{% for g in gruppen %}<tr><td><a href="{% url 'kunden:gruppe' g.pk %}"><strong>{{ g.name }}</strong></a> <span class="gedimmt">{{ g.notiz }}</span></td>
+    <td class="zahl">{{ g.rabatt_prozent|zahl }} %</td><td class="zahl">{{ g.regeln_n }}</td><td class="zahl">{{ g.anzahl }}</td></tr>
+  {% empty %}<tr><td colspan="4" class="leer">Noch keine Gruppen – z. B. „Werkstätten“, „Händler“, „Privat“.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Marken{% endblock %}
+{% block inhalt %}
+<div class="kopf">
+  <div><h1>Marken &amp; Hersteller</h1>
+    <div class="unter">Verschiedene Schreibweisen („BOSCH“, „Robert Bosch GmbH“) werden beim Speichern und bei jedem Import automatisch auf eine Marke gebracht.</div></div>
+  <div class="aktionen"><a class="btn" href="{% url 'artikel:liste' %}">Zu den Artikeln</a></div>
+</div>
+
+{% if uneinheitlich %}<div class="karte hinweis-gelb">
+  <h2>Uneinheitliche Schreibweisen</h2>
+  {% for g in uneinheitlich %}<form method="post" class="filter" style="margin:6px 0">{% csrf_token %}<input type="hidden" name="aktion" value="zusammenfuehren">
+    {% for name, n in g.schreibweisen %}<input type="hidden" name="schreibweise" value="{{ name }}"><span>„{{ name }}“ <span class="gedimmt">({{ n }})</span></span>{% endfor %}
+    → <select name="marke">{% for name, n in g.schreibweisen %}<option>{{ name }}</option>{% endfor %}</select>
+    <button class="btn klein primaer">Zusammenführen</button></form>{% endfor %}
+</div>{% endif %}
+
+<div class="raster-2">
+  <div class="karte">
+    <h2>Synonyme</h2>
+    <form method="post" class="filter" style="margin:0 0 10px">{% csrf_token %}
+      <input type="text" name="synonym" placeholder="Schreibweise, z. B. Robert Bosch GmbH" required style="flex:1;min-width:160px">
+      <span>→</span>
+      <input type="text" name="marke" placeholder="Marke, z. B. Bosch" required list="liste-marken" style="flex:1;min-width:120px">
+      <button class="btn">+ Speichern</button>
+    </form>
+    <datalist id="liste-marken">{% for g in gruppen %}<option value="{{ g.schreibweisen.0.0 }}">{% endfor %}</datalist>
+    <table>{% for s in synonyme %}<tr><td>„{{ s.synonym }}“ → <strong>{{ s.marke }}</strong></td>
+      <td class="zahl"><form method="post">{% csrf_token %}<input type="hidden" name="aktion" value="loeschen"><input type="hidden" name="id" value="{{ s.pk }}"><button class="btn klein" title="entfernen">✕</button></form></td></tr>
+    {% empty %}<tr><td class="gedimmt">Noch keine Synonyme.</td></tr>{% endfor %}</table>
+    {% if synonyme %}<form method="post" style="margin-top:10px">{% csrf_token %}<button class="btn klein" name="aktion" value="anwenden">Auf vorhandene Daten anwenden</button></form>{% endif %}
+  </div>
+  <div class="karte">
+    <h2>Alle Marken</h2>
+    <table>{% for g in gruppen %}<tr><td>{{ g.schreibweisen.0.0 }}{% if g.uneinheitlich %} <span class="marke-status entwurf">{{ g.schreibweisen|length }} Schreibweisen</span>{% endif %}</td>
+      <td class="zahl gedimmt">{{ g.anzahl }}</td></tr>{% empty %}<tr><td class="gedimmt">Noch keine Hersteller erfasst.</td></tr>{% endfor %}</table>
+  </div>
+</div>
+{% endblock %}

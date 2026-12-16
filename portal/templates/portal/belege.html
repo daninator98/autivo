@@ -1,0 +1,27 @@
+{% extends "portal/base.html" %}{% load autivo %}
+{% block titel %}Bestellungen & Rechnungen{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>Bestellungen &amp; Rechnungen</h1></div></div>
+<div class="reiter">
+  <a href="?" class="{% if not typ %}aktiv{% endif %}">Alle</a>
+  {% for w, n in typen %}<a href="?typ={{ w }}" class="{% if typ == w %}aktiv{% endif %}">{{ n }}</a>{% endfor %}
+</div>
+<div class="tabelle-rahmen">
+<table>
+  <thead><tr><th>Beleg</th><th>Datum</th><th>Status</th><th class="zahl">Betrag brutto</th><th class="zahl">Offen</th><th></th></tr></thead>
+  <tbody>
+  {% for b, text, klasse in liste %}
+    <tr>
+      <td><a href="{% url 'portal:beleg' b.pk %}">{{ b.get_typ_display }} {{ b.nummer|default:"(Webbestellung)" }}</a></td>
+      <td>{{ b.datum|default:b.erstellt_am|date:"d.m.Y" }}</td>
+      <td>{% if text %}<span class="marke-status {{ klasse }}">{{ text }}</span>{% endif %}</td>
+      <td class="zahl">{% if b.ist_entwurf %}<span class="gedimmt">{{ b.summen.brutto|euro }}</span>{% else %}{{ b.summe_brutto|euro }}{% endif %}</td>
+      <td class="zahl">{% if b.offen > 0 %}<span class="minus">{{ b.offen|euro }}</span>{% endif %}</td>
+      <td class="zahl">{% if not b.ist_entwurf %}<a class="btn klein" href="{% url 'portal:druck' b.pk %}" target="_blank">PDF</a>{% endif %}
+        {% if b.typ == 'RE' or b.typ == 'GU' %}<a class="btn klein" href="{% url 'portal:xrechnung' b.pk %}">E-Rechnung</a>{% endif %}</td>
+    </tr>
+  {% empty %}<tr><td colspan="6" class="leer">Noch keine Belege.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

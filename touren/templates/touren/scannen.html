@@ -1,0 +1,34 @@
+{% extends basis %}
+{% block titel %}Belege scannen – {{ f.titel }}{% endblock %}
+{% block inhalt %}
+<div class="{% if basis != 'base.html' %}fahrer-app{% endif %}">
+<div class="kopf"><div><h1>📦 Belege scannen</h1>
+  <div class="unter">{{ f.titel }} · {{ f.datum|date:"d.m.Y" }} · {{ stand.gescannt }} von {{ stand.gesamt }} gescannt</div></div>
+  <div class="aktionen"><a class="btn" href="{{ zurueck }}">Zurück</a></div></div>
+
+{% if meldung %}<div class="karte" style="margin-bottom:12px;font-size:18px;border-left:6px solid {% if ok %}var(--gruen, #2e9e5b){% else %}var(--rot, #d33){% endif %}">{{ meldung }}</div>{% endif %}
+{% if stand.vollstaendig and stand.belege %}<div class="karte" style="margin-bottom:12px;font-size:18px">✅ Alles vollständig – gute Fahrt!</div>{% endif %}
+
+<form method="post" class="karte filter" style="margin-bottom:12px">{% csrf_token %}
+  <input type="text" name="code" placeholder="Beleg (z. B. LS10023) oder Kiste (K-047) scannen" aria-label="Belegnummer"
+         data-scan="absenden" autocomplete="off" autofocus style="flex:1;min-width:200px;font-size:18px">
+  <button class="btn primaer">Prüfen</button>
+</form>
+<p class="gedimmt">Den QR-Code oben rechts auf dem Lieferschein scannen (Handscanner oder 📷). Gescannt werden Belege, keine Artikel.
+  {% if pflicht %}Die Fahrt startet erst, wenn alles gescannt ist.{% endif %}</p>
+
+<div class="karte tabelle-rahmen"><table>
+  <thead><tr><th></th><th>Beleg</th><th>Kunde</th><th>Gescannt</th></tr></thead>
+  <tbody>{% for b, zeit in stand.belege %}
+    <tr><td style="font-size:20px">{% if zeit %}✅{% else %}⬜{% endif %}</td><td><strong>{{ b.nummer|default:b }}</strong></td>
+      <td>{{ b.kunde.name|default:"–" }}</td><td>{% if zeit %}{{ zeit|date:"H:i" }}{% else %}<span class="gedimmt">fehlt</span>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="4" class="leer">Auf dieser Fahrt sind keine Belege eingeplant.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% if stand.kisten %}<div class="karte tabelle-rahmen" style="margin-top:12px"><h2>Kisten</h2><table>
+  <thead><tr><th></th><th>Kiste</th><th>Beleg / Kunde</th><th>Gescannt</th></tr></thead>
+  <tbody>{% for k, b, zeit in stand.kisten %}
+    <tr><td style="font-size:20px">{% if zeit %}✅{% else %}⬜{% endif %}</td><td><strong>{{ k }}</strong></td><td>{{ b.nummer }} · {{ b.kunde.name|default:"–" }}</td>
+      <td>{% if zeit %}{{ zeit|date:"H:i" }}{% else %}<span class="gedimmt">fehlt</span>{% endif %}</td></tr>{% endfor %}</tbody>
+</table></div>{% endif %}
+</div>
+{% endblock %}

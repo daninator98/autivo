@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block titel %}Reifenlagerplätze{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>🛞 Lagerplätze</h1><div class="unter">{{ auslastung.belegt }} von {{ auslastung.gesamt }} aktiven Plätzen belegt · Klick auf einen freien Platz sperrt oder entsperrt ihn</div></div>
+  <div class="aktionen"><a class="btn" href="{% url 'werkstatt:reifen' %}">Zum Reifenlager</a></div></div>
+<form method="post" class="karte">{% csrf_token %}
+  <h2>Plätze anlegen</h2>
+  {% include "teile/felder.html" with form=form %}
+  <button class="btn primaer">Anlegen</button> <span class="gedimmt">Vorhandene Plätze bleiben unverändert. Code: Halle-Regal-Ebene-Platz, z. B. A-03-2-4.</span>
+</form>
+{% for regal, plaetze in regale.items %}
+  <div class="karte"><h2>Regal {{ regal }}</h2>
+    <form method="post" class="platz-raster">{% csrf_token %}
+      {% for p in plaetze %}
+        {% if p.satz %}<a class="platz belegt" href="{% url 'werkstatt:reifen_detail' p.satz.pk %}" title="{{ p.satz.kunde.name }}">{{ p.ort.ebene }}-{{ p.ort.platz }}<small>{{ p.satz.kennzeichen|default:p.satz.kunde.name|truncatechars:12 }}</small></a>
+        {% else %}<button class="platz{% if not p.ort.aktiv %} gesperrt{% endif %}" name="umschalten" value="{{ p.ort.pk }}">{{ p.ort.ebene }}-{{ p.ort.platz }}<small>{% if p.ort.aktiv %}frei{% else %}gesperrt{% endif %}</small></button>{% endif %}
+      {% endfor %}
+    </form>
+  </div>
+{% empty %}<div class="karte leer">Noch keine Lagerplätze. Oben einen Bereich anlegen.</div>{% endfor %}
+{% endblock %}

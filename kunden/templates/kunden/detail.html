@@ -1,0 +1,172 @@
+{% extends "base.html" %}{% load autivo humanize %}
+{% block titel %}{{ k.name }}{% endblock %}
+{% block inhalt %}
+<div class="kopf">
+  <div><h1>{{ k.name }}</h1><div class="unter">{{ k.kundennummer }} · {{ k.get_typ_display }}</div></div>
+  <div class="aktionen">
+    <a class="btn" href="{% url 'kunden:bearbeiten' k.pk %}">Bearbeiten</a>
+    {% if darf.buero %}<a class="btn" href="{% url 'kunden:konditionen' k.pk %}" title="Rabattregeln, Festpreise, Preis testen">🏷️ Konditionen</a>
+    <a class="btn" href="{% url 'auswertung:jahresvergleich' %}?kunde={{ k.pk }}" title="Umsatz dieses Kunden über mehrere Jahre">📅 Jahresvergleich</a>{% endif %}
+    <form method="post" action="{% url 'belege:neu' 'AN' %}">{% csrf_token %}<input type="hidden" name="kunde" value="{{ k.pk }}"><button class="btn">Neues Angebot</button></form>
+    <form method="post" action="{% url 'belege:neu' 'RE' %}">{% csrf_token %}<input type="hidden" name="kunde" value="{{ k.pk }}"><button class="btn primaer">Neue Rechnung</button></form>
+  </div>
+</div>
+<div class="raster-2">
+  <div class="karte">
+    <h2>Belege</h2>
+    <div class="tabelle-rahmen">
+    <table>
+      <thead><tr><th>Beleg</th><th>Datum</th><th>Status</th><th class="zahl">Brutto</th><th class="zahl">Offen</th></tr></thead>
+      <tbody>
+      {% for b in belege %}
+        <tr>
+          <td><a href="{% url 'belege:detail' b.pk %}">{{ b }}</a></td>
+          <td>{{ b.datum|date:"d.m.Y"|default:"–" }}</td>
+          <td><span class="marke-status {{ b.status }}">{{ b.get_status_display }}</span></td>
+          <td class="zahl">{% if b.ist_entwurf %}<span class="gedimmt">{{ b.summen.brutto|euro }}</span>{% else %}{{ b.summe_brutto|euro }}{% endif %}</td>
+          <td class="zahl">{% if b.offen > 0 %}<span class="minus">{{ b.offen|euro }}</span>{% endif %}</td>
+        </tr>
+      {% empty %}<tr><td colspan="5" class="leer">Noch keine Belege.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </div>
+  <div>
+    <div class="kennzahl {% if offen > 0 %}warnung{% endif %}" style="margin-bottom:20px">
+      <div class="titel">Offene Posten</div><div class="wert">{{ offen|euro }}</div>
+    </div>
+    <div class="karte">
+      <h2>Fahrzeuge</h2>
+      <table>
+        {% for f in k.fahrzeuge.all %}
+          <tr><td><a href="{% url 'kunden:fahrzeug' k.pk f.pk %}"><strong>{{ f.kennzeichen|default:"ohne Kennz." }}</strong></a>
+            {{ f.hersteller }} {{ f.modell }}<br>
+            <span class="gedimmt">HSN/TSN {{ f.hsn|default:"–" }}/{{ f.tsn|default:"–" }}{% if f.fin %} · FIN {{ f.fin }}{% endif %}{% if f.erstzulassung %} · EZ {{ f.erstzulassung|date:"m/Y" }}{% endif %}{% if f.motorcode %} · Motor {{ f.motorcode }}{% endif %}{% if f.getriebecode %} · Getriebe {{ f.getriebecode }}{% endif %}{% if f.km_stand is not None %} · {{ f.km_stand|intcomma }} km{% endif %}</span>
+            {% if f.hu_faellig %}<br><span class="{% if f.hu_ueberfaellig %}minus{% else %}gedimmt{% endif %}">HU/AU {{ f.hu_faellig|date:"m/Y" }}{% if f.hu_ueberfaellig %} – überfällig{% endif %}</span>{% endif %}</td>
+            <td class="zahl">{% if darf.theke %}<form method="post" action="{% url 'belege:neu' 'AU' %}">{% csrf_token %}<input type="hidden" name="fahrzeug" value="{{ f.pk }}"><button class="btn klein" title="Neuer Auftrag für dieses Fahrzeug">＋ Auftrag</button></form>{% endif %}</td></tr>
+        {% empty %}<tr><td class="gedimmt">Noch kein Fahrzeug.</td></tr>{% endfor %}
+      </table>
+      <div class="aktionen" style="margin-top:10px">
+        <a class="btn klein primaer" href="{% url 'kunden:fahrzeugschein' k.pk %}">Fahrzeugschein fotografieren (KI)</a>
+        <a class="btn klein" href="{% url 'kunden:fahrzeug_neu' k.pk %}">Von Hand</a>
+      </div>
+    </div>
+    <div class="karte">
+      <h2>Liefer- & Rechnungsadressen</h2>
+      <table>
+        {% for a in k.adressen.all %}
+          <tr><td><span class="gedimmt">{{ a.get_art_display }}{% if a.standard %} · Standard{% endif %}</span><br>
+            <a href="{% url 'kunden:adresse' k.pk a.pk %}"><strong>{{ a.name }}</strong></a>{% if a.zusatz %}, {{ a.zusatz }}{% endif %}<br>{{ a.strasse }}, {{ a.plz }} {{ a.ort }}</td>
+            <td class="zahl"><form method="post" action="{% url 'kunden:adresse_loeschen' k.pk a.pk %}" onsubmit="return confirm('Adresse löschen?')">{% csrf_token %}<button class="btn klein gefahr" title="Löschen">✕</button></form></td></tr>
+        {% empty %}<tr><td class="gedimmt">Keine abweichenden Adressen – es gilt die Kundenanschrift.</td></tr>{% endfor %}
+      </table>
+      <div class="aktionen" style="margin-top:10px">
+        <a class="btn klein" href="{% url 'kunden:adresse_neu' k.pk %}?art=liefer">＋ Lieferadresse</a>
+        <a class="btn klein" href="{% url 'kunden:adresse_neu' k.pk %}?art=rechnung">＋ Rechnungsadresse</a>
+      </div>
+      {% if k.sammelrechnung %}<p class="gedimmt" style="margin-bottom:0">Sammelrechnung: {{ k.get_sammelrechnung_display }}</p>{% endif %}
+      {% if k.wunschtour %}<p class="gedimmt" style="margin-bottom:0">🗺️ Liefertour: {{ k.wunschtour }}</p>{% endif %}
+    </div>
+    <div class="karte">
+      <h2>🏦 SEPA-Lastschrift</h2>
+      <table>
+        {% for m in k.sepa_mandate.all %}
+          <tr><td><strong>{{ m.referenz }}</strong> {{ m.iban_kurz }}<br><span class="gedimmt">unterschrieben {{ m.unterschrieben_am|date:"d.m.Y" }}
+            {% if not m.aktiv %} · <span class="minus">widerrufen {{ m.widerrufen_am|date:"d.m.Y" }}</span>{% endif %}</span></td>
+            <td class="zahl">{% if m.aktiv and darf.buero %}<form method="post" action="{% url 'sepa:widerrufen' m.pk %}" onsubmit="return confirm('Mandat widerrufen?')">{% csrf_token %}<button class="btn klein gefahr">Widerrufen</button></form>{% endif %}</td></tr>
+        {% empty %}<tr><td class="gedimmt">Kein Mandat – Rechnungen werden überwiesen.</td></tr>{% endfor %}
+      </table>
+      <div class="aktionen" style="margin-top:10px">
+        <a class="btn klein" href="{% url 'sepa:mandat_druck' k.pk %}" target="_blank">Mandat zum Unterschreiben drucken</a>
+        {% if darf.buero %}<a class="btn klein primaer" href="{% url 'sepa:mandat' k.pk %}">Unterschriebenes Mandat erfassen</a>{% endif %}
+      </div>
+    </div>
+    {% if darf.werkstatt %}
+    <div class="karte">
+      <h2>💬 Nachrichten an den Kunden</h2>
+      <form method="post" action="{% url 'werkstatt:kunde_kontakt' k.pk %}" class="aktionen">{% csrf_token %}
+        <input type="hidden" name="aktion" value="kanal">
+        <label>Kontaktkanal
+          <select name="kanal" onchange="this.form.submit()">
+            <option value="email" {% if k.kontaktkanal == 'email' %}selected{% endif %}>E-Mail{% if not k.email %} (Adresse fehlt){% endif %}</option>
+            <option value="whatsapp" {% if k.kontaktkanal == 'whatsapp' %}selected{% endif %}>WhatsApp{% if not k.mobil %} (Handy fehlt){% endif %}</option>
+            <option value="sms" {% if k.kontaktkanal == 'sms' %}selected{% endif %}>SMS{% if not k.mobil %} (Handy fehlt){% endif %}</option>
+            <option value="keiner" {% if k.kontaktkanal == 'keiner' %}selected{% endif %}>keine Nachrichten</option>
+          </select></label>
+      </form>
+      <p class="gedimmt klein-text">Termin, „fertig“ und Zusatzarbeiten gehen über diesen Kanal. Saison-Erinnerungen nur mit Einwilligung:</p>
+      <table>
+        {% for kanal, titel in einwilligung_kanaele %}
+          <tr><td>{{ titel }}</td>
+            <td>{% with e=k|einwilligung_fuer:kanal %}{% if e %}✅ seit {{ e.erteilt_am|date:"d.m.Y" }} <span class="gedimmt">({{ e.get_quelle_display }})</span>{% else %}<span class="gedimmt">keine</span>{% endif %}{% endwith %}</td>
+            <td class="zahl"><form method="post" action="{% url 'werkstatt:kunde_kontakt' k.pk %}">{% csrf_token %}<input type="hidden" name="kanal" value="{{ kanal }}">
+              {% if k|einwilligung_fuer:kanal %}<button class="btn klein" name="aktion" value="widerrufen">Widerrufen</button>
+              {% else %}<button class="btn klein" name="aktion" value="einwilligen" onclick="return confirm('Hat der Kunde eingewilligt, Erinnerungen über {{ titel }} zu bekommen?')">Einwilligung erfassen</button>{% endif %}</form></td></tr>
+        {% endfor %}
+      </table>
+      <form method="post" action="{% url 'belege:einwilligung_anfordern' k.pk %}" style="margin-top:8px">{% csrf_token %}
+        <button class="btn klein" title="Kunde unterschreibt Datenschutzhinweis und wählt die Kanäle selbst – am Theke-Tablet oder per QR-Code">✍ Einwilligung unterschreiben lassen</button></form>
+      {% for u in k.unterschriften.all %}{% if u.art == 'einwilligung' %}<p class="gedimmt klein-text">✍ {{ u.erstellt_am|date:"d.m.Y" }} {{ u.name }}: {{ u.text|truncatechars:90 }} <a href="{% url 'belege:unterschrift_bild' u.pk %}" target="_blank">Unterschrift</a></p>{% endif %}{% endfor %}
+      {% with letzte=k.nachrichten.all|slice:":5" %}{% if letzte %}
+        <h3 style="margin-top:12px">Zuletzt</h3>
+        <table>{% for n in letzte %}<tr><td><a href="{% url 'werkstatt:nachricht' n.pk %}">{{ n.erstellt|date:"d.m. H:i" }}</a> {{ n.get_ausloeser_display }}</td>
+          <td><span class="marke-status nachricht-{{ n.status }}">{{ n.get_status_display }}</span></td></tr>{% endfor %}</table>
+      {% endif %}{% endwith %}
+    </div>
+    {% endif %}
+    {% if darf.reifen %}
+    <div class="karte">
+      <h2>🛞 Reifenlager</h2>
+      <table>
+        {% for r in k.reifensaetze.all %}{% if r.im_lager %}
+          <tr><td><a href="{% url 'werkstatt:reifen_detail' r.pk %}"><strong>{{ r.lagerort }}</strong></a> {{ r.get_saison_display }} · {{ r.dimension }}<br>
+            <span class="gedimmt">{{ r.kennzeichen|default:"ohne Fahrzeug" }} · {{ r.get_status_display }}</span></td></tr>
+        {% endif %}{% empty %}<tr><td class="gedimmt">Keine Reifen eingelagert.</td></tr>{% endfor %}
+      </table>
+      <div class="aktionen" style="margin-top:10px"><a class="btn klein primaer" href="{% url 'werkstatt:reifen_neu' k.pk %}">Reifen einlagern</a>
+        <a class="btn klein" href="{% url 'werkstatt:reifen' %}?q={{ k.kundennummer }}&status=">Alle Sätze</a></div>
+    </div>
+    {% endif %}
+    {% if darf.buero %}
+    <div class="karte">
+      <h2>Werkstattportal</h2>
+      <table>
+        {% for z in k.portalzugaenge.all %}
+          <tr><td><strong>{{ z.user.username }}</strong>{% if z.user.first_name %} <span class="gedimmt">{{ z.user.first_name }}</span>{% endif %}<br>
+            <span class="gedimmt">{% if z.aktiv %}aktiv{% else %}<span class="minus">gesperrt</span>{% endif %} · letzte Anmeldung {{ z.user.last_login|date:"d.m.Y H:i"|default:"noch nie" }}</span></td>
+            <td class="zahl"><form method="post" action="{% url 'kunden:portalzugang' k.pk %}" class="aktionen" style="justify-content:flex-end">{% csrf_token %}
+              <input type="hidden" name="zugang" value="{{ z.pk }}">
+              <button name="aktion" value="passwort" class="btn klein" onclick="return confirm('Neues Passwort erzeugen?')">Neues Passwort</button>
+              {% if z.aktiv %}<button name="aktion" value="sperren" class="btn klein gefahr">Sperren</button>
+              {% else %}<button name="aktion" value="entsperren" class="btn klein">Freischalten</button>{% endif %}</form></td></tr>
+        {% empty %}<tr><td class="gedimmt">Kein Zugang. Die Werkstatt kann dann online bestellen und ihre Rechnungen abrufen.</td></tr>{% endfor %}
+      </table>
+      <form method="post" action="{% url 'kunden:portalzugang' k.pk %}" class="filter" style="margin:10px 0 0">{% csrf_token %}
+        <input type="hidden" name="aktion" value="anlegen">
+        <input type="text" name="benutzername" placeholder="Benutzername ({{ k.kundennummer|lower }})" style="width:170px">
+        <input type="text" name="ansprechpartner" placeholder="Ansprechpartner" style="width:150px">
+        <button class="btn klein primaer">Zugang anlegen</button>
+      </form>
+    </div>
+    {% endif %}
+    <div class="karte">
+      <h2>Kontakt</h2>
+      <p class="pre" style="margin-top:0">{{ k.anschrift }}</p>
+      <dl class="daten">
+        <dt>Telefon</dt><dd>{{ k.telefon|default:"–" }}</dd>
+        <dt>Mobil</dt><dd>{{ k.mobil|default:"–" }}</dd>
+        <dt>E-Mail</dt><dd>{% if k.email %}<a href="mailto:{{ k.email }}">{{ k.email }}</a>{% else %}–{% endif %}</dd>
+        <dt>USt-IdNr.</dt><dd>{{ k.ust_id|default:"–" }}{% if k.ust_id and darf.buero %} <a class="gedimmt" href="{% url 'ustid' 'kunde' k.pk %}">{% with p=k.ustid_pruefungen.first %}{% if p %}{% if p.gueltig %}✅{% else %}❌{% endif %} geprüft {{ p.zeitpunkt|date:"d.m.Y" }}{% else %}beim BZSt prüfen{% endif %}{% endwith %}</a>{% endif %}</dd>
+        {% if k.kundengruppe %}<dt>Kundengruppe</dt><dd>{% if darf.buero %}<a href="{% url 'kunden:gruppe' k.kundengruppe_id %}">{{ k.kundengruppe }}</a>{% else %}{{ k.kundengruppe }}{% endif %}</dd>{% endif %}
+        <dt>Rabatt</dt><dd>{{ k.rabatt_prozent|zahl }} %{% if k.regeln.exists or k.festpreise.exists %} <span class="gedimmt">+ eigene Konditionen</span>{% endif %}</dd>
+        {% if not k.rabatt_ausweisen %}<dt>Rabatt-Ausweis</dt><dd>nur Nettopreis nach Rabatt</dd>{% endif %}
+        {% if k.skonto_prozent %}<dt>Skonto</dt><dd>{{ k.skonto_prozent|zahl }} % in {{ k.skonto_tage|default:"0" }} Tagen</dd>{% endif %}
+        {% if k.kreditlimit is not None %}<dt>Kreditlimit</dt><dd>{{ k.kreditlimit|euro }}</dd>{% endif %}
+        <dt>Zahlungsart</dt><dd>{{ k.get_zahlungsart_display|default:"automatisch" }}</dd>
+        <dt>Zahlungsziel</dt><dd>{% if k.zahlungsziel_tage is not None %}{{ k.zahlungsziel_tage }} Tage{% else %}Standard{% endif %}</dd>
+      </dl>
+      {% intern %}{% if k.notiz %}<p class="pre">{{ k.notiz }}</p>{% endif %}{% endintern %}
+    </div>
+  </div>
+</div>
+{% endblock %}

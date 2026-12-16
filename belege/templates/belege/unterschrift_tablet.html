@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block titel %}Theke-Tablet{% endblock %}
+{% block inhalt %}
+<div class="karte" style="text-align:center;padding:60px 20px">
+  <div style="font-size:64px">✍</div>
+  <h1>Theke-Tablet</h1>
+  <p class="gedimmt">Dieses Gerät wartet auf Unterschriften. Sobald an der Theke „Unterschreiben lassen“ gedrückt wird, erscheint
+    die Unterschrift hier automatisch.</p>
+  <p id="t-status" class="gedimmt">⏳ Bereit</p>
+</div>
+<script>
+(function () {
+  var url = '{% url "belege:unterschrift_tablet" %}?naechste=1';
+  function pruefen() {
+    fetch(url, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (d) {
+      if (d.url) location.href = d.url; else setTimeout(pruefen, 2000);
+    }).catch(function () { document.getElementById('t-status').textContent = '⚠ Keine Verbindung – versuche es weiter …'; setTimeout(pruefen, 5000); });
+  }
+  setTimeout(pruefen, 1500);
+})();
+</script>
+{% endblock %}

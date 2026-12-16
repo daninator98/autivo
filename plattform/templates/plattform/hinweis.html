@@ -1,0 +1,10 @@
+{% extends request.user.is_authenticated|yesno:"base.html,plattform/schlicht.html" %}
+{% block titel %}{{ titel }}{% endblock %}
+{% block inhalt %}
+<div class="karte plattform-hinweis">
+  <h1>{{ titel }}</h1>
+  <p>{{ text }}</p>
+  <p>{% if abo_link and request.user.is_authenticated %}<a class="btn primaer" href="{% url 'plattform:abo' %}">Abo &amp; Module</a> {% endif %}
+     <a class="btn" href="javascript:history.back()">← Zurück</a></p>
+</div>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block titel %}Kassen &amp; ELSTER-Meldung{% endblock %}
+{% block inhalt %}
+<div class="kopf">
+  <div><h1>Kassen &amp; ELSTER-Meldung</h1>
+    <div class="unter">Diese Angaben braucht der Steuerberater für die Meldung der Kassen nach § 146a Abs. 4 AO über „Mein ELSTER“.</div></div>
+  <div class="aktionen">
+    {% if darf.chef %}<a class="btn primaer" href="{% url 'kasse:neu' %}">+ Kasse anlegen</a>{% endif %}
+    <button class="btn" onclick="window.print()">Drucken</button>
+  </div>
+</div>
+<div class="karte">
+  <h2>Betrieb</h2>
+  <dl class="daten">
+    <dt>Name</dt><dd>{{ firma.name }}</dd>
+    <dt>Anschrift der Betriebsstätte</dt><dd>{{ firma.strasse }}, {{ firma.plz }} {{ firma.ort }}</dd>
+    <dt>Steuernummer</dt><dd>{{ firma.steuernummer|default:"– bitte in den Firmendaten eintragen –" }}</dd>
+  </dl>
+</div>
+{% for k in kassen %}
+<div class="karte">
+  <div class="kopf" style="margin-bottom:10px">
+    <h2 style="margin:0">{{ k.name }} {% if not k.aktiv %}<span class="marke-status grau">außer Betrieb</span>{% endif %}</h2>
+    {% if darf.chef %}<a class="btn klein nur-bildschirm" href="{% url 'kasse:einstellungen' k.pk %}">Einrichten</a>{% endif %}
+  </div>
+  {% if k.ist_simulation %}<p class="meldungen"><span class="marke-status entwurf">Achtung</span> Diese Kasse nutzt die TSE-Simulation und darf so nicht im Echtbetrieb verwendet oder gemeldet werden.</p>{% endif %}
+  <dl class="daten">
+    <dt>Art des Aufzeichnungssystems</dt><dd>Computergestütztes Kassensystem (PC-/Browser-Kasse)</dd>
+    <dt>Software</dt><dd>Autivo (Eigenentwicklung)</dd>
+    <dt>Seriennummer der Kasse</dt><dd>{{ k.seriennummer }}</dd>
+    <dt>Anschaffung / Inbetriebnahme</dt><dd>{{ k.anschaffung|date:"d.m.Y"|default:"– bitte eintragen –" }}</dd>
+    <dt>Art der TSE</dt><dd>{% if k.ist_simulation %}Simulation (keine TSE){% else %}Cloud-TSE (fiskaly){% endif %}</dd>
+    <dt>Seriennummer der TSE</dt><dd style="word-break:break-all">{{ k.tse_seriennummer|default:"– wird bei der ersten Signatur eingetragen –" }}</dd>
+    <dt>BSI-Zertifizierungs-ID</dt><dd>{{ k.tse_zertifikat_id|default:"– bitte eintragen (Angabe des TSE-Anbieters) –" }}</dd>
+    <dt>Standort</dt><dd>{{ k.standort|default:"Betriebsstätte" }}</dd>
+  </dl>
+</div>
+{% endfor %}
+{% endblock %}

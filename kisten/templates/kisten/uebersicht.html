@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block titel %}Kisten{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>📦 Kisten</h1><div class="unter">Nummerierte Kisten für Aufträge, Touren und Werkstatt – damit nichts verwechselt wird.</div></div>
+  <div class="aktionen"><a class="btn" href="{% url 'kisten:etiketten' %}" target="_blank">🏷️ Etiketten drucken</a>
+    <a class="btn primaer" href="{% url 'kisten:packen' %}">📦 Packen</a></div></div>
+{% include "kisten/_reiter.html" %}
+
+<div class="filter" style="margin-bottom:10px">
+  <a class="btn{% if not status %} primaer{% endif %}" href="?">alle</a>
+  {% for s, n in stati %}{% for k, z in zaehler.items %}{% if k == s %}<a class="btn{% if status == s %} primaer{% endif %}" href="?status={{ s }}">{{ n }} ({{ z }})</a>{% endif %}{% endfor %}{% endfor %}
+</div>
+
+<div class="raster-2">
+<div class="karte tabelle-rahmen"><table>
+  <thead><tr><th>Kiste</th><th>Status</th><th>Vorgang / Ort</th><th>seit</th></tr></thead>
+  <tbody>{% for k in kisten %}
+    <tr><td><a href="{% url 'kisten:kiste' k.pk %}"><strong>{{ k.nummer }}</strong></a>{% if k.farbe %} <span class="kisten-farbe kf-{{ k.farbe }}" title="{{ k.get_farbe_display }}"></span>{% endif %}{% if k.bereich %} <span class="gedimmt">{{ k.bereich }}</span>{% endif %}</td>
+      <td><span class="marke-status {% if k.status == 'frei' or k.status == 'zurueck' %}abgeschlossen{% elif k.status == 'kunde' %}offen{% else %}entwurf{% endif %}">{{ k.get_status_display }}</span></td>
+      <td>{% if k.aktuell %}{{ k.aktuell.vorgang_text }}{% if k.aktuell.nr > 1 %} · Kiste {{ k.aktuell.nr }}{% endif %}{% endif %}{% if k.kunde %} · bei {{ k.kunde.name }}{% endif %}</td>
+      <td class="gedimmt">{{ k.status_seit|date:"d.m. H:i" }}</td></tr>
+  {% empty %}<tr><td colspan="4" class="leer">Noch keine Kisten – rechts anlegen.</td></tr>{% endfor %}</tbody>
+</table></div>
+
+<div>
+  <form method="post" class="karte">{% csrf_token %}<input type="hidden" name="aktion" value="anlegen">
+    <h2>Kisten anlegen</h2>
+    <div class="filter" style="flex-wrap:wrap">
+      <label>Präfix <input type="text" name="praefix" value="K-" class="kurz" style="width:5em"></label>
+      <label>von <input type="number" name="von" value="1" min="1" style="width:6em"></label>
+      <label>bis <input type="number" name="bis" value="50" min="1" style="width:6em"></label>
+      <label>Farbe <select name="farbe"><option value="">–</option>{% for k, n in farben %}<option value="{{ k }}">{{ n }}</option>{% endfor %}</select></label>
+      <label>Bereich <input type="text" name="bereich" placeholder="z. B. Tour Nord" style="width:10em"></label>
+    </div>
+    <button class="btn primaer" style="margin-top:8px">Anlegen</button>
+    <p class="gedimmt">Ergibt K-001 bis K-050. Danach Etiketten drucken und auf die Kisten kleben (QR-Code = Kistennummer).</p>
+  </form>
+  <div class="karte"><h2>Leergut beim Kunden</h2>
+    {% for kunde, liste in bei_kunden %}<p style="margin:4px 0"><strong>{{ kunde.name|default:"?" }}</strong>: {% for k in liste %}<a href="{% url 'kisten:kiste' k.pk %}">{{ k }}</a> <span class="gedimmt">({{ k.status_seit|date:"d.m." }})</span>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+    {% empty %}<p class="gedimmt">Keine Kisten bei Kunden.</p>{% endfor %}</div>
+</div>
+</div>
+{% endblock %}

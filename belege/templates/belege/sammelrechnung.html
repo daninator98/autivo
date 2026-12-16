@@ -1,0 +1,35 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Sammelrechnung{% endblock %}
+{% block inhalt %}
+<div class="kopf">
+  <div><h1>Sammelrechnung</h1><div class="unter">Abgeschlossene Lieferscheine (und auf Wunsch Aufträge), die noch nicht abgerechnet sind.
+    Auswählen → eine Rechnung je Kunde. Kunden mit Intervall (Kundenstamm → Sammelrechnung) bekommen ihre Entwürfe auch automatisch.
+    Kunden mit SEPA-Mandat werden danach im Lastschriftlauf eingezogen.</div></div>
+</div>
+<form method="get" class="filter karte">
+  <label for="von" style="margin:0">Zeitraum von</label><input type="date" id="von" name="von" value="{{ von|date:'Y-m-d' }}" style="width:auto">
+  <label for="bis" style="margin:0">bis</label><input type="date" id="bis" name="bis" value="{{ bis|date:'Y-m-d' }}" style="width:auto">
+  <label style="margin:0"><input type="checkbox" name="auftraege" value="1"{% if mit_auftraegen %} checked{% endif %}> auch Aufträge ohne Lieferschein</label>
+  <button class="btn">Anzeigen</button>
+</form>
+{% for g in kunden %}
+<form method="post" class="karte">{% csrf_token %}
+  <div class="kopf" style="margin-bottom:8px">
+    <div><h2 style="margin:0">{% if g.kunde %}<a href="{% url 'kunden:detail' g.kunde.pk %}">{{ g.kunde.name }}</a>{% else %}ohne Kunde{% endif %}</h2>
+      <div class="unter">{{ g.lieferscheine|length }} Beleg(e) · {{ g.summe|euro }} brutto{% if g.kunde.sammelrechnung %} · Intervall {{ g.kunde.get_sammelrechnung_display }}{% endif %}</div></div>
+    {% if g.kunde %}<div class="aktionen"><button class="btn primaer">Sammelrechnung erstellen</button></div>{% endif %}
+  </div>
+  <div class="tabelle-rahmen"><table>
+    <thead><tr><th></th><th>Beleg</th><th>Datum</th><th>Lieferanschrift</th><th class="zahl">Brutto</th></tr></thead>
+    <tbody>{% for ls in g.lieferscheine %}
+      <tr><td>{% if g.kunde %}<input type="checkbox" name="lieferschein" value="{{ ls.pk }}" checked aria-label="{{ ls.nummer }} abrechnen">{% endif %}</td>
+        <td><a href="{% url 'belege:detail' ls.pk %}">{{ ls.nummer }}</a>{% if ls.typ == 'AU' %} <span class="marke-status grau">Auftrag</span>{% endif %}{% if ls.faellig %} <span class="marke-status entwurf">fällig</span>{% endif %}</td>
+        <td>{{ ls.datum|date:"d.m.Y" }}</td><td class="gedimmt">{{ ls.lieferanschrift|default:"–"|truncatechars:50 }}</td>
+        <td class="zahl">{{ ls.summe_brutto|euro }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% if not g.kunde %}<p class="gedimmt" style="margin-bottom:0">Lieferscheine ohne Kunden einzeln über „→ Rechnung erstellen“ abrechnen.</p>{% endif %}
+</form>
+{% empty %}<div class="karte leer">Im gewählten Zeitraum ist nichts offen.</div>
+{% endfor %}
+{% endblock %}

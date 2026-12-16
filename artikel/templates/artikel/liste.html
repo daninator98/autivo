@@ -1,0 +1,66 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Artikel{% endblock %}
+{% block inhalt %}
+<div class="kopf">
+  <div><h1>Artikel</h1><div class="unter">{{ seite.paginator.count }} Artikel</div></div>
+  <div class="aktionen">
+    <a class="btn" href="{% url 'artikel:vorlage' %}">Vorlage herunterladen</a>
+    {% if darf.lager or darf.buero %}<a class="btn" href="{% url 'artikel:bestandsplanung' %}">📦 Bestandsplanung</a>
+    <a class="btn" href="{% url 'artikel:etiketten' %}?{% for a in seite %}a={{ a.pk }}&amp;{% endfor %}">🏷️ Etiketten dieser Seite</a>{% endif %}
+    {% if darf.buero %}<a class="btn" href="{% url 'artikel:marken' %}">🏭 Marken</a>
+    <a class="btn" href="{% url 'artikel:import' %}">CSV-Import</a>
+    {% intern %}<a class="btn" href="{% url 'artikel:margenschutz' %}">🛡️ Margenschutz</a>{% endintern %}{% endif %}
+    {% if darf.lager %}<a class="btn primaer" href="{% url 'artikel:neu' %}">+ Neuer Artikel</a>{% endif %}
+  </div>
+</div>
+<form class="filter" method="get">
+  <input type="search" name="q" value="{{ q }}" placeholder="Nummer, Bezeichnung, Hersteller, EAN …" autofocus data-scan="absenden">
+  <select name="hersteller" aria-label="Hersteller"><option value="">Alle Hersteller</option>{% for h in hersteller %}<option{% if request.GET.hersteller == h %} selected{% endif %}>{{ h }}</option>{% endfor %}</select>
+  <select name="warengruppe" aria-label="Warengruppe"><option value="">Alle Warengruppen</option>{% for w in warengruppen %}<option{% if request.GET.warengruppe == w %} selected{% endif %}>{{ w }}</option>{% endfor %}</select>
+  <select name="lieferant" aria-label="Lieferant"><option value="">Alle Lieferanten</option>{% for l in lieferanten %}<option value="{{ l.pk }}"{% if request.GET.lieferant == l.pk|stringformat:'s' %} selected{% endif %}>{{ l.name }}</option>{% endfor %}</select>
+  <select name="bestand" aria-label="Bestand">
+    <option value="">Jeder Bestand</option>
+    <option value="vorraetig"{% if request.GET.bestand == 'vorraetig' %} selected{% endif %}>vorrätig</option>
+    <option value="ohne"{% if request.GET.bestand == 'ohne' %} selected{% endif %}>ohne Bestand</option>
+    <option value="unter_min"{% if request.GET.bestand == 'unter_min' %} selected{% endif %}>unter Mindestbestand</option>
+    <option value="sets"{% if request.GET.bestand == 'sets' %} selected{% endif %}>nur Sets</option>
+  </select>
+  <label class="checkbox" style="font-weight:400;display:flex;gap:6px;align-items:center;margin:0">
+    <input type="checkbox" name="inaktiv" value="1" {% if request.GET.inaktiv == '1' %}checked{% endif %}> inaktive zeigen
+  </label>
+  <button class="btn" type="submit">Suchen</button>
+  {% if q or filter_aktiv %}<a class="btn" href="{% url 'artikel:liste' %}">Zurücksetzen</a>{% endif %}
+</form>
+<div class="tabelle-rahmen">
+<table>
+  <thead><tr>
+    <th>Artikelnr.</th><th>Bezeichnung</th><th>Hersteller</th>
+    {% intern %}<th class="zahl">EK netto</th><th class="zahl">EK brutto</th>{% endintern %}
+    <th class="zahl">VK netto</th><th class="zahl">VK brutto</th><th class="zahl">MwSt.</th>
+    {% intern %}<th class="zahl">Rohertrag</th><th class="zahl">Marge</th><th class="zahl">Aufschlag</th>{% endintern %}
+    <th class="zahl">Bestand</th>
+  </tr></thead>
+  <tbody>
+  {% for a in seite %}
+    <tr>
+      <td><a href="{% url 'artikel:detail' a.pk %}">{{ a.artikelnummer }}</a></td>
+      <td>{{ a.bezeichnung }}{% if not a.aktiv %} <span class="marke-status grau">inaktiv</span>{% endif %}{% if a.auslauf %} <span class="marke-status entwurf">Auslauf</span>{% endif %}
+        {% if a.pfand_netto %} <span class="marke-status grau">Pfand</span>{% endif %}</td>
+      <td>{{ a.hersteller }} <span class="gedimmt">{{ a.herstellernummer }}</span></td>
+      {% intern %}<td class="zahl">{{ a.ek_netto|euro }}</td><td class="zahl">{{ a.ek_brutto|euro }}</td>{% endintern %}
+      <td class="zahl">{{ a.vk_netto|euro }}</td>
+      <td class="zahl">{{ a.vk_brutto|euro }}</td>
+      <td class="zahl">{{ a.steuersatz|zahl }} %</td>
+      {% intern %}<td class="zahl">{{ a.rohertrag|euro }}</td>
+      <td class="zahl{% if a.warnung %} preis-warnung{% endif %}"{% if a.warnung %} title="{{ a.warnung }}"{% endif %}>{% if a.warnung %}⚠ {% endif %}{{ a.marge_prozent|prozent }}</td>
+      <td class="zahl">{{ a.aufschlag_prozent|prozent }}</td>{% endintern %}
+      <td class="zahl {% if a.lagerbestand < a.mindestbestand %}minus{% endif %}">{{ a.lagerbestand|zahl }} {{ a.einheit }}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="12" class="leer">Keine Artikel gefunden.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "teile/seiten.html" %}
+{% endblock %}

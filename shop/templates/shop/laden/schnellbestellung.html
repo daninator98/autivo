@@ -1,0 +1,8 @@
+{% extends "shop/laden/basis.html" %}
+{% block titel %}Schnellbestellung{% endblock %}
+{% block inhalt %}
+<h1>⚡ Schnellbestellung</h1>
+<form method="post" class="sh-box sh-felder">{% csrf_token %}
+  <label>Je Zeile Artikelnummer oder EAN, optional Menge (z. B. „0986494058 2“)<textarea name="zeilen" rows="10" required></textarea></label>
+  <button class="sh-knopf">In den Warenkorb</button></form>
+{% endblock %}

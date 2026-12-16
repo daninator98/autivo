@@ -1,0 +1,13 @@
+{% extends "inline_basis.html" %}
+{% block titel %}Gespeichert{% endblock %}
+{% block inhalt %}
+<div class="karte hinweis-gruen">✅ {{ text }} gespeichert. <a href="{{ url }}" target="_top">Öffnen</a></div>
+{{ daten|json_script:"inline-daten" }}
+<script>
+(function () {
+  var d = JSON.parse(document.getElementById("inline-daten").textContent);
+  if (window.parent !== window) { window.parent.postMessage(d, window.location.origin); }
+  else { window.location.href = d.url; }
+})();
+</script>
+{% endblock %}

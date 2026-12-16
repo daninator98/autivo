@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block titel %}Nicht gebucht{% endblock %}
+{% block inhalt %}
+<div class="karte plattform-hinweis">
+  <div class="plattform-schloss" aria-hidden="true">🔒</div>
+  <h1>{{ baustein }} ist nicht gebucht</h1>
+  {% if modul %}<p>Dieser Bereich gehört zum Modul <strong>{{ modul.name }}</strong>{% if modul.kurz %} – {{ modul.kurz }}{% endif %}.</p>
+  <p>Preis: {{ modul.preis_monat }} € im Monat (netto).</p>{% else %}<p>Dieser Bereich ist in Ihrem Paket nicht enthalten.</p>{% endif %}
+  <p><a class="btn primaer" href="{% url 'plattform:abo' %}{% if modul %}?modul={{ modul.schluessel }}{% endif %}">Jetzt dazubuchen</a>
+     <a class="btn" href="{% url 'start' %}">Zur Startseite</a></p>
+</div>
+{% endblock %}

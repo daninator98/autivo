@@ -1,0 +1,8 @@
+{% load autivo %}{% if d.je_typ %}<p class="dash-chips">{% for name, n in d.je_typ %}<span class="marke-chip">{{ name }} <span class="anzahl">{{ n }}</span></span>{% endfor %}</p>{% endif %}
+<table>
+  {% for b in d.liste %}
+    <tr><td>{% if d.neu %}<a href="{% url 'belege:detail' b.pk %}">{{ b.get_typ_display }}</a>{% else %}{{ b.get_typ_display }}{% endif %}</td>
+      <td>{{ b.kunde.name|default:b.laufkunde|default:"Barverkauf"|verdeckt:verdeckt }}</td>
+      <td class="gedimmt">{{ b.erstellt_am|date:"d.m. H:i" }}</td></tr>
+  {% empty %}<tr><td class="gedimmt">Keine offenen Entwürfe.</td></tr>{% endfor %}
+</table>

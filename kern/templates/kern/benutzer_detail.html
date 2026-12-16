@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block titel %}{{ u.username }}{% endblock %}
+{% block inhalt %}
+<div class="kopf">
+  <div><h1>{{ u.username }} {% if zugang %}<span class="marke-status zugang-{{ zugang.status }}">{{ status_text }}</span>{% else %}<span class="marke-status zugang-aktiv">{{ status_text }}</span>{% endif %}</h1>
+    <div class="unter">{{ u.get_full_name|default:"" }}{% if u.email %} · {{ u.email }}{% endif %} · Rollen: {{ rollen }}{% if u.is_superuser %} · Administrator{% endif %}{% if not u.is_active %} · <strong>gesperrt</strong>{% endif %}</div></div>
+  <div class="aktionen"><a class="btn" href="{% url 'benutzer_liste' %}">Zur Liste</a>
+    {% if u.fahrer_profil %}<a class="btn" href="{% url 'touren:fahrer_bearbeiten' u.fahrer_profil.pk %}">⏱ Zeiterfassung {{ u.fahrer_profil.kuerzel }}</a>
+    {% elif not u.is_superuser %}<a class="btn" href="{% url 'touren:fahrer_neu' %}?benutzer={{ u.pk }}&amp;art=mitarbeiter">⏱ Zeiterfassung einrichten</a>
+    <a class="btn" href="{% url 'touren:fahrer_neu' %}?benutzer={{ u.pk }}">🚚 Als Fahrer einrichten (Kürzel + PIN)</a>{% endif %}
+    {% if user.is_superuser %}<a class="btn" href="{% url 'admin:auth_user_change' u.pk %}">Rollen &amp; Sperre bearbeiten</a>{% endif %}</div>
+</div>
+
+<div class="karte">
+  <h2>Zugang</h2>
+  <table class="kv">
+    <tr><td>Angelegt</td><td>{% if zugang.angelegt_am %}{{ zugang.angelegt_am|date:"d.m.Y H:i" }}{% if zugang.angelegt_von %} von {{ zugang.angelegt_von.username }}{% endif %}{% else %}{{ u.date_joined|date:"d.m.Y H:i" }}{% endif %}</td></tr>
+    <tr><td>Erstmals angemeldet</td><td>{{ zugang.erste_anmeldung|date:"d.m.Y H:i"|default:"–" }}</td></tr>
+    <tr><td>Passwort selbst geändert</td><td>{{ zugang.geaendert_am|date:"d.m.Y H:i"|default:"–" }}</td></tr>
+    <tr><td>Zuletzt zurückgesetzt</td><td>{% if zugang.zurueckgesetzt_am %}{{ zugang.zurueckgesetzt_am|date:"d.m.Y H:i" }}{% if zugang.zurueckgesetzt_von %} von {{ zugang.zurueckgesetzt_von.username }}{% endif %}{% else %}–{% endif %}</td></tr>
+    {% if zugang.muss_aendern %}<tr><td>Startpasswort gültig bis</td><td>{{ zugang.start_gueltig_bis|date:"d.m.Y H:i" }}</td></tr>{% endif %}
+    <tr><td>Zuletzt angemeldet</td><td>{{ u.last_login|date:"d.m.Y H:i"|default:"nie" }}</td></tr>
+  </table>
+  {% if darf_zuruecksetzen %}
+  <form method="post" action="{% url 'benutzer_zuruecksetzen' u.pk %}" class="filter" style="margin-top:12px"
+        onsubmit="return confirm('Neues Startpasswort für {{ u.username|escapejs }} erzeugen? Das bisherige Passwort gilt dann nicht mehr und alle Sitzungen dieses Benutzers werden beendet.')">
+    {% csrf_token %}
+    <button class="btn gefahr">Passwort zurücksetzen</button>
+    {% if u.email %}<label><input type="checkbox" name="mail_senden" value="1"{% if not smtp %} disabled{% endif %}> neues Startpasswort per E-Mail an {{ u.email }}{% if not smtp %} (kein Mailserver eingerichtet){% endif %}</label>{% endif %}
+  </form>
+  {% elif u.pk == user.pk %}<p class="gedimmt">Dein eigenes Passwort änderst du unter <a href="{% url 'passwort_festlegen' %}">Passwort ändern</a>.</p>
+  {% else %}<p class="gedimmt">Das Passwort eines Administrators kann nur ein Administrator zurücksetzen.</p>{% endif %}
+</div>
+
+<div class="karte">
+  <h2>Rollen &amp; Rechte</h2>
+  {% if darf_zuruecksetzen %}
+  <form method="post" action="{% url 'benutzer_rechte' u.pk %}">{% csrf_token %}
+    <div class="filter" style="flex-wrap:wrap">{% for r in alle_rollen %}<label style="margin:0 12px 0 0"><input type="checkbox" name="rollen" value="{{ r }}"{% if r in eigene_rollen %} checked{% endif %}> {{ r }}</label>{% endfor %}</div>
+    <button class="btn primaer" style="margin-top:8px">Rollen speichern</button>
+  </form>
+  <form method="post" action="{% url 'benutzer_rechte' u.pk %}" class="filter" style="margin-top:12px"
+        onsubmit="return confirm('Rollen, Startseite und Dashboard von diesem Benutzer übernehmen? Die bisherigen Rollen von {{ u.username|escapejs }} werden ersetzt.')">{% csrf_token %}
+    <label style="margin:0">Rechte übernehmen von</label>
+    <select name="wie" required aria-label="Vorlage-Benutzer"><option value="">– Benutzer wählen –</option>{% for o in andere %}<option value="{{ o.pk }}">{{ o.username }}{% if o.get_full_name %} ({{ o.get_full_name }}){% endif %}</option>{% endfor %}</select>
+    <button class="btn">Übernehmen</button>
+  </form>
+  <p class="gedimmt">Kopiert Rollen, Startseite und Dashboard. Administrator-Status und Passwort werden nie übernommen.</p>
+  {% else %}<p class="gedimmt">Rollen: {{ rollen }}. Die eigenen Rollen und die eines Administrators lassen sich hier nicht ändern.</p>{% endif %}
+</div>
+
+<div class="karte">
+  <h2>Geräte (PC-Programm, Apps)</h2>
+  {% include "kern/_geraete_tabelle.html" with liste=geraete %}
+  {% if darf_zuruecksetzen %}
+  <form method="post" action="{% url 'benutzer_geraete_abmelden' u.pk %}" style="margin-top:12px"
+        onsubmit="return confirm('{{ u.username|escapejs }} auf allen Geräten und in allen Browsern abmelden?')">{% csrf_token %}
+    <button class="btn gefahr">Auf allen Geräten abmelden</button>
+    <span class="gedimmt">z. B. wenn ein Handy verloren ging. Das Passwort bleibt gleich.</span>
+  </form>{% endif %}
+</div>
+
+<div class="karte">
+  <h2>Protokoll</h2>
+  {% if verlauf %}<table>
+    <thead><tr><th>Zeit</th><th>Ereignis</th><th>durch</th><th>Details</th></tr></thead>
+    <tbody>{% for p in verlauf %}<tr><td>{{ p.zeit|date:"d.m.Y H:i" }}</td><td>{{ p.aktion }}</td><td>{{ p.benutzer.username|default:"–" }}</td>
+      <td class="gedimmt">{% for k, v in p.aenderungen.items %}{{ k }}: {{ v }}{% if not forloop.last %}, {% endif %}{% endfor %}</td></tr>{% endfor %}</tbody>
+  </table>{% else %}<p class="gedimmt">Noch keine Einträge (Benutzer wurde nicht über diese Seite angelegt).</p>{% endif %}
+</div>
+{% endblock %}

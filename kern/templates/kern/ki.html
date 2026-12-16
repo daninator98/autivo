@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block titel %}KI-Verbrauch{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>KI-Verbrauch</h1>
+  <div class="unter">Modell: {{ modell }} · Status: {% if bereit %}<span class="plus">eingerichtet</span>{% else %}<span class="minus">nicht eingerichtet (ANTHROPIC_API_KEY in daten/geheim.env)</span>{% endif %}</div></div></div>
+<div class="karte">
+  <h2>Je Monat</h2>
+  <table>
+    <tr><th>Monat</th><th class="zahl">Aufrufe</th><th class="zahl">Kosten (geschätzt)</th></tr>
+    {% for m in monate %}<tr><td>{{ m.monat|date:"F Y" }}</td><td class="zahl">{{ m.anzahl }}</td><td class="zahl">{{ m.kosten|floatformat:2 }} $</td></tr>
+    {% empty %}<tr><td colspan="3" class="gedimmt">Noch keine KI-Aufrufe.</td></tr>{% endfor %}
+  </table>
+  <p class="gedimmt" style="margin-bottom:0">Schätzung nach Listenpreis des Modells. Die genaue Abrechnung steht in der Anthropic-Konsole.</p>
+</div>
+<div class="tabelle-rahmen">
+<table>
+  <thead><tr><th>Zeit</th><th>Zweck</th><th>Benutzer</th><th class="zahl">Tokens ein/aus</th><th class="zahl">Kosten</th><th class="zahl">Dauer</th><th>Ergebnis</th></tr></thead>
+  <tbody>
+  {% for a in aufrufe %}
+    <tr><td>{{ a.zeit|date:"d.m.Y H:i" }}</td><td>{{ a.zweck }}</td><td>{{ a.benutzer|default:"–" }}</td>
+      <td class="zahl">{{ a.eingabe_tokens }} / {{ a.ausgabe_tokens }}</td><td class="zahl">{{ a.kosten_usd|floatformat:4 }} $</td>
+      <td class="zahl">{{ a.dauer_ms }} ms</td>
+      <td>{% if a.erfolg %}<span class="plus">ok</span>{% else %}<span class="minus">{{ a.fehler }}</span>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="7" class="leer">Keine Einträge.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

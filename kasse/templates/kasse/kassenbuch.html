@@ -1,0 +1,68 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Kassenbuch{% endblock %}
+{% block inhalt %}
+<div class="kopf">
+  <div><h1>Kassenbuch – {{ k.name }}</h1><div class="unter">Stand seit dem letzten Tagesabschluss</div></div>
+  <div class="aktionen">
+    {% if not nur_steuerberater %}<a class="btn" href="{% url 'kasse:geld' %}">Einlage / Entnahme</a>{% endif %}
+    {% if darf.buero %}<a class="btn primaer" href="{% url 'kasse:abschluss' %}">Tagesabschluss (Z-Bon)</a>{% endif %}
+  </div>
+</div>
+
+<div class="raster" style="margin-bottom:20px">
+  <div class="kennzahl"><div class="titel">Anfangsbestand</div><div class="wert">{{ z.anfangsbestand|euro }}</div></div>
+  <div class="kennzahl"><div class="titel">Umsatz bar / Karte</div><div class="wert">{{ z.umsatz_bar|euro }}</div><div class="gedimmt">Karte {{ z.umsatz_karte|euro }}</div></div>
+  <div class="kennzahl"><div class="titel">Einlagen / Entnahmen</div><div class="wert">{{ z.einlagen|euro }}</div><div class="gedimmt">Entnahmen {{ z.entnahmen|euro }}</div></div>
+  <div class="kennzahl"><div class="titel">Bargeld laut Kasse (Soll)</div><div class="wert">{{ z.bar_soll|euro }}</div>
+    <div class="gedimmt">{{ z.anzahl_bons }} Bons, {{ z.anzahl_stornos }} Stornos{% if z.anzahl_training %}, {{ z.anzahl_training }} Training{% endif %}</div></div>
+</div>
+
+<div class="raster-2">
+  <div class="karte">
+    <h2>Bewegungen seit letztem Abschluss</h2>
+    <table>
+      <thead><tr><th>Zeit</th><th>Vorgang</th><th>Art</th><th class="zahl">Bar</th></tr></thead>
+      <tbody>
+      {% for b in z.bewegungen %}
+        <tr><td>{{ b.zeit|date:"d.m. H:i" }}</td><td>{{ b.get_art_display }}: {{ b.grund }}</td><td>Geldtransit</td>
+          <td class="zahl {% if b.art == 'entnahme' %}minus{% else %}plus{% endif %}">{{ b.wirkung|euro }}</td></tr>
+      {% endfor %}
+      {% for v in z.vorgaenge %}
+        <tr><td>{{ v.beleg.abgeschlossen_am|date:"d.m. H:i" }}</td>
+          <td><a href="{% url 'kasse:bon' v.beleg.pk %}">{{ v.beleg.nummer }}</a>{% if v.training %} (Training){% endif %}{% if v.storno_von %} (Storno){% endif %}</td>
+          <td>{{ v.get_zahlart_display }}</td>
+          <td class="zahl">{% if v.zahlart == 'bar' and not v.training %}{{ v.beleg.summe_brutto|euro }}{% else %}<span class="gedimmt">–</span>{% endif %}</td></tr>
+      {% endfor %}
+      {% if not z.bewegungen and not z.vorgaenge %}<tr><td colspan="4" class="leer">Noch keine Vorgänge seit dem letzten Abschluss.</td></tr>{% endif %}
+      </tbody>
+    </table>
+  </div>
+  <div>
+    <div class="karte">
+      <h2>Umsatz je Steuersatz</h2>
+      <table>
+        <tr><th>Satz</th><th class="zahl">Netto</th><th class="zahl">Steuer</th><th class="zahl">Brutto</th></tr>
+        {% for s in z.je_steuersatz %}<tr><td>{{ s.satz|zahl }} %</td><td class="zahl">{{ s.netto|euro }}</td><td class="zahl">{{ s.steuer|euro }}</td><td class="zahl">{{ s.brutto|euro }}</td></tr>
+        {% empty %}<tr><td colspan="4" class="gedimmt">–</td></tr>{% endfor %}
+      </table>
+    </div>
+    <div class="karte">
+      <h2>Tagesabschlüsse</h2>
+      <table>
+        {% for a in abschluesse %}
+          <tr><td><a href="{% url 'kasse:zbon' a.pk %}">Z-{{ a.nummer }}</a></td><td>{{ a.ende|date:"d.m.Y H:i" }}</td>
+            <td class="zahl">{{ a.umsatz_brutto|euro }}</td>
+            <td class="zahl">{% if a.differenz %}<span class="minus">{{ a.differenz|euro }}</span>{% endif %}</td>
+            {% if darf.buero or nur_steuerberater %}<td><a href="{% url 'kasse:export' a.pk %}" title="DSFinV-K-Export">Export</a></td>{% endif %}</tr>
+        {% empty %}<tr><td class="gedimmt">Noch kein Tagesabschluss.</td></tr>{% endfor %}
+      </table>
+      {% if abschluesse %}
+      <form method="get" action="{% url 'kasse:export_zeitraum' %}" class="filter" style="margin:14px 0 0">
+        <input type="date" name="von" style="width:auto"> <input type="date" name="bis" style="width:auto">
+        <button class="btn klein">DSFinV-K für Zeitraum</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

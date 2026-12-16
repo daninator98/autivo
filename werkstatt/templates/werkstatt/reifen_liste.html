@@ -1,0 +1,47 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Reifenlager{% endblock %}
+{% block inhalt %}
+<div class="kopf">
+  <div><h1>🛞 Reifenlager</h1><div class="unter">Eingelagerte Kundenreifen – Suche nach Kennzeichen, Name, Lagerplatz (A-03-2-4) oder Satznummer (R12)</div></div>
+  <div class="aktionen">
+    {% if darf.lager %}<a class="btn" href="{% url 'werkstatt:reifen_plaetze' %}">Lagerplätze</a>{% endif %}
+    <a class="btn primaer" href="{% url 'werkstatt:reifen_kunde' %}">+ Reifen einlagern</a>
+  </div>
+</div>
+<div class="raster" style="margin-bottom:18px">
+  <div class="kennzahl"><div class="titel">Belegte Plätze</div><div class="wert">{{ auslastung.belegt }} / {{ auslastung.gesamt }}</div>
+    <div class="balken" title="{{ auslastung.prozent }} % belegt"><span style="width:{{ auslastung.prozent }}%"></span></div></div>
+  <div class="kennzahl"><div class="titel">Freie Plätze</div><div class="wert {% if auslastung.frei < 5 %}minus{% endif %}">{{ auslastung.frei }}</div></div>
+  <div class="kennzahl"><div class="titel">Im Lager je Saison</div>
+    <div class="wert" style="font-size:18px">☀️ {{ auslastung.je_saison.sommer }} · ❄️ {{ auslastung.je_saison.winter }} · 🌦️ {{ auslastung.je_saison.ganzjahr }}</div></div>
+</div>
+<form class="filter" method="get">
+  <input type="search" name="q" value="{{ q }}" placeholder="Kennzeichen, Kunde, A-03-2-4, R12 …" autofocus>
+  <select name="status"><option value="lager" {% if status == 'lager' %}selected{% endif %}>im Lager</option>
+    <option value="" {% if not status %}selected{% endif %}>alle</option>
+    {% for wert, name in status_liste %}<option value="{{ wert }}" {% if wert == status %}selected{% endif %}>{{ name }}</option>{% endfor %}
+  </select>
+  <select name="saison"><option value="">alle Saisons</option>
+    {% for wert, name in saisons %}<option value="{{ wert }}" {% if wert == saison %}selected{% endif %}>{{ name }}</option>{% endfor %}
+  </select>
+  <button class="btn" type="submit">Suchen</button>
+</form>
+<div class="tabelle-rahmen">
+<table>
+  <thead><tr><th>Platz</th><th>Kennzeichen</th><th>Kunde</th><th>Reifen</th><th>Profil</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for s in seite %}
+    <tr>
+      <td><a href="{% url 'werkstatt:reifen_detail' s.pk %}"><strong>{{ s.lagerort|default:"–" }}</strong></a><br><span class="gedimmt">R{{ s.pk }}</span></td>
+      <td><a href="{% url 'werkstatt:reifen_detail' s.pk %}">{{ s.kennzeichen|default:"–" }}</a></td>
+      <td>{{ s.kunde.name }}</td>
+      <td>{{ s.get_saison_display }} · {{ s.dimension|default:"–" }}<br><span class="gedimmt">{{ s.hersteller }} {{ s.modell }}{% if s.mit_felgen %} · mit Felgen{% endif %}</span></td>
+      <td>{% if s.profil_min is not None %}<span class="{% if s.profil_zu_gering %}minus{% endif %}">{{ s.profil_min|mm }} mm</span>{% else %}–{% endif %}</td>
+      <td><span class="marke-status reifen-{{ s.status }}">{{ s.get_status_display }}</span></td>
+    </tr>
+  {% empty %}<tr><td colspan="6" class="leer">Keine Reifensätze gefunden.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "teile/seiten.html" %}
+{% endblock %}

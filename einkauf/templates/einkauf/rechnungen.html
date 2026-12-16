@@ -1,0 +1,36 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Eingangsrechnungen{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>Einkauf</h1><div class="unter">E-Rechnungen (XRechnung, ZUGFeRD) werden direkt gelesen, reine PDFs und Fotos von der KI. Das Original wird unverändert aufbewahrt.</div></div>
+  {% if not nur_steuerberater %}<div class="aktionen"><a class="btn" href="{% url 'sepa:ueberweisungen' %}">💸 Geprüfte Rechnungen überweisen</a></div>{% endif %}</div>
+{% include "einkauf/_reiter.html" %}
+{% if not nur_steuerberater %}<form method="post" enctype="multipart/form-data" class="karte filter" data-warten="Rechnung wird gelesen …">
+  {% csrf_token %}
+  {{ form.datei }}
+  <button class="btn primaer" type="submit">Rechnung einlesen</button>
+  {% if not ki_bereit %}<span class="gedimmt">KI nicht eingerichtet: nur echte E-Rechnungen (XML / ZUGFeRD-PDF) möglich.</span>{% endif %}
+</form>{% endif %}
+<div class="reiter">
+  {% for w, n in stati %}<a href="?status={{ w }}" class="{% if status == w %}aktiv{% endif %}">{{ n }}</a>{% endfor %}
+  <a href="?status=" class="{% if not status %}aktiv{% endif %}">Alle</a>
+</div>
+<div class="tabelle-rahmen">
+<table>
+  <thead><tr><th>Rechnung</th><th>Lieferant</th><th>Datum</th><th>Fällig</th><th>Quelle</th><th>Bestellung</th><th class="zahl">Brutto</th><th>Hinweise</th></tr></thead>
+  <tbody>
+  {% for r in liste %}
+    <tr>
+      <td><a href="{% url 'einkauf:rechnung' r.pk %}">{{ r.rechnungsnummer|default:"(ohne Nr.)" }}</a>{% if r.gutschrift %} <span class="marke-status grau">Gutschrift</span>{% endif %}</td>
+      <td>{{ r.lieferant|default:r.lieferant_name }}</td>
+      <td>{{ r.datum|date:"d.m.Y"|default:"–" }}</td>
+      <td>{{ r.faellig_am|date:"d.m.Y"|default:"–" }}</td>
+      <td>{% if r.quelle == 'ki' %}<span class="marke-status entwurf">KI</span>{% else %}<span class="marke-status abgeschlossen">E-Rechnung</span>{% endif %}</td>
+      <td>{% if r.bestellung %}{{ r.bestellung.nummer }}{% else %}<span class="gedimmt">–</span>{% endif %}</td>
+      <td class="zahl">{{ r.brutto|euro }}</td>
+      <td>{% if r.hinweise %}<span class="minus">{{ r.hinweise|length }}</span>{% endif %}</td>
+    </tr>
+  {% empty %}<tr><td colspan="8" class="leer">Keine Rechnungen in dieser Ansicht.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

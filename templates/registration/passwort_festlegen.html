@@ -1,0 +1,38 @@
+{% extends "base.html" %}{% load static %}
+{% block titel %}{% if start %}Eigenes Passwort festlegen{% else %}Passwort ändern{% endif %}{% endblock %}
+{% block koerper %}
+<div class="anmeldung passwort-seite">
+  <div class="marke">Autivo<small>Warenwirtschaft Kfz-Teile</small></div>
+  <form method="post" class="karte" novalidate id="passwort-form"
+        data-namen="{{ user.username }} {{ user.first_name }} {{ user.last_name }}">
+    {% csrf_token %}
+    <h2 style="margin-top:0">{% if start %}Eigenes Passwort festlegen{% else %}Passwort ändern{% endif %}</h2>
+    {% if start %}<p class="gedimmt">Willkommen, {{ user.get_full_name|default:user.username }}! Bevor Sie Autivo nutzen können,
+      legen Sie bitte ein eigenes Passwort fest. Das Startpasswort gilt danach nicht mehr.</p>{% endif %}
+    {% if messages %}<ul class="meldungen">{% for m in messages %}<li class="{{ m.tags }}">{{ m }}</li>{% endfor %}</ul>{% endif %}
+    {% for feld in form %}
+    <div class="feld">
+      <label for="{{ feld.id_for_label }}">{{ feld.label }}</label>
+      <div class="pw-feld">{{ feld }}<button type="button" class="pw-auge" data-pw-auge aria-label="Passwort anzeigen" title="Anzeigen/verbergen">👁</button></div>
+      {% if feld.name == "neu1" %}
+      <div class="pw-staerke" aria-live="polite"><div class="pw-balken"><span id="pw-balken"></span></div><span id="pw-text" class="gedimmt">Stärke</span></div>
+      <ul class="pw-regeln" id="pw-regeln">
+        <li data-regel="laenge">mindestens 10 Zeichen</li>
+        <li data-regel="anders">anders als das bisherige Passwort</li>
+        <li data-regel="name">ohne Benutzer-, Vor- oder Nachnamen</li>
+        <li data-regel="einfach">kein einfaches Wort wie „Passwort123“ oder „Autivo2026“</li>
+      </ul>
+      {% endif %}
+      {% if feld.name == "neu2" %}<div class="hilfe" id="pw-gleich"></div>{% endif %}
+      {% for f in feld.errors %}<div class="fehler">{{ f }}</div>{% endfor %}
+    </div>
+    {% endfor %}
+    <button type="submit" class="btn primaer" style="width:100%;justify-content:center">Passwort speichern</button>
+  </form>
+  <form method="post" action="{% url 'logout' %}" class="karte" style="text-align:center">{% csrf_token %}
+    <div class="gedimmt" style="margin-bottom:8px">Angemeldet als <strong>{{ user.username }}</strong></div>
+    {% if not start %}<a class="btn" href="{% url 'start' %}">Abbrechen</a>{% endif %}
+    <button type="submit" class="btn">{% if start %}Abmelden / anderen Benutzer anmelden{% else %}Abmelden{% endif %}</button></form>
+</div>
+<script src="{% static 'js/passwort.js' %}" defer></script>
+{% endblock %}

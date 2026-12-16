@@ -1,0 +1,181 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Teil per Foto{% endblock %}
+{% block inhalt %}
+<div class="kopf">
+  <div><h1>📸 Teil per Foto finden</h1>
+    <div class="unter">Teil, Etikett oder Karton fotografieren – die KI liest die Nummern, Autivo sucht im Lager und bei allen Großhändlern.</div></div>
+  <div class="aktionen"><a class="btn" href="{% url 'suche' %}">🔍 Normale Suche</a></div>
+</div>
+
+{% if not ki_bereit %}
+<div class="karte kalk-warnung">Die KI ist nicht eingerichtet (Schlüssel in <code>daten/geheim.env</code>). Bis dahin Nummern bitte in die normale Suche eintippen oder mit 📷 scannen.</div>
+{% endif %}
+
+<form method="post" enctype="multipart/form-data" class="karte foto-form" id="foto-form">{% csrf_token %}
+  <label class="foto-knopf" for="foto">
+    <span class="foto-icon" aria-hidden="true">📸</span>
+    <span><strong>Foto aufnehmen</strong><br><span class="gedimmt" id="foto-name">Nummer/Etikett gut lesbar, nah und scharf</span></span>
+  </label>
+  {{ form.foto }}
+  <img id="foto-vorschau" alt="" hidden>
+  <label for="{{ form.beschreibung.id_for_label }}">{{ form.beschreibung.label }}</label>
+  {{ form.beschreibung }}
+  <div class="aktionen" style="margin-top:12px">
+    <button class="btn primaer" type="submit" name="aktion" value="erkennen" {% if not ki_bereit %}disabled{% endif %}>🤖 Teil erkennen &amp; suchen</button>
+    <button class="btn" type="submit" name="aktion" value="recherche" {% if not ki_bereit %}disabled{% endif %}
+      title="Zusätzlich im Internet nach Teil, Fahrzeugen und Vergleichsnummern suchen">🌐 Erkennen + Internet-Recherche</button>
+  </div>
+  <p class="gedimmt klein-text">Das Foto wird nur zur Auswertung an Anthropic (Claude) geschickt und nicht gespeichert. Die KI liest nur ab,
+    was zu sehen ist – Treffer bitte immer prüfen. Internet-Recherche: dauert bis zu 1 Minute, ca. 10–40 Cent; dabei gehen nur
+    Teiledaten raus, keine Kundendaten.</p>
+</form>
+
+{% if erkannt %}
+<div class="karte ki-erkannt">
+  <h2>🤖 Das hat die KI erkannt</h2>
+  {% if erkannt.teileart %}<p style="font-size:18px;margin:0 0 4px"><strong>{{ erkannt.teileart }}</strong>
+    {% if erkannt.einbauort %}<span class="marke-status grau">{{ erkannt.einbauort }}</span>{% endif %}
+    {% if erkannt.hersteller %}<span class="marke-status grau">{{ erkannt.hersteller }}</span>{% endif %}</p>{% endif %}
+  {% if erkannt.erklaerung %}<p class="anfaenger">💡 {{ erkannt.erklaerung }}</p>{% endif %}
+  {% if erkannt.fahrzeug %}<p>🚗 Fahrzeug: <strong>{{ erkannt.fahrzeug }}</strong></p>{% endif %}
+  {% if erkannt.merkmale %}<p class="gedimmt">Merkmale: {{ erkannt.merkmale|join:" · " }}</p>{% endif %}
+
+  {% if e.nummern %}
+  <h3>Nummern{% if recherche %} <span class="gedimmt" style="font-weight:400;font-size:13px">vom Foto · <span class="internet-text">🌐 aus dem Internet</span></span>{% endif %}</h3>
+  <div class="nummern">
+    {% for n in e.nummern %}
+      <a class="nummer-chip{% if not n.sicher %} unsicher{% endif %}{% if n.quelle == 'internet' %} internet{% endif %}" href="{% url 'einkauf:anfrage' %}?q={{ n.nummer|urlencode }}"
+         title="Nur nach dieser Nummer suchen">
+        <span class="gedimmt">{{ n.art_text }}{% if n.marke %} {{ n.marke }}{% endif %}</span> <strong>{{ n.nummer }}</strong>{% if not n.sicher %} ⚠ unsicher{% endif %}</a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="gedimmt">Keine Nummer lesbar. Tipp: Etikett oder Prägung nah fotografieren, Blitz aus, kein Spiegeln.</p>
+  {% endif %}
+
+  {% if erkannt.rueckfragen %}
+  <h3>Das sollte man den Kunden fragen</h3>
+  <ul class="rueckfragen">{% for f in erkannt.rueckfragen %}<li>{{ f }}</li>{% endfor %}</ul>
+  {% endif %}
+</div>
+
+{% if not recherche %}
+<form method="post" class="karte recherche-angebot" data-warten="🌐 Recherche im Internet läuft … (bis zu 1 Minute)">{% csrf_token %}
+  <input type="hidden" name="aktion" value="nachrecherche">
+  <input type="hidden" name="erkannt" value="{{ erkannt_json }}">
+  <input type="hidden" name="beschreibung_alt" value="{{ beschreibung }}">
+  <div><strong>Nicht sicher oder nichts gefunden?</strong><br>
+    <span class="gedimmt">Autivo recherchiert im Internet, was das genau für ein Teil ist, für welche Fahrzeuge es passt und unter welchen
+      Nummern es bei anderen Herstellern geführt wird – und gleicht alles mit Lager und Großhändlern ab.</span></div>
+  <button class="btn primaer" {% if not ki_bereit %}disabled{% endif %}>🌐 Im Internet recherchieren</button>
+</form>
+{% endif %}
+
+{% if recherche %}
+<div class="karte ki-recherche">
+  <h2>🌐 Internet-Recherche</h2>
+  {% if not recherche.gefunden %}<p class="kalk-warnung">Im Internet war nichts Verlässliches zu finden. Tipp: Nummer genauer fotografieren oder Fahrzeug dazuschreiben.</p>{% endif %}
+  {% if recherche.teil %}<p style="font-size:18px;margin:0 0 4px"><strong>{{ recherche.teil }}</strong></p>{% endif %}
+  {% if recherche.beschreibung %}<p class="anfaenger">💡 {{ recherche.beschreibung }}</p>{% endif %}
+  {% if recherche.passend_fuer %}<h3>Passt laut Quellen für</h3>
+    <ul class="rueckfragen">{% for f in recherche.passend_fuer %}<li>{{ f }}</li>{% endfor %}</ul>{% endif %}
+  {% if recherche.hinweise %}<p class="kalk-warnung">⚠ {{ recherche.hinweise }}</p>{% endif %}
+  {% if recherche.quellen %}<p class="gedimmt klein-text">Quellen:
+    {% for q in recherche.quellen %}{% if q.url|slice:":8" == "https://" or q.url|slice:":7" == "http://" %}<a href="{{ q.url }}" target="_blank" rel="noopener noreferrer nofollow">{{ q.titel|default:q.url|truncatechars:40 }}</a>{% if not forloop.last %} · {% endif %}{% endif %}{% endfor %}</p>{% endif %}
+  <p class="gedimmt klein-text">Nummern aus dem Internet sind <strong>unbestätigt</strong> – vor dem Verkauf mit Fahrzeugschein bzw. Katalog prüfen.</p>
+</div>
+{% endif %}
+
+{% if e.aehnlich %}
+<div class="karte kalk-warnung">Keine der Nummern wurde gefunden. Unten stehen Teile, die nur <strong>nach der Bezeichnung</strong> passen könnten –
+  bitte genau vergleichen (Maße, Fahrzeug). Passt eins sicher, kann die gelesene Nummer am Artikel gemerkt werden; dann wird es beim nächsten Mal direkt gefunden.</div>
+{% endif %}
+
+<div class="karte">
+  <h2>Im eigenen Lager</h2>
+  <div class="tabelle-rahmen"><table>
+    {% for t in e.eigene %}
+    <tr>
+      <td><a href="{% url 'artikel:detail' t.artikel.pk %}"><strong>{{ t.artikel.artikelnummer }}</strong></a> {{ t.artikel.bezeichnung }}
+        <div class="gedimmt">{{ t.artikel.hersteller }} {{ t.artikel.herstellernummer }} · gefunden über {{ t.gruende|join:", " }}</div>
+        {% if darf_merken and t.merkbar %}
+        <details class="merken"{% if t.merkbar|length <= 2 %} open{% endif %}>
+          <summary>＋ Nummern bei {{ t.artikel.artikelnummer }} hinterlegen ({{ t.merkbar|length }})</summary>
+          <form method="post" action="{% url 'artikel:vergleichsnummer' t.artikel.pk %}"
+                onsubmit="return confirm('Ausgewählte Nummern als Vergleichsnummern von {{ t.artikel.artikelnummer|escapejs }} speichern? Nur, wenn das Teil sicher passt.')">{% csrf_token %}
+            <input type="hidden" name="weiter" value="{% url 'artikel:detail' t.artikel.pk %}">
+            {% for n in t.merkbar %}
+            <label class="nummer-chip{% if n.quelle == 'internet' %} internet{% endif %}">
+              <input type="checkbox" name="auswahl" value="{{ n.quelle }}|{% if n.art == 'oe' %}oe{% else %}hersteller{% endif %}|{{ n.marke }}|{{ n.nummer }}">
+              {{ n.art_text }} {{ n.marke }} {{ n.nummer }}
+            </label>
+            {% endfor %}
+            <div><button class="btn klein">Ausgewählte hier merken</button></div>
+          </form>
+        </details>
+        {% endif %}
+      </td>
+      <td class="zahl">VK {{ t.artikel.vk_brutto|euro }}</td>
+      <td class="zahl {% if t.artikel.bestand > 0 %}plus{% else %}minus{% endif %}">Bestand {{ t.artikel.bestand|zahl }}</td>
+    </tr>
+    {% empty %}<tr><td class="gedimmt">Nicht im eigenen Artikelstamm.</td></tr>{% endfor %}
+  </table></div>
+</div>
+
+<h2>Angebote der Großhändler</h2>
+{% for g in e.gruppen %}
+  <div class="karte">
+    <h3>{{ g.titel }} <span class="gedimmt" style="font-weight:400">{{ g.hersteller }} {{ g.herstellernummer }}</span>
+      {% if g.artikel %}· <a href="{% url 'artikel:detail' g.artikel.pk %}">{{ g.artikel.artikelnummer }}</a>{% endif %}</h3>
+    {% include "einkauf/_angebote.html" with angebote=g.angebote %}
+  </div>
+{% empty %}
+  <div class="karte gedimmt">Kein Großhändler-Angebot in den Preislisten gefunden.</div>
+{% endfor %}
+
+<div class="karte gedimmt">
+  {% if katalog %}Vergleichsnummern aus dem Teilekatalog wurden mitgesucht.
+  {% else %}Gesucht wurde mit den gelesenen Nummern, den hinterlegten Vergleichsnummern und den Preislisten.
+    Alle Alternativen anderer Hersteller zu einer OE-Nummer kommen mit der TecDoc-Anbindung (Etappe 3).{% endif %}
+</div>
+{% endif %}
+
+<script>
+/* Foto vor dem Hochladen verkleinern (max. 1600 px, JPEG) – schneller übers Handynetz, weniger KI-Kosten. */
+(function () {
+  var feld = document.getElementById("foto"), form = document.getElementById("foto-form"),
+      vorschau = document.getElementById("foto-vorschau"), name = document.getElementById("foto-name"),
+      knopf = null;
+  if (!feld) return;
+  feld.addEventListener("change", function () {
+    var f = feld.files && feld.files[0];
+    if (!f) return;
+    name.textContent = "Foto bereit – jetzt „Teil erkennen“ tippen";
+    var url = URL.createObjectURL(f), img = new Image();
+    img.onload = function () {
+      vorschau.src = url; vorschau.hidden = false;
+      var max = 1600, s = Math.min(1, max / Math.max(img.width, img.height));
+      if (s === 1 && f.size < 1500000) return;
+      var c = document.createElement("canvas");
+      c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      c.toBlob(function (blob) {
+        if (!blob || typeof DataTransfer === "undefined") return;
+        try {
+          var dt = new DataTransfer();
+          dt.items.add(new File([blob], "foto.jpg", { type: "image/jpeg" }));
+          feld.files = dt.files;
+        } catch (e) { /* Original wird hochgeladen */ }
+      }, "image/jpeg", 0.85);
+    };
+    img.src = url;
+  });
+  form.addEventListener("submit", function (ev) {
+    var k = ev.submitter, recherche = k && k.value === "recherche";
+    var text = recherche ? "🌐 Erkennen + Recherche läuft … (bis zu 1 Minute)" : "🤖 Die KI schaut sich das Teil an …";
+    // Knopf erst nach dem Absenden sperren, sonst fehlt sein Wert (aktion) im Formular
+    setTimeout(function () { form.querySelectorAll("button[type=submit]").forEach(function (b) { b.disabled = true; }); if (k) k.textContent = text; }, 0);
+  });
+})();
+</script>
+{% endblock %}

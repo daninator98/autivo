@@ -1,0 +1,41 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Wareneingang{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>📥 Wareneingang</h1>
+  <div class="unter">Schritt 1: Lieferschein erfassen – Foto (KI füllt alles vor) oder von Hand. Danach Artikel scannen und Ziel bestätigen.</div></div></div>
+
+<form method="post" enctype="multipart/form-data" class="karte we-start" data-warten="Bitte warten …">
+  {% csrf_token %}
+  <label class="we-foto">
+    <input type="file" name="foto" accept="image/*,application/pdf" capture="environment" id="we-foto">
+    <span class="we-foto-knopf">📷 Lieferschein fotografieren</span>
+    <span class="gedimmt" id="we-foto-name">oder Datei wählen (Foto/PDF)</span>
+  </label>
+  <div class="formular-raster">
+    <div class="feld"><label for="lieferant">Lieferant</label>
+      <select name="lieferant" id="lieferant"><option value="">– erkennt die KI / später wählen –</option>
+        {% for l in lieferanten %}<option value="{{ l.pk }}">{{ l.name }}</option>{% endfor %}</select></div>
+    <div class="feld"><label for="lsnr">Lieferschein-Nr.</label><input type="text" name="lieferschein_nr" id="lsnr" autocomplete="off"></div>
+    <div class="feld"><label for="lsdatum">Datum</label><input type="date" name="lieferschein_datum" id="lsdatum" value="{{ heute|date:'Y-m-d' }}"></div>
+  </div>
+  <div class="we-knoepfe-2">
+    <button class="btn primaer we-gross" name="ki" value="1" data-warten="🤖 KI liest den Lieferschein … (bis zu 1 Minute)">🤖 Foto auslesen &amp; weiter</button>
+    <button class="btn we-gross" name="ki" value="0">✍️ Von Hand weiter</button>
+  </div>
+</form>
+
+{% if offen %}<div class="karte"><h2>In Arbeit</h2><table>
+  {% for a in offen %}<tr><td><a href="{% url 'einkauf:annahme' a.pk %}">{{ a.lieferant|default:"ohne Lieferant" }}</a></td>
+    <td>LS {{ a.lieferschein_nr|default:"–" }}</td><td class="gedimmt">{{ a.erstellt|date:"d.m. H:i" }} · {{ a.benutzer }}</td></tr>{% endfor %}
+</table></div>{% endif %}
+{% if fertig %}<div class="karte"><h2>Zuletzt abgeschlossen</h2><table>
+  {% for a in fertig %}<tr><td><a href="{% url 'einkauf:annahme_abschluss' a.pk %}">{{ a.lieferant|default:"ohne Lieferant" }}</a></td>
+    <td>LS {{ a.lieferschein_nr|default:"–" }}</td><td class="gedimmt">{{ a.abgeschlossen_am|date:"d.m.Y H:i" }}</td></tr>{% endfor %}
+</table></div>{% endif %}
+<p class="gedimmt">Klassischer Wareneingang je Bestellung und Lieferschein-Dateien: <a href="{% url 'einkauf:wareneingaenge' %}">Wareneingänge</a>.</p>
+<script>
+document.getElementById("we-foto").addEventListener("change", function () {
+  document.getElementById("we-foto-name").textContent = this.files.length ? "✓ " + this.files[0].name : "";
+});
+</script>
+{% endblock %}

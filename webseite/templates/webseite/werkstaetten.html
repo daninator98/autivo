@@ -1,0 +1,11 @@
+{% extends "webseite/basis.html" %}{% load static %}
+{% block inhalt %}
+<section class="w-held"><div class="w-breite w-raster2"><div><h1>Autivo für Werkstätten</h1>
+  <p class="gross">Vom Termin über den Auftrag bis zur Rechnung – mit Fahrzeughistorie und Teilen.</p>
+  <div class="w-aktionen"><a class="w-knopf" href="{{ app_registrieren }}?paket=werkstatt">Werkstatt testen</a><a class="w-knopf zweit" style="color:#fff !important" href="{% url 'webseite:preise' %}">Preise</a></div></div>
+  <div class="w-bild"><img src="{% static 'webseite/werkstatt.png' %}" alt="Werkstatt-Tafel" width="1280" height="800"></div></div></section>
+<section class="w-abschnitt"><div class="w-breite w-raster2"><div><h2>Im Grundpaket Werkstatt</h2><p>{{ pakete.werkstatt.beschreibung }}</p>
+  <ul class="w-liste"><li>Werkstatt-Tafel mit Status je Auftrag</li><li>Fahrzeuge und Historie je Kunde</li><li>Angebote und Rechnungen, E-Rechnung</li><li>Offene Posten und Mahnungen</li></ul></div>
+  <div><h2>Sinnvolle Add-ons</h2><ul class="w-liste"><li><strong>Online-Terminbuchung</strong> – Kunden buchen selbst</li><li><strong>Reifeneinlagerung</strong> – Reifenhotel mit QR</li><li><strong>Teilehandel</strong> – Lager, Einkauf und Kasse</li><li><strong>WhatsApp</strong> – Kunden benachrichtigen</li><li><strong>Zeiterfassung &amp; Fahrtenbuch</strong> – <a href="#zeiterfassung">Stempeluhr und Fahrtenbuch</a></li></ul></div></div></section>
+{% include "webseite/_zusatz_zeiterfassung.html" with text="Arbeitszeit für Ihr ganzes Team – Meister, Mechaniker und Azubis stempeln am PC oder Handy. Zusammen mit „Fahrer &amp; Touren“ landen Hol- und Bringdienst und Teilefahrten mit Kilometern im Fahrtenbuch." %}
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "shop/laden/basis.html" %}{% load autivo %}
+{% block titel %}Bestellung {{ b.nummer }}{% endblock %}
+{% block inhalt %}
+<h1>Vielen Dank – Bestellung {{ b.nummer }}</h1>
+<div class="sh-box">
+  <p><strong>Status:</strong> {{ b.get_status_display }}{% if b.bezahlt_am %} · bezahlt am {{ b.bezahlt_am|date:"d.m.Y H:i" }}{% endif %}</p>
+  <p>{{ b.get_lieferart_display }} · {{ b.get_zahlart_display }} · Gesamt {{ b.summe_brutto|euro }}{% if b.gutschein_betrag %} · Gutschein −{{ b.gutschein_betrag|euro }} · zu zahlen {{ b.zu_zahlen|euro }}{% endif %}</p>
+  {% if b.zahlart == 'vorkasse' and not b.bezahlt_am %}<p>Bitte überweisen Sie {{ b.zu_zahlen|euro }} an {{ firma.name }}{% if firma.iban %}, IBAN {{ firma.iban }}{% endif %}, Verwendungszweck <strong>{{ b.nummer }}</strong>.</p>{% endif %}
+  {% if b.zahlart == 'online' and not b.bezahlt_am %}<p><a class="sh-knopf" href="/zahlung/{{ b.token }}/">Jetzt bezahlen</a></p>{% endif %}
+  {% for s in sendungen %}<p>📦 Sendung {{ s.get_dienst_display }} {{ s.nummer }}{% if s.link %} – <a href="{{ s.link }}" rel="noopener" target="_blank">verfolgen</a>{% endif %}</p>{% endfor %}
+  <p class="sh-grau">Eine Bestätigung ist per E-Mail an {{ b.email }} unterwegs. Diese Seite können Sie sich merken.</p>
+</div>
+<table class="sh-tabelle">{% for p in positionen %}{% if not p.ist_pfand or p.zusatz %}<tr><td>{{ p.menge|zahl }} × {{ p.bezeichnung }}</td><td class="sh-grau">{{ p.artikelnummer }}</td></tr>{% endif %}{% endfor %}</table>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block titel %}Einstellungen{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>Einstellungen</h1><div class="unter">Was du hier siehst, richtet sich nach deinen Rechten.</div></div></div>
+<div class="einst-suche"><input type="search" id="einst-filter" placeholder="Einstellung suchen, z. B. Passwort, Logo, IBAN, Backup …" aria-label="Einstellungen durchsuchen" autocomplete="off"></div>
+<div class="einst">
+  <nav class="einst-nav" aria-label="Kategorien">
+    {% for k in kategorien %}<a href="?k={{ k.k }}" data-kat="{{ k.k }}" class="{% if k.k == gewaehlt %}aktiv{% endif %}"{% if k.k == gewaehlt %} aria-current="page"{% endif %}><span aria-hidden="true">{{ k.icon }}</span> {{ k.titel }}</a>{% endfor %}
+  </nav>
+  <div class="einst-inhalt">
+    {% for k in kategorien %}
+    <section class="einst-kat" id="kat-{{ k.k }}" data-kat="{{ k.k }}"{% if k.k != gewaehlt %} hidden{% endif %}>
+      <h2>{{ k.icon }} {{ k.titel }}</h2>
+      {% if k.k == "profil" %}
+        {% if profil_aenderbar %}
+        <form method="post" class="karte einst-profil" data-suche="name vorname nachname e-mail hell dunkel darstellung thema">{% csrf_token %}
+          <div class="formular-raster">{% for f in form %}<div class="feld"><label for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{{ f.errors }}</div>{% endfor %}</div>
+          <button class="btn primaer">Speichern</button>
+        </form>
+        {% endif %}
+      {% endif %}
+      <div class="einst-liste">
+        {% for e in k.eintraege %}
+        {% if e.url == "#tasten" %}<button type="button" class="einst-eintrag" data-dialog="tasten-dialog" data-suche="{{ e.suche }}"><strong>{{ e.titel }}</strong><small>{{ e.text }}</small><span aria-hidden="true">›</span></button>
+        {% else %}<a class="einst-eintrag" href="{{ e.url }}" data-suche="{{ e.suche }}"><strong>{{ e.titel }}</strong><small>{{ e.text }}</small><span aria-hidden="true">›</span></a>{% endif %}
+        {% endfor %}
+      </div>
+    </section>
+    {% endfor %}
+    <p class="gedimmt einst-leer" id="einst-leer" hidden>Keine passende Einstellung gefunden.</p>
+  </div>
+</div>
+<script>
+(function () {
+  var f = document.getElementById("einst-filter"), gewaehlt = "{{ gewaehlt|escapejs }}";
+  var kats = document.querySelectorAll(".einst-kat"), leer = document.getElementById("einst-leer");
+  // Kategorien ohne Neuladen wechseln
+  document.querySelectorAll(".einst-nav a").forEach(function (a) {
+    a.addEventListener("click", function (e) {
+      e.preventDefault(); gewaehlt = a.getAttribute("data-kat"); f.value = ""; zeigen();
+      history.replaceState(null, "", "?k=" + gewaehlt);
+    });
+  });
+  function zeigen() {
+    var q = f.value.trim().toLowerCase(), treffer = 0;
+    document.querySelectorAll(".einst-nav a").forEach(function (a) {
+      var ja = a.getAttribute("data-kat") === gewaehlt; a.classList.toggle("aktiv", ja && !q);
+      if (ja && !q) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    });
+    kats.forEach(function (k) {
+      if (!q) { k.hidden = k.getAttribute("data-kat") !== gewaehlt; k.querySelectorAll("[data-suche]").forEach(function (e) { e.hidden = false; }); return; }
+      var n = 0;
+      k.querySelectorAll("[data-suche]").forEach(function (e) { var ja = e.getAttribute("data-suche").indexOf(q) >= 0; e.hidden = !ja; if (ja) n++; });
+      k.hidden = !n; treffer += n;
+    });
+    leer.hidden = !q || treffer > 0;
+  }
+  f.addEventListener("input", zeigen);
+})();
+</script>
+{% endblock %}

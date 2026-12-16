@@ -1,0 +1,41 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Teileanfrage{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>Einkauf</h1><div class="unter">Eigener Bestand und alle Großhändler nebeneinander: Preis, Verfügbarkeit, Lieferzeit.</div></div></div>
+{% include "einkauf/_reiter.html" %}
+<form class="filter" method="get">
+  <input type="search" name="q" value="{{ q }}" placeholder="Herstellernummer, EAN, Artikelnummer oder Bezeichnung" data-scan="absenden" autofocus style="width:420px">
+  <button class="btn primaer" type="submit">Suchen</button>
+  <a class="btn" href="{% url 'fotosuche' %}">📸 Per Foto</a>
+</form>
+
+{% if not q %}
+  <div class="karte gedimmt">Suchbegriff eingeben. Durchsucht werden der eigene Artikelstamm und die Preislisten von {{ lieferanten_anzahl }} aktiven Lieferanten.
+    Herstellernummern werden auch ohne Leerzeichen und Bindestriche gefunden.<br><br>
+    Ab Etappe 3 (TecDoc) kommt hier die Suche nach Fahrzeug dazu, Live-Verfügbarkeit sobald TecCom bzw. Händler-APIs freigeschaltet sind.</div>
+{% else %}
+  <div class="karte">
+    <h2>Eigenes Lager</h2>
+    <table>
+      {% for a in eigene %}
+        <tr><td><a href="{% url 'artikel:detail' a.pk %}"><strong>{{ a.artikelnummer }}</strong></a> {{ a.bezeichnung }}</td>
+          <td>{{ a.hersteller }} <span class="gedimmt">{{ a.herstellernummer }}</span></td>
+          <td class="zahl">VK {{ a.vk_brutto|euro }}</td>
+          <td class="zahl {% if a.bestand > 0 %}plus{% else %}minus{% endif %}">Bestand {{ a.bestand|zahl }}</td></tr>
+      {% empty %}<tr><td class="gedimmt">Kein eigener Artikel gefunden.</td></tr>{% endfor %}
+    </table>
+  </div>
+
+  <h2>Angebote der Großhändler</h2>
+  {% for g in gruppen %}
+    <div class="karte">
+      <h3>{{ g.titel }} <span class="gedimmt" style="font-weight:400">{{ g.hersteller }} {{ g.herstellernummer }}</span>
+        {% if g.artikel %}· <a href="{% url 'artikel:detail' g.artikel.pk %}">{{ g.artikel.artikelnummer }}</a> <span class="gedimmt">(Bestand {{ g.artikel.bestand|zahl }})</span>
+        {% else %}<span class="marke-status grau">nicht im Artikelstamm – wird bei Bestellung angelegt</span>{% endif %}</h3>
+      {% include "einkauf/_angebote.html" with angebote=g.angebote %}
+    </div>
+  {% empty %}
+    <div class="karte gedimmt">Kein Lieferantenangebot gefunden. Sind die Preislisten aktuell? (Lieferanten-Register → Preisliste importieren)</div>
+  {% endfor %}
+{% endif %}
+{% endblock %}

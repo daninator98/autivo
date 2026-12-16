@@ -1,0 +1,60 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Touren{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>🗺️ Touren am {{ tag|date:"l, d.m.Y" }}</h1>
+  <div class="unter">Vorschläge: abgeschlossene Lieferscheine/Rechnungen der letzten 14 Tage von Kunden mit dieser Liefertour.</div></div>
+  <div class="aktionen">
+    <a class="btn" href="?datum={{ gestern|date:'Y-m-d' }}" title="Vortag">◀</a>
+    <form method="get"><input type="date" name="datum" value="{{ tag|date:'Y-m-d' }}" onchange="this.form.submit()" aria-label="Datum"></form>
+    <a class="btn" href="?datum={{ morgen|date:'Y-m-d' }}" title="Folgetag">▶</a>
+    <form method="post" action="{% url 'touren:fahrt_neu' %}">{% csrf_token %}<input type="hidden" name="datum" value="{{ tag|date:'Y-m-d' }}"><button class="btn primaer">＋ Neue Fahrt</button></form>
+    <a class="btn" href="{% url 'touren:touren' %}">Touren verwalten</a>
+  </div></div>
+
+{% for z in zeilen %}
+<div class="karte">
+  <h2 style="margin-top:0">{{ z.tour }}{% if z.fahrt %} <span class="marke-status {% if z.fahrt.status == 'fertig' %}abgeschlossen{% elif z.fahrt.status == 'unterwegs' %}offen{% else %}entwurf{% endif %}">{{ z.fahrt.get_status_display }}</span>{% endif %}</h2>
+  <p class="gedimmt">Fahrer: {% with fa=z.fahrt.fahrer|default:z.tour.fahrer %}{% if fa %}{{ fa.fahrer_profil.kuerzel|default:fa }}{% else %}–{% endif %}{% endwith %}
+    {% if z.fahrt %} · <a href="{% url 'touren:fahrt' z.fahrt.pk %}">Fahrt &amp; Nachweise</a> · <a href="{% url 'touren:pickliste' z.fahrt.pk %}" target="_blank">📋 Kommissionierliste</a>{% endif %}</p>
+  {% if z.fahrt and z.fahrt.stopps.all %}
+  <div class="tabelle-rahmen"><table>
+    <thead><tr><th>#</th><th>Kunde</th><th>Beleg</th><th>Status</th><th></th></tr></thead>
+    <tbody>{% for s in z.fahrt.stopps.all %}
+      <tr><td>{{ s.reihenfolge }}</td><td>{{ s.name }}<br><span class="gedimmt">{{ s.routen_adresse }}</span></td>
+        <td>{% if s.beleg_id %}<a href="{% url 'belege:detail' s.beleg_id %}">{{ s.beleg.nummer }}</a>{% else %}{{ s.zweck|default:"Kundenstopp" }}{% endif %}</td><td>{{ s.get_status_display }}</td>
+        <td><form method="post" style="display:flex;gap:4px">{% csrf_token %}<input type="hidden" name="datum" value="{{ tag|date:'Y-m-d' }}"><input type="hidden" name="stopp" value="{{ s.pk }}">
+          <button class="btn klein" name="aktion" value="hoch" title="nach oben">▲</button><button class="btn klein" name="aktion" value="runter" title="nach unten">▼</button>
+          {% if not s.erledigt %}<button class="btn klein gefahr" name="aktion" value="entfernen" title="von der Fahrt nehmen">✕</button>{% endif %}</form></td></tr>
+    {% endfor %}</tbody></table></div>
+  {% endif %}
+  {% if z.vorschlaege %}
+  <form method="post" style="margin-top:12px">{% csrf_token %}<input type="hidden" name="datum" value="{{ tag|date:'Y-m-d' }}"><input type="hidden" name="tour" value="{{ z.tour.pk }}">
+    <h3>Vorschläge</h3>
+    {% for b in z.vorschlaege %}<label style="display:block"><input type="checkbox" name="beleg" value="{{ b.pk }}" checked>
+      {{ b.kunde.name }} – {{ b.get_typ_display }} {{ b.nummer }} vom {{ b.datum|date:"d.m." }} ({{ b.summe_brutto|euro }})</label>{% endfor %}
+    <button class="btn primaer" name="aktion" value="zuordnen" style="margin-top:8px">Auf diese Fahrt planen</button>
+  </form>
+  {% elif not z.fahrt %}<p class="gedimmt">Keine offenen Lieferungen für diese Tour.</p>{% endif %}
+  <form method="post" class="filter" style="margin-top:10px">{% csrf_token %}<input type="hidden" name="datum" value="{{ tag|date:'Y-m-d' }}"><input type="hidden" name="tour" value="{{ z.tour.pk }}">
+    <input type="text" name="nummer" placeholder="Belegnummer (LS/RE) hinzufügen" aria-label="Belegnummer" data-scan="absenden">
+    <button class="btn" name="aktion" value="nummer">Hinzufügen</button></form>
+</div>
+{% empty %}
+<div class="karte"><p>Heute fährt keine Tour. {% if darf.buero %}<a href="{% url 'touren:tour_neu' %}">Tour anlegen</a>{% endif %}</p></div>
+{% endfor %}
+
+{% if freie %}
+<div class="karte"><h2 style="margin-top:0">Weitere Fahrten (Kunden, Sonderfahrten)</h2>
+  <div class="tabelle-rahmen"><table><thead><tr><th>Fahrt</th><th>Fahrer</th><th>Fahrzeug</th><th class="zahl">Stopps</th><th>Status</th></tr></thead>
+  <tbody>{% for f in freie %}<tr><td><a href="{% url 'touren:fahrt' f.pk %}">{{ f.titel }}</a></td><td>{% if f.fahrer %}{{ f.fahrer.fahrer_profil.kuerzel|default:f.fahrer }}{% else %}<span class="minus">nicht zugeteilt</span>{% endif %}</td><td>{{ f.fahrzeug.kennzeichen|default:"–" }}</td>
+    <td class="zahl">{{ f.stopps.all|length }}</td><td>{{ f.get_status_display }}</td></tr>{% endfor %}</tbody></table></div>
+</div>
+{% endif %}
+
+{% if ohne_tour %}
+<div class="karte"><h2>Offene Belege von Kunden ohne Liefertour</h2>
+  <p class="gedimmt">Abholer oder Versand? Sonst im Kunden eine Liefertour eintragen oder oben per Belegnummer hinzufügen.</p>
+  <table>{% for b in ohne_tour %}<tr><td>{{ b.kunde.name }}</td><td><a href="{% url 'belege:detail' b.pk %}">{{ b.nummer }}</a></td><td>{{ b.datum|date:"d.m.Y" }}</td></tr>{% endfor %}</table>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block titel %}Textbausteine{% endblock %}
+{% block inhalt %}
+<div class="kopf">
+  <div><h1>Textbausteine</h1><div class="unter">Wiederkehrende Texte, die im Beleg mit einem Klick in die Bemerkung eingefügt werden.</div></div>
+  <div class="aktionen"><a class="btn primaer" href="{% url 'belege:textbaustein_neu' %}">＋ Neuer Textbaustein</a></div>
+</div>
+<div class="karte tabelle-rahmen">
+<table>
+  <thead><tr><th>Titel</th><th>Text</th><th>Belegtypen</th><th>Aktiv</th><th></th></tr></thead>
+  <tbody>
+  {% for t in bausteine %}
+    <tr>
+      <td><a href="{% url 'belege:textbaustein_bearbeiten' t.pk %}"><strong>{{ t.titel }}</strong></a></td>
+      <td class="gedimmt">{{ t.text|truncatechars:90 }}</td>
+      <td>{{ t.belegtypen|default:"alle" }}</td>
+      <td>{% if t.aktiv %}✓{% else %}–{% endif %}</td>
+      <td class="zahl"><form method="post" action="{% url 'belege:textbaustein_loeschen' t.pk %}" onsubmit="return confirm('Textbaustein löschen?')">{% csrf_token %}<button class="btn klein gefahr">Löschen</button></form></td>
+    </tr>
+  {% empty %}<tr><td colspan="5" class="leer">Noch keine Textbausteine – z. B. „Garantie“, „Altteilrückgabe“, „Lieferbedingungen“.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

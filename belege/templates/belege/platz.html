@@ -1,0 +1,232 @@
+{% extends "base.html" %}{% load autivo static %}
+{% block titel %}{% if kunde %}{{ kunde.kundennummer }} {{ kunde.name }}{% else %}Belegerfassung{% endif %}{% endblock %}
+{% block inhalt %}
+<div class="platz" id="platz"
+     data-kundensuche="{% url 'belege:platz_kundensuche' %}"
+     {% if kunde %}data-kunde="{{ kunde.pk }}"{% endif %}
+     {% if b %}data-beleg="{{ b.pk }}" data-entwurf="{% if b.ist_entwurf %}1{% else %}0{% endif %}" data-typ="{{ b.typ }}"
+       data-url-daten="{% url 'belege:platz_daten' b.pk %}" data-url-zelle="{% url 'belege:platz_zelle' b.pk %}"
+       data-url-zeile="{% url 'belege:platz_zeile' b.pk %}" data-url-loeschen="{% url 'belege:platz_loeschen' b.pk %}"
+       data-url-verschieben="{% url 'belege:platz_verschieben' b.pk %}" data-url-kopf="{% url 'belege:platz_kopf' b.pk %}"
+       data-url-kunde="{% url 'belege:platz_kunde_aendern' b.pk %}" data-url-verarbeiten="{% url 'belege:platz_verarbeiten' b.pk %}"
+       data-url-anzahlen="{% url 'belege:platz_anzahlen' b.pk %}" data-url-verfuegbarkeit="{% url 'belege:platz_verfuegbarkeit' b.pk %}" data-url-bestpreis="{% url 'belege:platz_bestpreis' b.pk %}"
+       data-url-anfrage="{% url 'belege:platz_anfrage' b.pk %}" data-url-druck="{% url 'belege:druck' b.pk %}"
+       data-url-beleg-loeschen="{% url 'belege:loeschen' b.pk %}"{% endif %}
+     {% if darf.buero %}data-buero="1"{% endif %}{% if darf.lager %} data-url-artikel-neu="{% url 'artikel:neu' %}"{% endif %}
+     data-url-laufkunde="{% url 'belege:platz_kunde' 0 %}"
+     data-url-artikel="{% url 'artikel:liste' %}" data-url-einkauf="{% url 'einkauf:anfrage' %}">
+
+  {# 1. Oberste Ebene: offene Kunden als Tabs + feste Tabs #}
+  <nav class="platz-tabs" aria-label="Offene Kunden">
+    <a class="platz-tab platz-tab-plus" href="{% url 'belege:platz' %}?neu=1" title="Kunde öffnen (F1)" data-aktion="kundenauswahl">＋</a>
+    {% for k in tabs %}
+      <a class="platz-tab{% if kunde and k.pk == kunde.pk %} aktiv{% endif %}" href="{% url 'belege:platz_kunde' k.pk %}" data-kundentab
+         title="{{ k.kundennummer }} {{ k.name }}"><span class="platz-tab-figur" aria-hidden="true"></span><span class="tab-text">{{ k.kundennummer }}</span></a>
+    {% endfor %}
+    <span class="platz-tabs-fest">
+      <a class="platz-tab fest" href="{% url 'artikel:liste' %}" data-aktion="artikel" title="Artikel (F5)">▦ <span class="tab-text">Artikel (F5)</span></a>
+      <a class="platz-tab fest" href="{% url 'artikel:kalkulation' %}" title="Kalkulation">∑ <span class="tab-text">Kalkulation</span></a>
+      <a class="platz-tab fest" href="{% url 'belege:pfandteile' %}" title="Pfandteile">♻ <span class="tab-text">Pfandteile</span></a>
+      <a class="platz-tab fest" href="{% url 'einkauf:anfrage' %}" data-taste="F8" title="Einkauf (F8)">⇩ <span class="tab-text">Einkauf (F8)</span></a>
+    </span>
+  </nav>
+
+  {% if not kunde %}
+  <div class="platz-rahmen platz-leer">
+    <h1>Belegerfassung</h1>
+    <p>Kunden öffnen – jeder Kunde bekommt einen eigenen Tab. Kundennummer, Name, Ort oder Telefon eingeben:</p>
+    <div class="platz-kundensuche-feld"><input type="search" id="platz-kunde-q" placeholder="Kunde suchen … (F1)" autofocus autocomplete="off">
+      <div id="platz-kunde-treffer" class="platz-auswahl-liste" role="listbox"></div></div>
+    <p><a class="pk" href="{% url 'belege:platz_kunde' 0 %}">👤 Ohne Kundenkonto (Laufkunde)</a></p>
+  </div>
+  {% else %}
+  <div class="platz-rahmen">
+    {# 2. Kundenkopf #}
+    <div class="platz-kopf">
+      <div class="platz-kunde">
+        <div class="platz-kundennr">Kundennummer {{ kunde.kundennummer }}</div>
+        <div class="platz-kundendaten">
+          <strong>{{ kunde.name }}</strong>{% if kunde.zusatz %} · {{ kunde.zusatz }}{% endif %}<br>
+          {% if kunde.strasse %}{{ kunde.strasse }}, {% endif %}{{ kunde.plz }} {{ kunde.ort }}<br>
+          {% if kunde.telefon %}☎ {{ kunde.telefon }} {% endif %}{% if kunde.mobil %}· 📱 {{ kunde.mobil }} {% endif %}{% if kunde.email %}· {{ kunde.email }}{% endif %}
+          {% if kunde.notiz %}{% intern %}<div class="gedimmt platz-notiz">{{ kunde.notiz|truncatechars:160 }}</div>{% endintern %}{% endif %}
+        </div>
+      </div>
+      <div class="platz-kopf-knoepfe">
+        <button type="button" class="pk" data-aktion="kundenauswahl">Auswahl… (F1)</button>
+        {% if not laufkunde %}<a class="pk" href="{% url 'kunden:bearbeiten' kunde.pk %}" data-inline data-inline-titel="Kunde bearbeiten">Bearbeiten…</a>{% endif %}
+        <form method="post" action="{% url 'belege:platz_schliessen' kunde.pk %}" id="tab-schliessen">{% csrf_token %}<button class="pk">Schließen</button></form>
+      </div>
+      <div class="platz-info">
+        <div class="platz-info-titel">Information</div>
+        <dl>
+          <dt>Kundengruppe:</dt><dd>{{ kunde.kundengruppe.name|default:"–" }}</dd>
+          <dt>Skonto:</dt><dd>{{ kunde.skonto_prozent|zahl }} %</dd>
+          <dt>Finanzbuch:</dt><dd>{{ debitor }}</dd>
+        </dl>
+      </div>
+    </div>
+
+    {# 3. Register #}
+    <nav class="platz-register" aria-label="Register">
+      {% for schl, titel in registerliste %}
+        <a href="?reg={{ schl }}" class="{% if schl == register %}aktiv{% endif %}" data-register="{{ forloop.counter }}" title="{{ titel }}"><span class="reg-symbol reg-{{ schl }}" aria-hidden="true"></span><span class="tab-text">{{ titel }}</span></a>
+      {% endfor %}
+    </nav>
+
+    <div class="platz-inhalt">
+    {% if typ %}
+      {# 4. Beleg-Leiste #}
+      <div class="platz-leiste">
+        <div class="platz-leiste-links">
+          <div class="platz-zeile">
+            <button type="button" class="pk icon" title="Aktualisieren" data-aktion="neu-laden">⟳</button>
+            <select id="platz-beleg-wahl" aria-label="Beleg wählen" class="platz-belegwahl">
+              {% for x in belege %}<option value="{{ x.pk }}"{% if b and x.pk == b.pk %} selected{% endif %}>{% if x.ist_entwurf %}✎ Entwurf {{ x.erstellt_am|date:"d.m. H:i" }}{% else %}✔ {{ x.nummer }}{% endif %}</option>
+              {% empty %}<option value="">– noch kein {{ typ_name }} –</option>{% endfor %}
+            </select>
+            {% if b %}
+            <a class="pk icon" href="{% url 'belege:detail' b.pk %}?details=1" title="Belegdetails: Fahrzeug, Zahlungsart, Leistungsdatum, Zahlungen, E-Rechnung …">ⓘ</a>
+            <a class="pk icon" href="{% url 'belege:druck' b.pk %}" target="_blank" title="Drucken (Strg+P)" data-aktion="drucken">⎙</a>
+            {% if not b.ist_entwurf %}<a class="pk icon" href="{% url 'belege:senden' b.pk %}" title="Per E-Mail senden">✉</a>{% endif %}
+            {% if not b.ist_entwurf and b.typ in 'AU LS RE' %}<form method="post" action="{% url 'belege:unterschrift_anfordern' b.pk %}" style="display:inline">{% csrf_token %}<button class="pk icon" title="{% if b.unterschriften.exists %}Schon unterschrieben – erneut unterschreiben lassen{% else %}Unterschreiben lassen (Theke-Tablet oder QR-Code){% endif %}">✍{% if b.unterschriften.exists %}✓{% endif %}</button></form>{% endif %}
+            {% if not b.ist_entwurf and b.typ in 'AU LS' %}<a class="pk icon" href="{% url 'belege:detail' b.pk %}?details=1" title="Kisten: zuordnen und packen">🧺{% if b.kistenbelegungen.exists %}✓{% endif %}</a>{% endif %}
+            {% if not b.ist_entwurf and b.typ in 'AU LS RE' %}<a class="pk icon" href="{% url 'belege:detail' b.pk %}?details=1" title="{% with s=b.sendungen.first %}{% if s %}Sendung {{ s }}{% else %}Sendungsnummer eintragen{% endif %}{% endwith %}">📦{% if b.sendungen.exists %}✓{% endif %}</a>{% endif %}
+            {% if not b.ist_entwurf and b.typ == 'LS' %}<form method="post" action="{% url 'belege:nachtrag' b.pk %}" style="display:inline">{% csrf_token %}<button class="pk icon" title="Nachtrag: vergessene Positionen als neuer Lieferschein zu diesem">＋</button></form>{% endif %}
+            {% endif %}
+          </div>
+          <div class="platz-zeile">
+            {% if darf_typ %}<form method="post" action="{% url 'belege:platz_neu' kunde.pk typ %}" data-taste="F2" id="neu-form">{% csrf_token %}
+              <button class="pk">★ {{ neu_titel }} (F2)</button></form>{% endif %}
+            {% if b.ist_entwurf %}<input type="search" id="platz-scan" class="platz-scan" data-scan="zaehlen" placeholder="Scan / EAN" aria-label="Barcode scannen oder EAN eingeben" autocomplete="off">{% endif %}
+            {% if not laufkunde %}<label class="pk platz-tour" title="Liefertour des Kunden">⛟ Wunschtour
+              <select id="platz-tour" data-url="{% url 'belege:platz_tour' kunde.pk %}">
+                <option value="">–</option>
+                {% for t in touren %}<option value="{{ t.pk }}"{% if kunde.wunschtour_id == t.pk %} selected{% endif %}>{{ t.name }}</option>{% endfor %}
+              </select></label>{% endif %}
+          </div>
+        </div>
+        <div class="platz-bemerkung">
+          {% if b %}<textarea id="platz-bemerkung" placeholder="Klicken für eine neue Bemerkung…" {% if not b.ist_entwurf %}readonly{% endif %}>{{ b.bemerkung }}</textarea>{% endif %}
+        </div>
+        {% if b %}
+        <dl class="platz-meta">
+          <dt>Mitarbeiter:</dt><dd>{% if b.erstellt_von %}{{ b.erstellt_von.get_full_name|default:b.erstellt_von.username }}{% else %}–{% endif %}</dd>
+          <dt>Erstellt:</dt><dd>{{ b.erstellt_am|date:"d.m.Y H:i" }}</dd>
+          <dt>Gedruckt:</dt><dd>{% if b.gedruckt_am %}{{ b.gedruckt_am|date:"d.m.Y H:i" }}{% else %}nein{% endif %}</dd>
+        </dl>
+        <dl class="platz-meta">
+          {% if laufkunde %}<dt>Laufkunde:</dt><dd><input id="platz-laufkunde" value="{{ b.laufkunde }}" placeholder="Name / Telefon" {% if not b.ist_entwurf %}readonly{% endif %}></dd>{% endif %}
+          <dt>Besteller:</dt><dd><input id="platz-besteller" value="{{ b.besteller }}" placeholder="unbekannt" {% if not b.ist_entwurf %}readonly{% endif %}></dd>
+          <dt>Bestellnr.:</dt><dd><input id="platz-bestellnummer" value="{{ b.bestellnummer }}" placeholder="keine" {% if not b.ist_entwurf %}readonly{% endif %}></dd>
+        </dl>
+        {% if typ == 'AU' %}
+        <div class="platz-anzahlung">
+          <div id="platz-angezahlt" class="platz-angezahlt{% if angezahlt %} ja{% endif %}">Angezahlt: {{ angezahlt|default:0|euro }}</div>
+          <button type="button" class="pk" data-aktion="anzahlen" {% if b.ist_entwurf %}disabled title="Erst den Auftrag abschließen (F12)"{% endif %}>Anzahlen…</button>
+        </div>
+        {% endif %}
+        {% endif %}
+      </div>
+
+      {% if b %}
+      {# 5. Positionstabelle #}
+      <div class="platz-tabelle-rahmen" id="platz-rahmen">
+        <table class="platz-tabelle" id="platz-tabelle" tabindex="0" aria-label="Positionen">
+          <colgroup id="platz-spalten"></colgroup>
+          <thead><tr id="platz-kopfzeile"></tr></thead>
+          <tbody id="platz-zeilen"></tbody>
+        </table>
+      </div>
+
+      <div class="platz-dazu" id="platz-dazu" hidden></div>
+
+      {# 6. Summenleiste #}
+      <div class="platz-summen" id="platz-summen"></div>
+
+      {# 7. Knopfleiste #}
+      <div class="platz-knoepfe">
+        <div class="platz-knoepfe-links">
+          {% if b.ist_entwurf %}<button type="button" class="pk" data-aktion="kunde-aendern">Kunde ändern…</button>{% endif %}
+          <span class="pk-gruppe">
+            <button type="button" class="pk" data-aktion="loeschen" data-taste="F9" {% if not b.ist_entwurf %}disabled{% endif %}>✖ Löschen (F9)</button><button type="button" class="pk pfeil" data-menue="menue-loeschen" aria-label="Weitere Löschoptionen" {% if not b.ist_entwurf %}disabled{% endif %}>▾</button>
+            <div class="pk-menue" id="menue-loeschen" hidden>
+              <button type="button" data-aktion="loeschen">Markierte Position(en)</button>
+              <button type="button" data-aktion="beleg-loeschen">Ganzen Entwurf löschen</button>
+            </div>
+          </span>
+        </div>
+        <div class="platz-knoepfe-rechts">
+          <span class="pk-gruppe"><button type="button" class="pk" data-aktion="verfuegbarkeit" title="Alle Lieferanten mit Preis, Bestand und Lieferzeit (F6)">⚖ Bestpreis / Verfügbarkeit (F6)</button></span>
+          <span class="pk-gruppe"><button type="button" class="pk" data-aktion="anfrage">✉ Anfrage</button><button type="button" class="pk pfeil" data-menue="menue-anfrage" aria-label="Anfrage-Optionen">▾</button>
+            <div class="pk-menue" id="menue-anfrage" hidden>
+              <button type="button" data-aktion="anfrage">Markierte Positionen anfragen</button>
+              <button type="button" data-aktion="anfrage-alle">Alle Artikel anfragen</button>
+            </div></span>
+          <span class="pk-gruppe"><a class="pk" href="{% url 'belege:druck' b.pk %}" target="_blank" title="Auftragsbestätigung bzw. Beleg drucken">✔ Bestätigung</a><button type="button" class="pk pfeil" data-menue="menue-bestaetigung" aria-label="Druckvarianten">▾</button>
+            <div class="pk-menue" id="menue-bestaetigung" hidden>
+              <a href="{% url 'belege:druck' b.pk %}" target="_blank">Beleg drucken</a>
+              {% if b.typ == 'AU' or b.typ == 'AN' %}<a href="{% url 'belege:druck' b.pk %}?variante=proforma" target="_blank">Proforma</a>{% endif %}
+              {% if b.typ != 'AN' %}<a href="{% url 'belege:druck' b.pk %}?variante=packschein" target="_blank">Packschein</a>{% endif %}
+            </div></span>
+          <span class="pk-gruppe"><button type="button" class="pk" data-aktion="einfuegen" {% if not b.ist_entwurf %}disabled{% endif %}>⊕ Einfügen</button><button type="button" class="pk pfeil" data-menue="menue-einfuegen" aria-label="Einfügen-Optionen" {% if not b.ist_entwurf %}disabled{% endif %}>▾</button>
+            <div class="pk-menue" id="menue-einfuegen" hidden>
+              <button type="button" data-aktion="einfuegen">Leere Artikelzeile (Einfg)</button>
+              <button type="button" data-aktion="einfuegen-text">Textzeile</button>
+              <button type="button" data-aktion="einfuegen-lohn">Arbeitslohn</button>
+              {% if darf.lager %}<a href="{% url 'artikel:neu' %}" data-inline data-inline-titel="Neuer Artikel">Neuer Artikel anlegen…</a>{% endif %}
+            </div></span>
+          <span class="pk-gruppe"><button type="button" class="pk primaer" data-aktion="verarbeiten" data-taste="F12">⚙ Verarbeiten… (F12)</button><button type="button" class="pk pfeil" data-menue="menue-verarbeiten" aria-label="Verarbeiten-Optionen">▾</button>
+            <div class="pk-menue" id="menue-verarbeiten" hidden>
+              {% if b.ist_entwurf %}<button type="button" data-ziel="abschliessen">Abschließen (Nummer vergeben)</button>{% endif %}
+              {% for n in nachfolger %}<button type="button" data-ziel="{{ n.ziel }}">{{ n.text }}</button>{% endfor %}
+              {% if not b.ist_entwurf and not nachfolger %}<span class="gedimmt">Kein Folgebeleg möglich</span>{% endif %}
+            </div></span>
+        </div>
+      </div>
+      {% else %}
+        <p class="platz-hinweis">Für {{ kunde.name }} gibt es noch kein{% if typ == 'AU' or typ == 'LS' %}en{% elif typ == 'GU' or typ == 'RE' %}e{% endif %} {{ typ_name }}. Mit <kbd>F2</kbd> anlegen.</p>
+      {% endif %}
+
+      {% if register == 'reklamationen' and not laufkunde %}
+      <h3 class="platz-unter">Reklamationen</h3>
+      <table class="platz-liste"><thead><tr><th>Nummer</th><th>Datum</th><th>Teil</th><th>Art</th><th>Status</th></tr></thead><tbody>
+      {% for r in reklamationen %}<tr><td><a href="{% url 'einkauf:reklamation' r.pk %}">{{ r.nummer|default:r.pk }}</a></td><td>{{ r.erstellt_am|date:"d.m.Y" }}</td><td>{{ r.bezeichnung }}</td><td>{{ r.get_art_display }}</td><td>{{ r.get_status_display }}</td></tr>
+      {% empty %}<tr><td colspan="5" class="leer">Keine Reklamationen.</td></tr>{% endfor %}</tbody></table>
+      <p><a class="pk" href="{% url 'einkauf:reklamation_neu' %}?kunde={{ kunde.pk }}">＋ Reklamation erfassen</a></p>
+      {% endif %}
+
+    {% elif register == 'packscheine' %}
+      <table class="platz-liste"><thead><tr><th>Beleg</th><th>Datum</th><th>Status</th><th class="zahl">Positionen</th><th></th></tr></thead><tbody>
+      {% for x in packbelege %}<tr><td>{{ x.get_typ_display }} {{ x.nummer|default:"(Entwurf)" }}</td><td>{{ x.erstellt_am|date:"d.m.Y" }}</td><td>{{ x.get_status_display }}</td>
+        <td class="zahl">{{ x.positionen.count }}</td><td><a class="pk" href="{% url 'belege:druck' x.pk %}?variante=packschein" target="_blank">⎙ Packschein</a></td></tr>
+      {% empty %}<tr><td colspan="5" class="leer">Keine Aufträge oder Lieferscheine.</td></tr>{% endfor %}</tbody></table>
+
+    {% elif register == 'positionen' %}
+      <table class="platz-liste"><thead><tr><th>Datum</th><th>Beleg</th><th>Artikelnummer</th><th>Beschreibung</th><th class="zahl">Menge</th><th class="zahl">EP (netto)</th><th class="zahl">Gesamt (netto)</th></tr></thead><tbody>
+      {% for p in gekauft %}<tr><td>{{ p.beleg.datum|date:"d.m.Y" }}</td><td><a href="{% url 'belege:detail' p.beleg_id %}">{{ p.beleg.get_typ_display }} {{ p.beleg.nummer }}</a></td>
+        <td>{{ p.artikelnummer }}</td><td>{{ p.bezeichnung }}</td><td class="zahl">{{ p.menge|zahl }}</td><td class="zahl">{{ p.preis_nach_rabatt|euro }}</td><td class="zahl">{{ p.gesamt_netto|euro }}</td></tr>
+      {% empty %}<tr><td colspan="7" class="leer">Noch nichts gekauft.</td></tr>{% endfor %}</tbody></table>
+
+    {% endif %}
+    </div>
+  </div>
+
+  {# 8. Statusleiste #}
+  <div class="platz-status" id="platz-status">
+    <span id="status-positionen"></span><span id="status-markiert"></span>
+    <span>Angemeldeter Benutzer: {{ request.user.get_full_name|default:request.user.username }}</span>
+    <button type="button" class="link" data-aktion="hilfe" title="Tastenkürzel">⌨ Tastenkürzel</button>
+  </div>
+  {% endif %}
+</div>
+
+<template id="platz-tastenhilfe">{% include "belege/_platz_tasten.html" %}<p><a href="{% url 'belege:platz_tasten' %}" target="_blank">⎙ Übersicht zum Ausdrucken</a></p></template>
+{# Dialoge #}
+<dialog id="platz-dialog" class="platz-dialog"><form method="dialog"><h3 id="platz-dialog-titel"></h3><div id="platz-dialog-inhalt"></div>
+  <div class="platz-dialog-knoepfe"><button class="pk" value="ab">Schließen (Esc)</button></div></form></dialog>
+<div id="platz-meldung" class="platz-meldung" role="status" aria-live="polite" hidden></div>
+{% if start_daten %}{{ start_daten|json_script:"platz-start" }}{% endif %}
+{% csrf_token %}
+<script src="{% static 'js/platz.js' %}" defer></script>
+{% endblock %}

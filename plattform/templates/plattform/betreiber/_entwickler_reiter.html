@@ -1,0 +1,8 @@
+<h1>🛠 Entwickler-Bereich</h1>
+<div class="reiter" style="margin-bottom:12px">
+  <a href="{% url 'betreiber:system' %}" class="{% if reiter == 'system' %}aktiv{% endif %}">System</a>
+  <a href="{% url 'betreiber:fehler' %}" class="{% if reiter == 'fehler' %}aktiv{% endif %}">Fehlerprotokoll</a>
+  <a href="{% url 'betreiber:hinweise' %}" class="{% if reiter == 'hinweise' %}aktiv{% endif %}">Wartungshinweise</a>
+  <a href="{% url 'betreiber:fernwartung' %}" class="{% if reiter == 'fernwartung' %}aktiv{% endif %}">Fernwartung</a>
+  <a href="{% url 'betreiber:shops' %}">Shops der Firmen</a>
+</div>

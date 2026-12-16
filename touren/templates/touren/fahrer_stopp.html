@@ -1,0 +1,65 @@
+{% extends "touren/fahrer_basis.html" %}{% load autivo %}
+{% block titel %}Stopp {{ s.reihenfolge }}{% endblock %}
+{% block inhalt %}
+<div class="fahrer-app">
+<div class="kopf"><div><h1>{{ s.reihenfolge }}. {{ s.name }}</h1>
+  <div class="unter">{% if s.beleg_id %}{{ s.beleg.get_typ_display }} {{ s.beleg.nummer }}{% elif s.art == 'sonder' %}Sonderfahrt: {{ s.zweck }}{% else %}Kundenbesuch{% endif %}</div></div>
+  <div class="aktionen"><a class="btn" href="{% url 'touren:fahrer_fahrt' s.fahrt_id %}">Zurück</a></div></div>
+<div class="karte">
+  <div class="pre">{{ s.adresse }}</div>
+  <div class="fahrer-knoepfe-2">
+    <a class="btn fahrer-knopf" href="{{ karte }}" target="_blank" rel="noopener">🧭 Navigation</a>
+    {% if telefon %}<a class="btn fahrer-knopf" href="tel:{{ telefon }}">📞 Anrufen</a>{% endif %}</div>
+  {% if positionen %}<table style="margin-top:12px">{% for p in positionen %}<tr><td class="zahl">{{ p.menge|zahl }} {{ p.einheit }}</td><td>{{ p.bezeichnung }}<br><span class="gedimmt">{{ p.artikelnummer }}</span></td></tr>{% endfor %}</table>{% endif %}
+  {% if kisten %}<p style="font-size:18px;margin:10px 0 0"><strong>🧺 Kisten: {% for k in kisten %}{{ k }}{% if not forloop.last %}, {% endif %}{% endfor %}</strong></p>{% endif %}
+  {% if kisten_beim_kunden %}<p style="margin:6px 0 0">↩ Leergut abholen: {% for k in kisten_beim_kunden %}{{ k }}{% if not forloop.last %}, {% endif %}{% endfor %}
+    <a class="btn klein" href="{% url 'touren:fahrer_leergut' %}?zurueck={{ request.path|urlencode }}">Leere Kisten scannen</a></p>{% endif %}
+  {% if zugeordnet %}<p class="gedimmt">Mitnehmen: {% for b in zugeordnet %}{{ b.get_typ_display }} {{ b.nummer }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+</div>
+{% if s.erledigt %}
+  <div class="karte"><p><strong>{% if s.art == 'lieferung' %}{{ s.get_status_display }}{% else %}✔ Angekommen{% endif %}</strong> um {{ s.angekommen_am|default:s.zeit|date:"H:i" }}{% if s.empfaenger %} – {{ s.empfaenger }}{% endif %}</p>
+    {% if s.notiz %}<p class="gedimmt">{{ s.notiz }}</p>{% endif %}</div>
+{% else %}
+<form method="post" enctype="multipart/form-data" class="karte" id="zustellen">{% csrf_token %}{% if navi %}<input type="hidden" name="navi" value="1">{% endif %}
+  {% if s.art == 'lieferung' %}<label for="empfaenger">Empfänger (Name)</label>
+  <input type="text" id="empfaenger" name="empfaenger" autocomplete="off">{% endif %}
+  <details{% if s.art == 'lieferung' %} open{% endif %}><summary style="margin-top:12px">Unterschrift{% if s.art != 'lieferung' %} (optional){% endif %}</summary>
+  <canvas id="unterschrift-feld" class="unterschrift-feld" width="600" height="220" aria-label="Unterschriftenfeld"></canvas>
+  <button type="button" class="btn klein" id="unterschrift-weg">Löschen</button></details>
+  <input type="hidden" name="unterschrift" id="unterschrift">
+  <label for="foto" style="margin-top:12px;display:block">Foto (optional)</label>
+  <input type="file" id="foto" name="foto" accept="image/*" capture="environment">
+  <label for="notiz" style="margin-top:12px;display:block">Notiz (optional)</label>
+  <input type="text" id="notiz" name="notiz" placeholder="z. B. in der Werkstatt abgestellt">
+  {% if standort %}<input type="hidden" name="breite" id="breite"><input type="hidden" name="laenge" id="laenge">
+  <p class="gedimmt" style="font-size:12px">Beim Abhaken wird einmalig der Standort gespeichert (keine laufende Ortung).</p>{% endif %}
+  <div style="display:grid;gap:8px;margin-top:16px">
+    {% if s.art == 'lieferung' %}
+    <button class="btn erfolg fahrer-knopf" name="status" value="geliefert">✔ Zugestellt</button>
+    <button class="btn fahrer-knopf" name="status" value="nicht_da">Nicht angetroffen</button>
+    <button class="btn gefahr" name="status" value="abgelehnt">Annahme verweigert</button>
+    {% else %}
+    <button class="btn erfolg fahrer-knopf" name="status" value="angekommen">✔ Angekommen</button>
+    {% endif %}
+  </div>
+</form>
+<script>
+(function () {
+  var c = document.getElementById('unterschrift-feld'), ctx = c.getContext('2d'), leer = true, malt = false;
+  ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.strokeStyle = '#111';
+  function punkt(e) { var r = c.getBoundingClientRect(); return [(e.clientX - r.left) * c.width / r.width, (e.clientY - r.top) * c.height / r.height]; }
+  c.addEventListener('pointerdown', function (e) { malt = true; leer = false; c.setPointerCapture(e.pointerId); var p = punkt(e); ctx.beginPath(); ctx.moveTo(p[0], p[1]); e.preventDefault(); });
+  c.addEventListener('pointermove', function (e) { if (!malt) return; var p = punkt(e); ctx.lineTo(p[0], p[1]); ctx.stroke(); e.preventDefault(); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (n) { c.addEventListener(n, function () { malt = false; }); });
+  document.getElementById('unterschrift-weg').addEventListener('click', function () { ctx.clearRect(0, 0, c.width, c.height); leer = true; });
+  var form = document.getElementById('zustellen'), b = document.getElementById('breite');
+  if (b && navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(function (p) { b.value = p.coords.latitude.toFixed(6); document.getElementById('laenge').value = p.coords.longitude.toFixed(6); },
+      function () {}, { timeout: 8000, maximumAge: 60000 });
+  }
+  form.addEventListener('submit', function () { document.getElementById('unterschrift').value = leer ? '' : c.toDataURL('image/png'); });
+})();
+</script>
+{% endif %}
+</div>
+{% endblock %}

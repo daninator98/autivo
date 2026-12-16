@@ -1,0 +1,9 @@
+{# Ein Start-Icon (App oder eigene Verknüpfung). Daten fürs Speichern stehen in data-*, Rechte prüft der Server. #}
+<a class="start-icon{% if e.gesperrt %} app-gesperrt{% endif %}" href="{{ e.url }}" data-typ="{{ e.t }}"{% if e.t == "app" %} data-app="{{ e.schluessel }}"{% else %} data-name="{{ e.titel }}" data-ziel="{{ e.ziel }}" data-icon="{{ e.icon }}"{% if e.post %} data-post="{{ e.url }}"{% endif %}{% if e.extern %} target="_blank" rel="noopener"{% endif %}{% endif %}
+   {% if e.immer %}data-immer {% endif %}{% if e.strg %}aria-keyshortcuts="Control+{{ e.strg }}" data-strg="{{ e.strg }}" title="{{ e.titel }} (Strg+{{ e.strg }})"{% else %}title="{{ e.titel }}{% if e.extern %} (öffnet neues Fenster){% endif %}"{% endif %}>
+  <span class="start-icon-bild farbe-{% if e.t == 'app' %}{{ e.farbe }}{% else %}grau{% endif %}" aria-hidden="true">{{ e.icon }}</span>
+  {% if e.gesperrt %}<span class="app-schloss" title="Nicht gebucht – jetzt dazubuchen" aria-label="nicht gebucht">🔒</span>{% elif e.nur_lesen %}<span class="app-schloss" title="Nur lesen (gekündigt)" aria-label="nur lesen">👁</span>{% endif %}
+  {% if e.badge %}<span class="start-badge" aria-label="{{ e.badge }} offen">{{ e.badge }}</span>{% endif %}
+  <span class="start-icon-name">{{ e.titel }}</span>
+  <span class="start-bearb">{% if not e.immer %}<span class="start-entfernen" role="button" title="Von der Startseite entfernen" aria-label="{{ e.titel }} entfernen">✕</span>{% endif %}<span class="start-in-ordner" role="button" title="In einen Ordner legen" aria-label="{{ e.titel }} in Ordner legen">📁</span></span>
+</a>

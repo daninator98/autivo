@@ -1,0 +1,41 @@
+{% extends "portal/base.html" %}{% load autivo %}
+{% block titel %}Warenkorb{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>Warenkorb</h1></div><a class="btn" href="{% url 'portal:artikel' %}">Weitere Teile suchen</a></div>
+{% if positionen %}
+<div class="karte">
+  <div class="tabelle-rahmen"><table>
+    <thead><tr><th>Artikel</th><th>Menge</th><th class="zahl">Einzelpreis</th><th class="zahl">Summe netto</th><th>Verfügbarkeit</th><th></th></tr></thead>
+    <tbody>
+    {% for p in positionen %}
+      <tr>
+        <td><strong>{{ p.artikel.artikelnummer }}</strong> {{ p.artikel.bezeichnung }}{% if p.pfand %}<br><span class="gedimmt">+ {{ p.pfand|euro }} Altteilpfand</span>{% endif %}</td>
+        <td><form method="post" class="mengen">{% csrf_token %}<input type="hidden" name="aktion" value="menge"><input type="hidden" name="artikel" value="{{ p.artikel.pk }}">
+          <input type="text" name="menge" value="{{ p.menge|zahl }}" class="klein" style="width:56px" onchange="this.form.submit()"></form></td>
+        <td class="zahl">{{ p.preis|euro }}</td><td class="zahl">{{ p.summe|euro }}</td>
+        <td class="{{ p.verfuegbar.1 }}">{{ p.verfuegbar.0 }}</td>
+        <td><form method="post">{% csrf_token %}<input type="hidden" name="aktion" value="entfernen"><input type="hidden" name="artikel" value="{{ p.artikel.pk }}"><button class="btn klein gefahr" title="Aus dem Warenkorb entfernen">✕</button></form></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+    <tfoot><tr><td colspan="3">Summe netto inkl. Pfand (zzgl. MwSt.)</td><td class="zahl">{{ summe|euro }}</td><td colspan="2"></td></tr></tfoot>
+  </table></div>
+</div>
+<form method="post" class="karte">
+  {% csrf_token %}
+  <input type="hidden" name="aktion" value="absenden">
+  <h2>Bestellung absenden</h2>
+  <div class="formular-raster">
+    <div class="feld"><label>Fahrzeug / Kennzeichen</label>
+      <input type="text" name="fahrzeug" list="fahrzeuge" placeholder="z. B. WOB-XY 123, Golf 7">
+      <datalist id="fahrzeuge">{% for f in fahrzeuge %}<option value="{{ f }}">{% endfor %}</datalist></div>
+    <div class="feld"><label>Ihre Referenz / Auftragsnummer</label><input type="text" name="referenz"></div>
+    <div class="feld"><label>Hinweis (Liefertermin, Abholung …)</label><input type="text" name="hinweis"></div>
+  </div>
+  <button class="btn erfolg" type="submit">Verbindlich bestellen</button>
+  <span class="gedimmt">Wir prüfen Ihre Bestellung und bestätigen sie. Preise zzgl. MwSt.</span>
+</form>
+{% else %}
+<div class="karte leer">Ihr Warenkorb ist leer. <a href="{% url 'portal:artikel' %}">Teile suchen</a></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,30 @@
+{% load autivo %}{% with w=d.w %}
+<div class="dash-zahlen">
+  <div class="kennzahl"><div class="titel">Termine heute</div><div class="wert">{{ w.termine|length }}</div>
+    <div class="gedimmt">{{ w.termine_offen }} noch offen{% if w.anfragen %} · <a href="{% url 'werkstatt:termine' %}">{{ w.anfragen }} Anfragen bestätigen</a>{% endif %}</div></div>
+  {% for s, name, n in w.auftraege %}{% if s == 'in_arbeit' or s == 'wartet_teile' or s == 'fertig' %}
+  <div class="kennzahl {% if s == 'wartet_teile' and n %}warnung{% endif %}"><div class="titel">{% if s == 'fertig' %}Fertig zur Abholung{% else %}{{ name|capfirst }}{% endif %}</div><div class="wert">{{ n }}</div></div>
+  {% endif %}{% endfor %}
+  <div class="kennzahl {% if w.nachrichten_fehler %}warnung{% endif %}"><div class="titel">Nachrichten</div><div class="wert">{{ w.nachrichten_wartend }}</div>
+    <div class="gedimmt"><a href="{% url 'werkstatt:nachrichten' %}">warten auf Versand{% if w.nachrichten_fehler %} · <span class="minus">{{ w.nachrichten_fehler }} Fehler</span>{% endif %}</a></div></div>
+</div>
+<div class="raster-2">
+  <div>
+    <h3>Termine <a class="btn klein" href="{% url 'werkstatt:termine' %}">Kalender</a></h3>
+    <table>{% for t in w.termine %}
+      <tr><td><strong>{{ t.beginn|time:"H:i" }}</strong></td>
+        <td><a href="{% url 'werkstatt:termin' t.pk %}">{{ t.kunde.name|verdeckt:verdeckt }}</a>{% if t.fahrzeug %} · {{ t.fahrzeug.kennzeichen|verdeckt:verdeckt }}{% endif %}<br>
+          <span class="gedimmt">{% for l in t.leistungen.all %}{{ l.name }}{% if not forloop.last %}, {% endif %}{% endfor %} · {{ t.arbeitsplatz.name }}</span></td>
+        <td><span class="marke-status termin-{{ t.status }}">{{ t.get_status_display }}</span></td></tr>
+    {% empty %}<tr><td class="gedimmt">Heute keine Termine.</td></tr>{% endfor %}</table>
+  </div>
+  <div>
+    {% if w.aufgaben %}<h3>Aufgaben</h3>
+    <table>{% for a in w.aufgaben %}<tr><td>{{ a.text }}{% if a.faellig_am < w.tag %} <span class="minus">(seit {{ a.faellig_am|date:"d.m." }})</span>{% endif %}</td>
+      <td class="zahl"><form method="post" action="{% url 'werkstatt:aufgabe_erledigt' a.pk %}">{% csrf_token %}<input type="hidden" name="weiter" value="{% url 'dashboard' %}"><button class="btn klein">Erledigt</button></form></td></tr>{% endfor %}</table>{% endif %}
+    {% if w.wartet_teile %}<h3>Wartet auf Teile</h3>
+    <table>{% for a in w.wartet_teile %}<tr><td><a href="{% url 'werkstatt:auftrag' a.pk %}">{{ a.nummer }}</a> {{ a.kunde.name|verdeckt:verdeckt }}{% if a.fahrzeug %} · {{ a.fahrzeug.kennzeichen|verdeckt:verdeckt }}{% endif %}</td></tr>{% endfor %}</table>{% endif %}
+    {% if not w.aufgaben and not w.wartet_teile %}<p class="gedimmt">Keine offenen Aufgaben. 👍</p>{% endif %}
+  </div>
+</div>
+{% endwith %}

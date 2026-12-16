@@ -1,0 +1,49 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Überweisungen{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>💸 Überweisungen</h1>
+  <div class="unter">Geprüfte Lieferantenrechnungen bezahlen und Guthaben an Kunden erstatten – als Sammel-Überweisungsdatei (SEPA pain.001) fürs Online-Banking.</div></div>
+  <div class="aktionen"><a class="btn" href="{% url 'sepa:liste' %}">Lastschriften</a></div></div>
+
+{% if fehler %}<ul class="meldungen">{% for f in fehler %}<li class="error">{{ f }}</li>{% endfor %}</ul>{% endif %}
+
+<form method="post" class="karte">{% csrf_token %}
+  <h2>Lieferanten</h2>
+  <p class="gedimmt">Rechnungen mit Status „Geprüft, zur Zahlung frei“, je Lieferant zusammengefasst; Lieferanten-Gutschriften werden abgezogen.</p>
+  <div class="tabelle-rahmen"><table>
+    <thead><tr><th></th><th>Empfänger</th><th>Rechnungen</th><th>IBAN</th><th class="zahl">Betrag</th></tr></thead>
+    <tbody>{% for p in lieferanten %}
+      <tr><td>{% if not p.fehler %}<input class="wahl" type="checkbox" name="posten" value="{{ p.schluessel }}" checked aria-label="auswählen">{% endif %}</td>
+        <td>{{ p.empfaenger }}</td>
+        <td>{% for r in p.rechnungen %}{% if r.gutschrift %}Gs {% endif %}{{ r.rechnungsnummer|default:"?" }}{% if r.faellig_am %} <span class="gedimmt">fällig {{ r.faellig_am|date:"d.m." }}</span>{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+        <td>{% if p.iban %}{{ p.iban|slice:":4" }} … {{ p.iban|slice:"-4:" }}{% endif %}{% if p.fehler %}<div class="gedimmt" style="color:var(--rot,#c33)">{{ p.fehler }}</div>{% endif %}</td>
+        <td class="zahl">{{ p.betrag|euro }}</td></tr>
+    {% empty %}<tr><td colspan="5" class="leer">Keine freigegebenen Lieferantenrechnungen.</td></tr>{% endfor %}</tbody>
+  </table></div>
+
+  <h2 style="margin-top:18px">Erstattungen an Kunden</h2>
+  <p class="gedimmt">Rechnungen mit Guthaben (z. B. Gutschrift nach bereits bezahlter Rechnung). IBAN aus den Kundendaten oder dem SEPA-Mandat.</p>
+  <div class="tabelle-rahmen"><table>
+    <thead><tr><th></th><th>Kunde</th><th>Rechnung</th><th>IBAN</th><th class="zahl">Betrag</th></tr></thead>
+    <tbody>{% for p in kunden %}
+      <tr><td>{% if not p.fehler %}<input class="wahl" type="checkbox" name="posten" value="{{ p.schluessel }}" aria-label="auswählen">{% endif %}</td>
+        <td>{{ p.empfaenger }}</td><td><a href="{% url 'belege:detail' p.kundenrechnung.pk %}">{{ p.kundenrechnung.nummer }}</a></td>
+        <td>{% if p.iban %}{{ p.iban|slice:":4" }} … {{ p.iban|slice:"-4:" }}{% endif %}{% if p.fehler %}<div class="gedimmt" style="color:var(--rot,#c33)">{{ p.fehler }}</div>{% endif %}</td>
+        <td class="zahl">{{ p.betrag|euro }}</td></tr>
+    {% empty %}<tr><td colspan="5" class="leer">Keine Guthaben zu erstatten.</td></tr>{% endfor %}</tbody>
+  </table></div>
+
+  {% if lieferanten or kunden %}
+  <div class="filter" style="margin:14px 0 0">
+    <label style="margin:0">Ausführungsdatum</label>
+    <input type="date" name="ausfuehrung" value="{{ ausfuehrung|date:'Y-m-d' }}" min="{{ ausfuehrung|date:'Y-m-d' }}" style="width:auto">
+    <button class="btn primaer" {% if fehler %}disabled{% endif %}>Überweisungsdatei erstellen</button>
+  </div>{% endif %}
+</form>
+
+<div class="karte" style="margin-top:14px"><h2>Überweisungsläufe</h2>
+  <table>{% for l in laeufe %}
+    <tr><td><a href="{% url 'sepa:ueberweisungslauf' l.pk %}">{{ l.ausfuehrung|date:"d.m.Y" }}</a></td><td>{{ l.anzahl }} Stk.</td><td class="zahl">{{ l.summe|euro }}</td>
+      <td><span class="marke-status {% if l.status == 'gebucht' %}abgeschlossen{% else %}entwurf{% endif %}">{{ l.get_status_display }}</span></td></tr>
+  {% empty %}<tr><td class="gedimmt">Noch keine.</td></tr>{% endfor %}</table></div>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block titel %}{{ titel }}{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>{{ titel }}</h1><div class="unter">{{ kunde.kundennummer }} · {{ kunde.name }}</div></div></div>
+<form method="post" enctype="multipart/form-data" class="karte">
+  {% csrf_token %}
+  {% if platz %}
+    <h2>Lagerplatz</h2>
+    {% include "teile/felder.html" with form=platz %}
+    <h2>Reifen</h2>
+  {% endif %}
+  {% include "teile/felder.html" with form=form %}
+  {% if kunde and darf.theke %}<p class="gedimmt">Fahrzeug fehlt? <a href="{% url 'kunden:fahrzeug_neu' kunde.pk %}">Beim Kunden anlegen</a>, dann hier neu laden.</p>{% endif %}
+  <div class="aktionen">
+    <button type="submit" class="btn primaer">{% if platz %}Einlagern{% else %}Speichern{% endif %}</button>
+    <a class="btn" href="{{ zurueck }}">Abbrechen</a>
+  </div>
+</form>
+{% endblock %}

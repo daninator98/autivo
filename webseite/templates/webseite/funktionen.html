@@ -1,0 +1,26 @@
+{% extends "webseite/basis.html" %}{% load static %}
+{% block inhalt %}
+<section class="w-held" style="padding:44px 0"><div class="w-breite"><h1>Funktionen</h1><p class="gross">Ein Programm für Verkauf, Lager, Einkauf, Werkstatt, Buchhaltung und Unterwegs.</p></div></section>
+<section class="w-abschnitt"><div class="w-breite">
+  <div class="w-karten">
+    <div class="w-karte"><h3>Verkauf &amp; Belege</h3><ul class="w-liste"><li>Belegerfassung mit Kunden-Tabs</li><li>Angebot, Auftrag, Lieferschein, Rechnung, Gutschrift</li><li>Sammelrechnungen, Anzahlungen</li><li>Pfand, Altteile, Umweltbeitrag</li><li>Preisfindung je Kunde, Staffeln, Aktionen</li><li>Online-Portal für Werkstattkunden</li></ul></div>
+    <div class="w-karte"><h3>Kasse</h3><ul class="w-liste"><li>Cloud-TSE, Notfallbetrieb</li><li>Bon 80/58 mm, Storno</li><li>Gutscheine, Geldtransit</li><li>Tagesabschluss, DSFinV-K</li></ul></div>
+    <div class="w-karte"><h3>Lager &amp; Artikel</h3><ul class="w-liste"><li>Lagerplätze, Inventur, Zählliste</li><li>Mindestbestand, Bestandsplanung</li><li>Etiketten mit Barcode</li><li>Vergleichsnummern (OE/Fremd)</li><li>Kalkulation mit Margenschutz</li></ul></div>
+    <div class="w-karte"><h3>Einkauf</h3><ul class="w-liste"><li>Preislisten (CSV, Excel, Datanorm)</li><li>Preisvergleich, Bestellvorschlag</li><li>Wareneingang per Scan</li><li>Rückstände, Reklamationen, Retouren</li><li>Eingangsrechnungen mit E-Rechnung</li></ul></div>
+    <div class="w-karte"><h3>Werkstatt</h3><ul class="w-liste"><li>Aufträge mit Teilen und Arbeitszeit</li><li>Terminkalender, Bühnen</li><li>Fahrzeuge je Kunde</li><li>Freigabe von Zusatzarbeiten per Link</li></ul></div>
+    <div class="w-karte"><h3>Reifeneinlagerung</h3><ul class="w-liste"><li>Lagerplätze ohne Doppelbelegung</li><li>Historie, QR-Etikett</li><li>Saison-Erinnerungen</li></ul></div>
+    <div class="w-karte"><h3>Online-Terminbuchung</h3><ul class="w-liste"><li>Kunden buchen freie Termine</li><li>Bestätigung und Verwaltung per Link</li><li>Feiertage und Öffnungszeiten</li></ul></div>
+    <div class="w-karte"><h3>Fahrer &amp; Touren</h3><ul class="w-liste"><li>Touren und Stopps planen, Pickliste</li><li>Fahrer-App mit eigener Navigation</li><li>Lieferung mit Unterschrift und Foto</li><li>Kunden- und Sonderstopps</li></ul></div>
+    <div class="w-karte" style="border-color:var(--orange)"><h3>Zeiterfassung &amp; digitales Fahrtenbuch</h3><ul class="w-liste"><li>Stempeluhr für alle Mitarbeiter, Pausen</li><li>Wer ist da, Tagesbericht, Stundenzettel</li><li>Fahrtenbuch je Fahrzeug: km Start/Ende, Zweck, Ziele, GPS</li><li>Monatsabschluss, Korrekturen mit Protokoll</li><li>Paket (PDF/CSV) für den Steuerberater</li></ul>
+      <p><a href="{% url 'webseite:seite' 'haendler' %}#zeiterfassung">Mehr erfahren →</a></p></div>
+    <div class="w-karte"><h3>Benachrichtigungen</h3><ul class="w-liste"><li>E-Mail an Kunden (Termin, Abholbereit)</li><li>WhatsApp als Zusatzmodul</li><li>Werbung nur mit Einwilligung</li></ul></div>
+    <div class="w-karte"><h3>Auswertungen</h3><ul class="w-liste"><li>Umsatz, Rohertrag, Provision</li><li>Lagerwert, Ladenhüter, ABC-Analyse</li><li>Einkaufskonditionen, Jahresbonus</li><li>Dashboard mit Kacheln</li></ul></div>
+    <div class="w-karte"><h3>Buchhaltung</h3><ul class="w-liste"><li>E-Rechnung: XRechnung und ZUGFeRD</li><li>Offene Posten, Mahnungen</li><li>SEPA-Lastschrift (pain.008)</li><li>DATEV-Export</li><li>Zugang für den Steuerberater (nur lesen)</li></ul></div>
+    <div class="w-karte"><h3>KI-Paket</h3><ul class="w-liste"><li>Bestellung aus E-Mail/Nachricht</li><li>Teil per Foto erkennen</li><li>Fahrzeugschein auslesen</li><li>Verkaufstexte, Marktpreise</li></ul></div>
+    <div class="w-karte"><h3>Überall</h3><ul class="w-liste"><li>Browser, PC-Programm, Android, iPhone</li><li>Barcode-Scan mit der Kamera</li><li>Push-Mitteilungen</li></ul></div>
+    <div class="w-karte"><h3>Sicherheit</h3><ul class="w-liste"><li>Rollen und Rechte</li><li>Zwei-Faktor-Anmeldung</li><li>Änderungsprotokoll, GoBD</li><li>Getrennte Datenbank je Firma</li></ul></div>
+  </div>
+  <div class="w-raster2" style="margin-top:40px"><div class="w-bild"><img src="{% static 'webseite/artikel.png' %}" alt="Artikelliste in Autivo" loading="lazy" width="1280" height="800"></div>
+    <div class="w-bild"><img src="{% static 'webseite/belege.png' %}" alt="Belege in Autivo: Angebote, Aufträge und Rechnungen" loading="lazy" width="1280" height="800"></div></div>
+</div></section>
+{% endblock %}

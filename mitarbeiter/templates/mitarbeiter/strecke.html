@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% load static autivo %}
+{% block titel %}Strecke · {{ f.titel }}{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>🗺 Gefahrene Strecke – {{ f.titel }}</h1>
+  <div class="unter">{{ f.datum|date:"l, d.m.Y" }} · {{ fahrer|default:"ohne Fahrer" }}{% if f.fahrzeug %} · {{ f.fahrzeug }}{% endif %}
+    {% if beginn %} · {{ beginn|time:"H:i" }}–{{ ende|time:"H:i"|default:"unterwegs" }}{% endif %}
+    {% if f.km_gefahren is not None %} · {{ f.km_gefahren }} km Tacho{% endif %}{% if f.km_gps %} · {{ f.km_gps }} km GPS{% endif %}</div></div>
+  <div class="aktionen"><a class="btn" href="{% url 'touren:fahrt' f.pk %}">Fahrt</a><a class="btn" href="{{ zurueck }}">Zurück</a></div></div>
+
+{% if daten.geloescht %}<div class="karte fahrer-warnung">Die einzelnen GPS-Punkte sind nach {{ daten.aufbewahrung_tage }} Tagen gelöscht worden (Datenschutz). Erhalten bleiben die gefahrenen {{ f.km_gps }} km.</div>
+{% elif not daten.spur %}<div class="karte gedimmt">Für diese Fahrt gibt es keine GPS-Aufzeichnung (Navigation nicht benutzt oder Aufzeichnung ausgeschaltet).</div>{% endif %}
+
+<div class="karte" style="padding:0">
+  <div class="strecke-karte">
+    <canvas id="strecke-karte" aria-label="Karte der gefahrenen Strecke"></canvas>
+    <div class="navi-knoepfe"><button type="button" id="strecke-alles" title="Ganze Strecke">⤢</button>
+      <button type="button" id="strecke-plus" title="Vergrößern">＋</button><button type="button" id="strecke-minus" title="Verkleinern">－</button></div>
+    <div class="navi-quelle">{{ quelle }}</div>
+  </div>
+</div>
+
+<div class="karte"><h2 style="margin-top:0">Ablauf</h2><ul class="strecke-liste">
+  {% if beginn %}<li><span class="navi-nr start">▶</span><div><strong>{{ beginn|time:"H:i" }}</strong> Abfahrt{% if f.km_start is not None %} · Tacho {{ f.km_start }} km{% endif %}</div></li>{% endif %}
+  {% for s in daten.stopps %}<li><span class="navi-nr">{{ s.nr }}</span><div><strong>{{ s.zeit|default:"–" }}</strong> {{ s.name }}
+    <span class="gedimmt">· {{ s.adresse }}{% if not s.erledigt %} · nicht erledigt{% endif %}{% if not s.punkt %} · ohne Kartenpunkt{% endif %}</span></div></li>{% endfor %}
+  {% if ende %}<li><span class="navi-nr start">■</span><div><strong>{{ ende|time:"H:i" }}</strong> Fahrt beendet{% if f.km_ende is not None %} · Tacho {{ f.km_ende }} km{% endif %}</div></li>{% endif %}
+</ul>
+<p class="gedimmt">Nur für den Chef sichtbar. Die GPS-Punkte werden nach {{ daten.aufbewahrung_tage }} Tagen automatisch gelöscht.</p></div>
+{{ daten|json_script:"strecke-daten" }}
+<script src="{% static 'js/karte.js' %}"></script>
+<script src="{% static 'js/strecke.js' %}"></script>
+{% endblock %}

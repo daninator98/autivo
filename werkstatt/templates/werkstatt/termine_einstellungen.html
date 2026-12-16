@@ -1,0 +1,68 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Termin-Einstellungen{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>📅 Termin-Einstellungen</h1>
+  <div class="unter">Buchungsseite für Kunden: <a href="{{ buchungslink }}" target="_blank">{{ buchungslink }}</a></div></div>
+  <div class="aktionen"><a class="btn" href="{% url 'werkstatt:termine' %}">Zum Kalender</a></div></div>
+
+<div class="karte">
+  <h2>Leistungen</h2>
+  <div class="tabelle-rahmen"><table>
+    <thead><tr><th>Leistung</th><th class="zahl">Dauer</th><th class="zahl">ab</th><th>Platz</th><th>Online</th></tr></thead>
+    <tbody>{% for l in leistungen %}
+      <tr><td><a href="{% url 'werkstatt:leistung' l.pk %}">{{ l.name }}</a>{% if not l.aktiv %} <span class="marke-status grau">inaktiv</span>{% endif %}{% if l.reifenwechsel %} 🛞{% endif %}</td>
+        <td class="zahl">{{ l.dauer_min }} Min.</td><td class="zahl">{{ l.preis_ab|euro }}</td><td>{{ l.get_arbeitsplatz_art_display }}</td>
+        <td>{% if l.online_buchbar %}✅{% else %}–{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="5" class="leer">Noch keine Leistungen.</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <div class="aktionen" style="margin-top:10px"><a class="btn primaer klein" href="{% url 'werkstatt:leistung_neu' %}">+ Leistung</a></div>
+</div>
+
+<div class="raster">
+  <form method="post" class="karte">{% csrf_token %}<input type="hidden" name="teil" value="zeiten">
+    <h2>Öffnungszeiten</h2>
+    <p class="gedimmt">Mittagspause = zwei Zeilen am selben Tag (z. B. 8–12 und 13–17).</p>
+    {{ zeiten.management_form }}
+    <table class="formset">
+      {% for f in zeiten %}<tr>{% for h in f.hidden_fields %}{{ h }}{% endfor %}
+        <td>{{ f.wochentag }}</td><td>{{ f.von }}</td><td>{{ f.bis }}</td>
+        <td>{% if f.instance.pk %}<label class="gedimmt">{{ f.DELETE }} weg</label>{% endif %}</td></tr>
+        {% if f.errors %}<tr><td colspan="4" class="minus">{{ f.errors }}</td></tr>{% endif %}{% endfor %}
+    </table>
+    <button class="btn primaer">Speichern</button>
+  </form>
+
+  <form method="post" class="karte">{% csrf_token %}<input type="hidden" name="teil" value="plaetze">
+    <h2>Arbeitsplätze</h2>
+    {{ plaetze.management_form }}
+    <table class="formset">
+      {% for f in plaetze %}<tr>{% for h in f.hidden_fields %}{{ h }}{% endfor %}
+        <td>{{ f.name }}</td><td>{{ f.art }}</td><td style="width:70px">{{ f.reihenfolge }}</td><td><label>{{ f.aktiv }} aktiv</label></td></tr>{% endfor %}
+    </table>
+    <button class="btn primaer">Speichern</button>
+  </form>
+</div>
+
+<div class="raster">
+  <div class="karte">
+    <h2>Sperrzeiten (Urlaub, Hebebühne defekt …)</h2>
+    <table>{% for s in sperrzeiten %}
+      <tr><td>{{ s.von|date:"d.m.Y H:i" }} – {{ s.bis|date:"d.m.Y H:i" }}<br><span class="gedimmt">{{ s.arbeitsplatz|default:"ganze Werkstatt" }} · {{ s.grund }}</span></td>
+        <td class="zahl"><form method="post">{% csrf_token %}<input type="hidden" name="teil" value="sperre_loeschen"><input type="hidden" name="pk" value="{{ s.pk }}"><button class="btn klein gefahr">Löschen</button></form></td></tr>
+    {% empty %}<tr><td class="gedimmt">Keine.</td></tr>{% endfor %}</table>
+    <form method="post" style="margin-top:12px">{% csrf_token %}<input type="hidden" name="teil" value="sperre">
+      {% include "teile/felder.html" with form=sperre %}
+      <button class="btn">Sperrzeit eintragen</button></form>
+  </div>
+  <div class="karte">
+    <h2>Feiertage ({{ form.instance.get_bundesland_display }})</h2>
+    <table>{% for d, name in feiertage %}<tr><td>{{ d|date:"D d.m.Y" }}</td><td>{{ name }}</td></tr>{% endfor %}</table>
+  </div>
+</div>
+
+<form method="post" class="karte">{% csrf_token %}<input type="hidden" name="teil" value="allgemein">
+  <h2>Allgemein</h2>
+  {% include "teile/felder.html" with form=form %}
+  <button class="btn primaer">Speichern</button>
+</form>
+{% endblock %}

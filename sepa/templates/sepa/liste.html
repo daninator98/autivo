@@ -1,0 +1,57 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}SEPA-Lastschrift{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>🏦 SEPA-Lastschrift</h1>
+  <div class="unter">Offene Rechnungen von Kunden mit Mandat einziehen. Die Bankdatei im Online-Banking hochladen.</div></div>
+  <div class="aktionen"><a class="btn" href="{% url 'sepa:ueberweisungen' %}">💸 Überweisungen (Lieferanten, Erstattungen)</a></div></div>
+
+{% if fehler %}<ul class="meldungen">{% for f in fehler %}<li class="error">{{ f }}</li>{% endfor %}</ul>{% endif %}
+
+<form method="post" class="karte">
+  {% csrf_token %}
+  <h2>Einziehbare Rechnungen</h2>
+  <div class="tabelle-rahmen"><table>
+    <thead><tr><th><input type="checkbox" checked onclick="document.querySelectorAll('.wahl').forEach(c=>c.checked=this.checked)" aria-label="Alle"></th>
+      <th>Rechnung</th><th>Kunde</th><th>Fällig</th><th>Mandat</th><th>Art</th><th class="zahl">Betrag</th></tr></thead>
+    <tbody>
+    {% for k in kandidaten %}
+      <tr><td><input class="wahl" type="checkbox" name="rechnung" value="{{ k.rechnung.pk }}" checked></td>
+        <td><a href="{% url 'belege:detail' k.rechnung.pk %}">{{ k.rechnung.nummer }}</a>{% if 'Sammelrechnung' in k.rechnung.bemerkung %} <span class="marke-status grau">Sammel</span>{% endif %}</td>
+        <td>{{ k.rechnung.kunde.name }}</td><td>{{ k.rechnung.faellig_am|date:"d.m.Y" }}</td>
+        <td>{{ k.mandat.referenz }} <span class="gedimmt">{{ k.mandat.iban_kurz }}</span></td>
+        <td>{{ k.mandat.art }} · {% if k.mandat.sequenz == 'FRST' %}Erst{% else %}Folge{% endif %}</td>
+        <td class="zahl">{{ k.offen|euro }}</td></tr>
+    {% empty %}<tr><td colspan="7" class="leer">Keine offenen Rechnungen mit Mandat.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+  {% if kandidaten %}
+  <div class="filter" style="margin:14px 0 0">
+    <label style="margin:0">Einzugsdatum</label>
+    <input type="date" name="faellig" value="{{ fruehestens|date:'Y-m-d' }}" min="{{ fruehestens|date:'Y-m-d' }}" style="width:auto">
+    <label style="margin:0"><input type="checkbox" name="zusammenfassen" value="1" checked> Rechnungen eines Kunden zu einem Einzug zusammenfassen</label>
+    <button class="btn primaer" type="submit" {% if fehler %}disabled{% endif %}>Lastschriftlauf erstellen</button>
+    <span class="gedimmt">Frühestens {{ fruehestens|date:"d.m.Y" }} (Bank braucht einen Bankarbeitstag Vorlauf). Vereinbarte
+      Vorabankündigung: {{ vorab_tage }} Tag(e) – die Kunden bekommen sie automatisch per Nachricht, außerdem steht sie auf der Rechnung.</span>
+  </div>
+  {% endif %}
+</form>
+
+<div class="raster-2">
+  <div class="karte">
+    <h2>Lastschriftläufe</h2>
+    <table>
+      {% for l in laeufe %}
+        <tr><td><a href="{% url 'sepa:lauf' l.pk %}">{{ l.faellig|date:"d.m.Y" }}</a></td><td>{{ l.anzahl }} Stk.</td><td class="zahl">{{ l.summe|euro }}</td>
+          <td><span class="marke-status {% if l.status == 'eingezogen' %}abgeschlossen{% else %}entwurf{% endif %}">{{ l.get_status_display }}</span></td></tr>
+      {% empty %}<tr><td class="gedimmt">Noch keine.</td></tr>{% endfor %}
+    </table>
+  </div>
+  <div class="karte">
+    <h2>Aktive Mandate</h2>
+    <table>
+      {% for m in mandate %}<tr><td><a href="{% url 'kunden:detail' m.kunde_id %}">{{ m.kunde.name }}</a></td><td class="gedimmt">{{ m.referenz }}</td></tr>
+      {% empty %}<tr><td class="gedimmt">Mandate werden beim Kunden erfasst.</td></tr>{% endfor %}
+    </table>
+  </div>
+</div>
+{% endblock %}

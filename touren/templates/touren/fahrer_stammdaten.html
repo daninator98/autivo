@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Mitarbeiter & Fahrzeuge{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>👥 Mitarbeiter &amp; Fahrzeuge</h1><div class="unter">Fahrer melden sich mit Kürzel + PIN an, alle anderen mit ihrem Login und stempeln in der App „Mitarbeiter“.</div></div>
+  <div class="aktionen"><a class="btn primaer" href="{% url 'touren:fahrer_neu' %}">＋ Mitarbeiter / Fahrer</a><a class="btn primaer" href="{% url 'touren:fahrzeug_neu' %}">＋ Fahrzeug</a>
+    <a class="btn" href="{% url 'mitarbeiter:start' %}">Übersicht</a></div></div>
+{% if pin %}<div class="karte fahrer-warnung" role="alert"><strong>Start-PIN für {{ pin.kuerzel }}: <span style="font-size:1.6em;letter-spacing:.15em">{{ pin.pin }}</span></strong><br>
+  Nur jetzt sichtbar – bitte dem Fahrer persönlich geben. Bei der ersten Anmeldung muss er eine eigene PIN festlegen.</div>{% endif %}
+<div class="karte"><h2 style="margin-top:0">Mitarbeiter mit Zeiterfassung</h2><div class="tabelle-rahmen"><table>
+  <thead><tr><th>Kürzel</th><th>Name</th><th>Beschäftigung</th><th class="zahl">Stundenlohn</th><th class="zahl">Limit/Monat</th><th>Anmeldung</th><th></th></tr></thead>
+  <tbody>{% for f in fahrer %}<tr><td><strong>{{ f.kuerzel }}</strong></td><td>{{ f.name }}{% if not f.aktiv %} <span class="gedimmt">(inaktiv)</span>{% endif %}</td>
+    <td>{{ f.get_beschaeftigung_display }}</td><td class="zahl">{{ f.stundenlohn|euro }}</td><td class="zahl">{{ f.stundenlimit|default:"–" }}</td>
+    <td>{% if not f.ist_fahrer %}Login {{ f.benutzer.username }}{% elif f.gesperrt_bis %}🚚 gesperrt bis {{ f.gesperrt_bis|time:"H:i" }}{% elif f.pin_aendern %}🚚 Start-PIN noch nicht geändert{% else %}🚚 eigene PIN{% endif %}</td>
+    <td><a class="btn klein" href="{% url 'touren:fahrer_bearbeiten' f.pk %}">Bearbeiten</a>
+      {% if f.ist_fahrer %}<form method="post" action="{% url 'touren:fahrer_bearbeiten' f.pk %}" style="display:inline" onsubmit="return confirm('Neue Start-PIN für {{ f.kuerzel }} erzeugen?')">{% csrf_token %}
+        <button class="btn klein" name="aktion" value="pin">PIN zurücksetzen</button></form>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="7" class="leer">Noch niemand mit Zeiterfassung.</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="karte"><h2 style="margin-top:0">Fahrzeuge</h2><div class="tabelle-rahmen"><table>
+  <thead><tr><th>Name</th><th>Kennzeichen</th><th class="zahl">Kilometerstand</th><th class="zahl">km-Satz</th><th></th></tr></thead>
+  <tbody>{% for fz in fahrzeuge %}<tr><td>{{ fz.name }}{% if not fz.aktiv %} <span class="gedimmt">(inaktiv)</span>{% endif %}</td><td>{{ fz.kennzeichen }}</td>
+    <td class="zahl">{{ fz.km_stand }}</td><td class="zahl">{{ fz.km_satz|euro }}</td><td><a class="btn klein" href="{% url 'touren:fahrzeug_bearbeiten' fz.pk %}">Bearbeiten</a></td></tr>
+  {% empty %}<tr><td colspan="5" class="leer">Noch keine Fahrzeuge.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

@@ -1,0 +1,4 @@
+<div class="kopf"><div><h1>🛒 Autivo Shop</h1><div class="unter">Ihr eigener Online-Shop – Bestellungen landen sofort als Auftrag in Autivo.</div></div>
+  <div class="aktionen">{% if vorschau_host %}<a class="btn" href="{% url 'shop:vorschau' %}">👁 Vorschau öffnen</a>{% endif %}
+  {% if haupt and haupt.status == 'verbunden' %}<a class="btn" href="https://{{ haupt.domain }}/">🌐 Shop öffnen</a>{% endif %}</div></div>
+{% include "shop/_reiter.html" %}

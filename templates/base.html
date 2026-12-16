@@ -1,0 +1,161 @@
+{% load static autivo %}<!doctype html>
+<html lang="de" data-thema="{{ thema|default:'system' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titel %}Start{% endblock %} · {{ design_name|default:"Autivo" }} – Autivo</title>
+  <link rel="stylesheet" href="{% static 'css/autivo.css' %}">
+  {% if design_css %}<style>:root{ {{ design_css|safe }} }</style>{% endif %}
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="{{ design.kopffarbe|default:'#18212d' }}">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Autivo">
+  <link rel="icon" type="image/png" sizes="32x32" href="{% static 'app/favicon-32.png' %}">
+  <link rel="apple-touch-icon" href="{% static 'app/apple-touch-icon.png' %}">
+  {% block kopf_extra %}{% endblock %}
+</head>
+<body class="{{ design_klassen }}{% if request.path == '/' %} ist-start{% endif %}"{% if user.is_authenticated %} data-benutzer="{{ user.username }}" data-start="{% url 'start' %}"{% endif %}>
+{% block koerper %}
+{# App-Rahmen ohne Seitenleiste: eine Kopfzeile mit Home, Tabs der geöffneten Bereiche, Schnellwechsel, Suche, Auge, Benutzer #}
+<header class="appkopf" id="appkopf">
+  <a class="appkopf-home" href="{% url 'start' %}" title="Startseite (Pos1)" aria-label="Startseite">
+    {% if design.logo_dunkel %}<img class="appkopf-logo" src="{% url 'design_datei' 'logo_dunkel' %}?v={{ design.geaendert_am|date:'U' }}" alt="">
+    {% else %}<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h5v-6h3v6h5V9.5"/></svg>{% endif %}
+    <span class="appkopf-firma">{{ design_name }}</span>
+  </a>
+  {% if aktuelle_app %}<span class="appkopf-titel"><span aria-hidden="true">{{ aktuelle_app.icon }}</span> {{ aktuelle_app.titel }}</span>{% endif %}
+  <nav class="appkopf-tabs" id="appkopf-tabs" aria-label="Geöffnete Bereiche"
+    {% if aktuelle_app %}data-app="{{ aktuelle_app.schluessel }}" data-titel="{{ aktuelle_app.titel }}" data-icon="{{ aktuelle_app.icon }}"{% endif %}></nav>
+  <div class="appkopf-rechts">
+    <button type="button" class="kopf-knopf" id="wechsel-knopf" aria-haspopup="dialog" aria-controls="wechsel"
+      title="Schnellwechsel: alle Apps, ohne die Seite zu verlassen (Strg+Leertaste)" aria-label="Schnellwechsel">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg></button>
+    {% if not nur_steuerberater %}<button type="button" class="kopf-knopf nicht-modul-handy" id="such-knopf" data-taste="F3" aria-haspopup="dialog" aria-controls="palette"
+      title="Suchen: Apps, Kunden, Artikel, EAN, Kennzeichen, Belege (Strg+K / F3)" aria-label="Suchen" aria-keyshortcuts="Control+K F3">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button>{% endif %}
+    {% if darf and ek_erlaubt %}
+    <form method="post" action="{% url 'kundenansicht' %}" id="auge-form" class="auge-form nicht-modul-handy">{% csrf_token %}
+      <input type="hidden" name="weiter" value="{{ request.get_full_path }}">
+      <button type="submit" class="kopf-knopf auge-knopf{% if kundenansicht %} aktiv{% endif %}" aria-pressed="{% if kundenansicht %}true{% else %}false{% endif %}"
+        title="{% if kundenansicht %}Kundenansicht beenden{% else %}Kundenansicht: interne Zahlen ausblenden{% endif %} (Strg+Shift+K)" aria-label="Kundenansicht">
+        {% if kundenansicht %}<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg><span class="nur-gross">Kundenansicht</span>
+        {% else %}<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>{% endif %}
+      </button>
+    </form>
+    {% endif %}
+    {% if user.is_authenticated %}
+    <details class="benutzer-menue nicht-modul-handy" id="benutzer-menue">
+      <summary class="kopf-knopf benutzer-kreis" title="{{ user.get_full_name|default:user.username }}" aria-label="Benutzermenü">{{ user.first_name|default:user.username|slice:":1"|upper }}{{ user.last_name|slice:":1"|upper }}</summary>
+      <div class="benutzer-liste" role="menu">
+        <div class="benutzer-name"><strong>{{ user.get_full_name|default:user.username }}</strong><small>{{ user.username }}</small></div>
+        <a role="menuitem" href="{% url 'einstellungen' %}?k=profil">👤 Mein Profil</a>
+        <a role="menuitem" href="{% url 'einstellungen' %}">⚙️ Einstellungen</a>
+        <a role="menuitem" href="{% url 'meine_geraete' %}">📲 Geräte &amp; Apps</a>
+        <a role="menuitem" href="{% url 'passwort_festlegen' %}">🔑 Passwort ändern</a>
+        <button type="button" role="menuitem" data-dialog="tasten-dialog">⌨️ Tastenkürzel</button>
+        <form method="post" action="{% url 'thema' %}" class="thema-wahl">{% csrf_token %}<input type="hidden" name="weiter" value="{{ request.get_full_path }}">
+          <span>Darstellung</span>
+          <span class="thema-knoepfe" role="group" aria-label="Hell oder dunkel">
+            <button name="thema" value="hell" class="{% if thema == 'hell' %}aktiv{% endif %}" title="Hell">☀️</button>
+            <button name="thema" value="system" class="{% if thema == 'system' %}aktiv{% endif %}" title="Wie das Gerät">🖥️</button>
+            <button name="thema" value="dunkel" class="{% if thema == 'dunkel' %}aktiv{% endif %}" title="Dunkel">🌙</button></span></form>
+        <a role="menuitem" href="{% url 'ueber' %}">ℹ️ Über Autivo</a>
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" role="menuitem">🚪 Abmelden</button></form>
+      </div>
+    </details>
+    {% endif %}
+    <a class="appkopf-autivo" href="{% url 'ueber' %}" title="Autivo {{ autivo_version }} – Über Autivo">Autivo</a>
+  </div>
+</header>
+<main class="inhalt">
+  {# Startseite bleibt kundensicher: dort keine Entwürfe/Kundennamen #}
+  {% with vorgaenge=offene_vorgaenge %}{% if vorgaenge and request.path != '/' %}
+  <nav class="vorgangsleiste" aria-label="Offene Vorgänge">
+    <span class="gedimmt">Offen:</span>
+    {% for v in vorgaenge %}<a class="chip{% if request.resolver_match.view_name == 'belege:detail' and request.resolver_match.kwargs.pk == v.pk %} aktiv{% endif %}" href="{% url 'belege:detail' v.pk %}"
+      title="{{ v.get_typ_display }}-Entwurf vom {{ v.erstellt_am|date:'d.m. H:i' }}">{{ v.typ }} · {{ v.kunde.name|default:v.laufkunde|default:"ohne Kunde"|truncatechars:22|verdeckt:kundenansicht }}</a>{% endfor %}
+  </nav>
+  {% endif %}{% endwith %}
+  {% for h in systemhinweise %}<div class="system-hinweis {{ h.art }}" role="status">{% if h.art == 'warnung' %}⚠ {% else %}ℹ {% endif %}{{ h.text }}</div>{% endfor %}
+  {% if support_aktiv %}<div class="system-hinweis warnung" role="status">🛠 Sie sind als Autivo-Support in dieser Firma angemeldet – jeder Zugriff wird für die Firma protokolliert.</div>{% endif %}
+  {% if kundenansicht and ek_erlaubt %}<div class="kunden-band" role="status">👁 Kundenansicht aktiv · beenden mit dem Auge oben rechts oder <kbd>Strg</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd></div>{% endif %}
+  {% if messages %}
+  <ul class="meldungen">{% for m in messages %}<li class="{{ m.tags }}">{{ m }}</li>{% endfor %}</ul>
+  {% endif %}
+  {% block inhalt %}{% endblock %}
+</main>
+{% if user.is_authenticated and request.path != '/' %}{% with fav=schnellstart %}{% if fav %}
+<nav class="fav-leiste" aria-label="Favoriten">
+  {% for a in fav|slice:":4" %}<a href="{{ a.url }}" class="{% if aktuelle_app.schluessel == a.schluessel %}aktiv{% endif %}"><span aria-hidden="true">{{ a.icon }}</span><small>{{ a.titel }}</small></a>{% endfor %}
+  <button type="button" data-wechsel><span aria-hidden="true">🔲</span><small>Apps</small></button>
+</nav>{% endif %}{% endwith %}{% endif %}
+
+{% if user.is_authenticated %}
+<dialog class="wechsel-dialog" id="wechsel" aria-label="Schnellwechsel – alle Apps">
+  <div class="wechsel-kopf">
+    <input type="search" id="wechsel-filter" placeholder="App suchen …" aria-label="App suchen" autocomplete="off">
+    <button type="button" class="kopf-knopf" data-schliessen aria-label="Schließen">✕</button>
+  </div>
+  <div class="wechsel-inhalt">
+    <a class="wechsel-app wechsel-start" href="{% url 'start' %}"><span class="wechsel-bild farbe-dunkelblau" aria-hidden="true">🏠</span><span>Startseite</span></a>
+    {% for g in apps_gruppen %}<section class="wechsel-gruppe"><h3>{{ g.name }}</h3><div class="wechsel-raster">
+      {% for a in g.apps %}<a class="wechsel-app{% if a.aktiv %} aktiv{% endif %}" href="{{ a.url }}" data-app="{{ a.schluessel }}" data-suche="{{ a.titel|lower }} {{ a.text|lower }} {{ g.name|lower }}" title="{{ a.text }}">
+        <span class="wechsel-bild farbe-{{ a.farbe }}" aria-hidden="true">{{ a.icon }}</span><span>{{ a.titel }}</span></a>{% endfor %}
+    </div></section>{% endfor %}
+  </div>
+  <div class="wechsel-fuss">
+    <a href="{% url 'einstellungen' %}">⚙️ Einstellungen</a><a href="{% url 'meine_geraete' %}">📲 Geräte</a>
+    {% if not nur_steuerberater %}<button type="button" class="btn link" data-palette>🔍 Suchen</button>{% endif %}
+    <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="btn link">🚪 Abmelden</button></form>
+  </div>
+</dialog>
+{% if not nur_steuerberater %}
+<dialog class="palette-dialog" id="palette" aria-label="Schnellsuche" data-url="{% url 'schnellsuche' %}" data-suche="{% url 'suche' %}">
+  <div class="palette-feld"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+    <input type="search" id="palette-eingabe" role="combobox" aria-expanded="true" aria-controls="palette-liste" aria-autocomplete="list"
+      placeholder="App, Kunde, Artikel, EAN, Kennzeichen, Belegnummer …" autocomplete="off"></div>
+  <ul class="palette-liste" id="palette-liste" role="listbox" aria-label="Treffer"></ul>
+  <div class="palette-hilfe"><span><kbd>↑</kbd><kbd>↓</kbd> wählen</span><span><kbd>Enter</kbd> öffnen</span><span><kbd>Esc</kbd> schließen</span></div>
+</dialog>
+{% endif %}
+<dialog class="tasten-dialog" id="tasten-dialog" aria-label="Tastenkürzel">
+  <h2>Tastenkürzel</h2>
+  <table class="tasten-tabelle"><tbody>
+    {% if not nur_steuerberater %}<tr><td><kbd>Strg</kbd>+<kbd>K</kbd> / <kbd>F3</kbd></td><td>Schnellsuche: Apps, Kunden, Artikel, EAN, Kennzeichen, Belege</td></tr>{% endif %}
+    <tr><td><kbd>Strg</kbd>+<kbd>Leertaste</kbd></td><td>Schnellwechsel (alle Apps)</td></tr>
+    <tr><td><kbd>Strg</kbd>+<kbd>1</kbd> … <kbd>9</kbd></td><td>Die ersten neun Icons der eigenen Startseite</td></tr>
+    <tr><td><kbd>Pos1</kbd></td><td>Startseite</td></tr>
+    <tr><td><kbd>Alt</kbd>+<kbd>Bild↓</kbd> / <kbd>Bild↑</kbd></td><td>Nächster / vorheriger Tab (im PC-Programm auch <kbd>Strg</kbd>+<kbd>Tab</kbd>)</td></tr>
+    <tr><td><kbd>Alt</kbd>+<kbd>W</kbd></td><td>Tab schließen (im PC-Programm auch <kbd>Strg</kbd>+<kbd>W</kbd>)</td></tr>
+    {% if darf.theke %}<tr><td><kbd>F2</kbd></td><td>Neuer Auftrag</td></tr>{% endif %}
+    {% for t in f_tasten %}<tr><td><kbd>{{ t.taste }}</kbd></td><td>{{ t.titel }}</td></tr>{% endfor %}
+    {% if darf %}<tr><td><kbd>Strg</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd></td><td>Kundenansicht ein/aus</td></tr>{% endif %}
+    <tr><td><kbd>F1</kbd> / <kbd>F5</kbd> / <kbd>F12</kbd></td><td>bleiben beim Browser (Hilfe, Neu laden, Entwicklerwerkzeuge)</td></tr>
+  </tbody></table>
+  <form method="dialog"><button class="btn primaer">Schließen</button></form>
+</dialog>
+{{ apps|json_script:"autivo-apps" }}
+{% with s=schnellstart %}<div hidden>{% for a in s %}<a href="{{ a.url }}" data-strg="{{ forloop.counter }}" tabindex="-1"></a>{% endfor %}</div>{% endwith %}
+{% endif %}
+{% endblock %}
+{% if darf.theke %}<form method="post" action="{% url 'belege:neu' 'AU' %}" hidden data-taste="F2">{% csrf_token %}</form>{% endif %}
+{% for t in f_tasten %}<a href="{{ t.url }}" hidden data-taste="{{ t.taste }}"></a>{% endfor %}
+{% if darf %}<script>
+document.addEventListener("keydown", function (e) {
+  if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === "K" || e.key === "k")) {
+    e.preventDefault();
+    var f = document.getElementById("auge-form");
+    if (f) { f.requestSubmit ? f.requestSubmit() : f.submit(); }
+  }
+});
+</script>{% endif %}
+<script>window.AUTIVO_STATIC = "{% static '' %}";</script>
+<script src="{% static 'js/app.js' %}" defer></script>{# zuerst: Scanner & Co. fragen AutivoApp nach Geräte-Funktionen #}
+<script src="{% static 'js/scanner.js' %}" defer></script>
+<script src="{% static 'js/inline.js' %}" defer></script>
+<script src="{% static 'js/tasten.js' %}" defer></script>
+<script src="{% static 'js/warten.js' %}" defer></script>
+{% if user.is_authenticated and not inline and not nur_fahrer %}<script src="{% static 'js/rahmen.js' %}" defer></script>{% endif %}
+</body>
+</html>

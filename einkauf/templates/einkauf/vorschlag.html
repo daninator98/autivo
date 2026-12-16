@@ -1,0 +1,37 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Bestellvorschlag{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>Einkauf</h1><div class="unter">Artikel unter Mindestbestand, abzüglich dessen, was schon bestellt ist. Lieferant = günstigstes lieferbares Angebot.</div></div></div>
+{% include "einkauf/_reiter.html" %}
+{% if ablagen %}<div class="karte"><h2>Geparkte Vorschläge</h2><table>
+  {% for a in ablagen %}<tr><td><details><summary><strong>{{ a.name }}</strong> <span class="gedimmt">· {{ a.positionen.all|length }} Artikel · {{ a.erstellt_am|date:"d.m.Y" }}{% if a.erstellt_von %} · {{ a.erstellt_von }}{% endif %}</span></summary>
+      <ul style="margin:6px 0 0">{% for p in a.positionen.all %}<li>{{ p.menge|zahl }} × {{ p.artikel.artikelnummer }} {{ p.artikel.bezeichnung }}{% if p.angebot %} <span class="gedimmt">({{ p.angebot.lieferant }})</span>{% endif %}</li>{% endfor %}</ul></details></td>
+    <td class="zahl" style="white-space:nowrap"><form method="post" action="{% url 'einkauf:ablage' a.pk %}" style="display:inline">{% csrf_token %}<button class="btn klein primaer">Jetzt bestellen</button></form>
+      <form method="post" action="{% url 'einkauf:ablage' a.pk %}" style="display:inline" onsubmit="return confirm('Ablage löschen?')">{% csrf_token %}<button class="btn klein gefahr" name="aktion" value="loeschen" title="Löschen">✕</button></form></td></tr>{% endfor %}
+</table></div>{% endif %}
+<form method="post">
+  {% csrf_token %}
+  <div class="tabelle-rahmen">
+  <table>
+    <thead><tr><th></th><th>Artikel</th><th class="zahl">Bestand</th><th class="zahl">Mindest</th><th class="zahl">Unterwegs</th><th class="zahl">Geparkt</th><th>Menge</th><th>Vorschlag Lieferant</th><th class="zahl">EK netto</th></tr></thead>
+    <tbody>
+    {% for v in vorschlaege %}
+      <tr class="{% if not v.angebot %}gedimmt{% endif %}">
+        <td>{% if v.angebot %}<input type="checkbox" name="artikel" value="{{ v.artikel.pk }}" checked>{% endif %}</td>
+        <td><a href="{% url 'artikel:detail' v.artikel.pk %}">{{ v.artikel.artikelnummer }}</a> {{ v.artikel.bezeichnung }}</td>
+        <td class="zahl minus">{{ v.bestand|zahl }}</td><td class="zahl">{{ v.artikel.mindestbestand|zahl }}</td>
+        <td class="zahl">{{ v.unterwegs|zahl }}</td>
+        <td class="zahl">{% with g=geparkt|get_item:v.artikel.pk %}{% if g %}<span class="marke-status entwurf">{{ g|zahl }}</span>{% endif %}{% endwith %}</td>
+        <td><input type="text" name="menge_{{ v.artikel.pk }}" value="{{ v.menge|zahl }}" class="klein"></td>
+        <td>{% if v.angebot %}{{ v.angebot.lieferant }}{% if v.angebot.ist_haupt %} <span class="marke-status abgeschlossen">Hauptlieferant</span>{% endif %} <span class="gedimmt">({% if v.angebot.tage == 0 %}heute{% else %}{{ v.angebot.tage }} T.{% endif %})</span>{% else %}<span class="minus">Kein Lieferantenangebot – bitte Preisliste importieren</span>{% endif %}</td>
+        <td class="zahl">{% if v.angebot %}{{ v.angebot.ek_netto|euro }}{% endif %}</td>
+      </tr>
+    {% empty %}<tr><td colspan="9" class="leer">Nichts nachzubestellen – alle Artikel über Mindestbestand oder bereits bestellt.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if vorschlaege %}<div class="aktionen" style="margin-top:14px;flex-wrap:wrap"><button class="btn primaer" type="submit">Markierte in Bestellentwürfe übernehmen</button>
+    <input type="text" name="ablage_name" placeholder="Name der Ablage, z. B. Monatsbestellung Nord" maxlength="100" style="min-width:240px">
+    <button class="btn" type="submit" name="parken" value="1">Markierte parken</button></div>{% endif %}
+</form>
+{% endblock %}

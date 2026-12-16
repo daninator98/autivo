@@ -1,0 +1,7 @@
+{% extends "webseite/basis.html" %}
+{% block inhalt %}
+<section class="w-abschnitt"><div class="w-breite w-raster2" style="align-items:start"><div><h1>Kontakt</h1>
+  <p class="w-unter">Fragen zu Autivo, zum Umzug Ihrer Daten oder zu Preisen? Wir antworten schnell.</p>
+  {% include "webseite/_formular.html" with knopf="Nachricht senden" %}</div>
+  <div class="w-karte"><h3>Lieber persönlich?</h3><p>Gerne zeigen wir Ihnen Autivo in einer Online-Vorführung.</p><a class="w-knopf" href="{% url 'webseite:demo' %}">Demo anfragen</a></div></div></section>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "portal/base.html" %}{% load autivo %}
+{% block inhalt %}
+<div class="kopf"><div><h1>Willkommen, {{ request.portal_kunde.name }}</h1>
+  <div class="unter">{% if request.portal_kunde.rabatt_prozent %}Ihre Konditionen: {{ request.portal_kunde.rabatt_prozent|zahl }} % Rabatt auf alle Teile.{% endif %}</div></div>
+  <a class="btn primaer" href="{% url 'portal:artikel' %}">Teile suchen &amp; bestellen</a></div>
+
+<div class="raster" style="margin-bottom:20px">
+  <div class="kennzahl {% if offen_summe > 0 %}warnung{% endif %}"><div class="titel">Offene Rechnungen</div><div class="wert">{{ offen_summe|euro }}</div>
+    <div class="gedimmt">{{ offen|length }} Rechnung{{ offen|length|pluralize:"en" }}</div></div>
+  <div class="kennzahl"><div class="titel">Warenkorb</div><div class="wert">{{ korb_anzahl }}</div><div class="gedimmt"><a href="{% url 'portal:warenkorb' %}">ansehen</a></div></div>
+</div>
+
+<div class="raster">
+  <div class="karte">
+    <h2>Ihre letzten Bestellungen</h2>
+    <table>
+      {% for b, text, klasse in bestellungen %}
+        <tr><td><a href="{% url 'portal:beleg' b.pk %}">{{ b.nummer|default:"Webbestellung" }}</a></td><td>{{ b.erstellt_am|date:"d.m.Y" }}</td>
+          <td><span class="marke-status {{ klasse }}">{{ text }}</span></td></tr>
+      {% empty %}<tr><td class="gedimmt">Noch keine Bestellungen.</td></tr>{% endfor %}
+    </table>
+  </div>
+  <div class="karte">
+    <h2>Offene Rechnungen</h2>
+    <table>
+      {% for r in offen %}
+        <tr><td><a href="{% url 'portal:beleg' r.pk %}">{{ r.nummer }}</a></td><td>fällig {{ r.faellig_am|date:"d.m.Y" }}</td><td class="zahl">{{ r.offen|euro }}</td></tr>
+      {% empty %}<tr><td class="gedimmt">Alles bezahlt – vielen Dank!</td></tr>{% endfor %}
+    </table>
+  </div>
+</div>
+{% endblock %}

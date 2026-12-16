@@ -1,0 +1,55 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Rohertrag{% endblock %}
+{% block inhalt %}
+<div class="kopf">
+  <div><h1>📈 Rohertrag</h1><div class="unter">Umsatz netto, Rohertrag und Marge aus abgeschlossenen Rechnungen und Kassenbons (abzüglich Gutschriften/Stornos, ohne Pfand).</div></div>
+</div>
+{% intern %}
+<form class="filter tag-nav" method="get">
+  <a class="btn" href="?monat={{ vormonat|date:'Y-m' }}" aria-label="Vormonat">←</a>
+  <input type="month" name="monat" value="{{ erster|date:'Y-m' }}" onchange="this.form.submit()" aria-label="Monat">
+  <a class="btn" href="?monat={{ naechster|date:'Y-m' }}" aria-label="Nächster Monat">→</a>
+</form>
+
+{% if monate_summe.ohne_ek %}<div class="karte hinweis-gelb">ℹ️ {{ monate_summe.ohne_ek }} Position{{ monate_summe.ohne_ek|pluralize:"en" }} aus {{ erster|date:"Y" }}
+  ({{ monate_summe.umsatz_ohne_ek|euro }} Umsatz) {{ monate_summe.ohne_ek|pluralize:"hat,haben" }} keinen EK – sie stammen von vor der Preiskalkulation und zählen nicht zum Rohertrag.
+  Die Marge bezieht sich nur auf Positionen mit EK.</div>{% endif %}
+
+<div class="raster" style="margin-bottom:20px">
+  <div class="kennzahl"><div class="titel">Umsatz netto {{ erster|date:"F Y" }}</div><div class="wert">{{ tage_summe.umsatz|euro }}</div><div class="gedimmt">{{ tage_summe.belege }} Belege</div></div>
+  <div class="kennzahl"><div class="titel">Rohertrag {{ erster|date:"F Y" }}</div><div class="wert">{{ tage_summe.rohertrag|euro }}</div>
+    <div class="{% if tage_summe.marge is not None and tage_summe.marge < mindestmarge %}preis-warnung{% else %}gedimmt{% endif %}">Marge {{ tage_summe.marge|prozent }}</div></div>
+  <div class="kennzahl"><div class="titel">Rohertrag {{ erster|date:"Y" }}</div><div class="wert">{{ monate_summe.rohertrag|euro }}</div><div class="gedimmt">Marge {{ monate_summe.marge|prozent }}</div></div>
+</div>
+
+<div class="raster-2">
+  <div class="karte">
+    <h2>Je Tag – {{ erster|date:"F Y" }}</h2>
+    <div class="tabelle-rahmen"><table>
+      <thead><tr><th>Tag</th><th class="zahl">Belege</th><th class="zahl">Umsatz netto</th><th class="zahl">Rohertrag</th><th class="zahl">Marge</th></tr></thead>
+      <tbody>{% for z in tage %}
+        <tr><td>{{ z.schluessel|date:"D d.m." }}</td><td class="zahl">{{ z.belege }}</td><td class="zahl">{{ z.umsatz|euro }}</td>
+          <td class="zahl{% if z.rohertrag < 0 %} preis-warnung{% endif %}">{{ z.rohertrag|euro }}{% if z.ohne_ek %} <span class="gedimmt" title="Positionen ohne EK">*</span>{% endif %}</td>
+          <td class="zahl{% if z.marge is not None and z.marge < mindestmarge %} preis-warnung{% endif %}">{{ z.marge|prozent }}</td></tr>
+      {% empty %}<tr><td colspan="5" class="leer">Keine Verkäufe in diesem Monat.</td></tr>{% endfor %}</tbody>
+      {% if tage %}<tfoot><tr><th>Summe</th><th class="zahl">{{ tage_summe.belege }}</th><th class="zahl">{{ tage_summe.umsatz|euro }}</th><th class="zahl">{{ tage_summe.rohertrag|euro }}</th><th class="zahl">{{ tage_summe.marge|prozent }}</th></tr></tfoot>{% endif %}
+    </table></div>
+    {% if tage_summe.ohne_ek %}<p class="gedimmt klein-text">* enthält Positionen ohne EK (nicht im Rohertrag).</p>{% endif %}
+  </div>
+  <div class="karte">
+    <h2>Je Monat – {{ erster|date:"Y" }}</h2>
+    <div class="tabelle-rahmen"><table>
+      <thead><tr><th>Monat</th><th class="zahl">Belege</th><th class="zahl">Umsatz netto</th><th class="zahl">Rohertrag</th><th class="zahl">Marge</th></tr></thead>
+      <tbody>{% for z in monate %}
+        <tr><td><a href="?monat={{ z.schluessel|date:'Y-m' }}">{{ z.schluessel|date:"F" }}</a></td><td class="zahl">{{ z.belege }}</td><td class="zahl">{{ z.umsatz|euro }}</td>
+          <td class="zahl">{{ z.rohertrag|euro }}{% if z.ohne_ek %} <span class="gedimmt">*</span>{% endif %}</td>
+          <td class="zahl{% if z.marge is not None and z.marge < mindestmarge %} preis-warnung{% endif %}">{{ z.marge|prozent }}</td></tr>
+      {% empty %}<tr><td colspan="5" class="leer">Keine Verkäufe in diesem Jahr.</td></tr>{% endfor %}</tbody>
+      {% if monate %}<tfoot><tr><th>Summe</th><th class="zahl">{{ monate_summe.belege }}</th><th class="zahl">{{ monate_summe.umsatz|euro }}</th><th class="zahl">{{ monate_summe.rohertrag|euro }}</th><th class="zahl">{{ monate_summe.marge|prozent }}</th></tr></tfoot>{% endif %}
+    </table></div>
+  </div>
+</div>
+<p class="gedimmt klein-text">Rohertrag je Beleg steht in der Belegansicht. Werkstattaufträge zählen hier, sobald sie über eine Rechnung abgerechnet werden (Teilehandel-Anbindung).</p>
+{% endintern %}
+{% if kundenansicht %}<div class="karte gedimmt">Diese Seite enthält nur interne Zahlen und ist in der Kundenansicht ausgeblendet.</div>{% endif %}
+{% endblock %}

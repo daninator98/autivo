@@ -1,0 +1,37 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Importprofil – {{ l }}{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>Importprofil – {{ l }}</h1>
+  <div class="unter">Einmal festlegen, welche Spalte der Lieferanten-Preisliste was bedeutet. Gilt für alle künftigen Importe.</div></div>
+  <div class="aktionen"><a class="btn" href="{% url 'einkauf:preisliste' l.pk %}">Preisliste importieren</a></div></div>
+{% include "einkauf/_reiter.html" %}
+{% if profil.spalten %}<div class="karte"><h2>Gespeichertes Profil</h2>
+  <p class="gedimmt" style="margin-top:0">Spaltenköpfe in Zeile {{ profil.kopfzeile|default:1 }}.</p>
+  <table>{% for f, s in profil.spalten.items %}<tr><td>{{ namen|get_item:f }}</td><td>„{{ s }}“</td></tr>{% endfor %}</table>
+  <form method="post" style="margin-top:10px">{% csrf_token %}<button class="btn gefahr klein" name="aktion" value="loeschen">Profil löschen</button></form>
+</div>{% endif %}
+<div class="karte">
+  <h2>1. Beispieldatei lesen</h2>
+  <form method="post" enctype="multipart/form-data" class="filter" style="margin:0">{% csrf_token %}
+    <input type="file" name="datei" required accept=".csv,.txt,.xlsx">
+    <label>Spaltenköpfe in Zeile <input type="number" name="kopfzeile" min="1" value="{{ kopfzeile|default:'' }}" placeholder="auto" class="klein" style="width:70px"></label>
+    <button class="btn primaer" name="aktion" value="lesen">Spalten lesen</button>
+  </form>
+  <p class="gedimmt" style="margin:8px 0 0">CSV oder Excel (.xlsx). Datanorm braucht kein Profil.</p>
+</div>
+{% if kopf %}
+<form method="post" class="karte">{% csrf_token %}
+  <h2>2. Spalten zuordnen <span class="gedimmt" style="font-weight:400">({{ dateiname }}, Kopfzeile {{ kopfzeile }})</span></h2>
+  <input type="hidden" name="kopfzeile" value="{{ kopfzeile }}">
+  <div class="formular-raster">
+  {% for f, name in felder %}<label>{{ name }}<select name="feld_{{ f }}"><option value="">– nicht verwenden –</option>
+    {% for s in kopf %}<option value="{{ s }}"{% if vorbelegt|get_item:f == s %} selected{% endif %}>{{ s }}</option>{% endfor %}</select></label>{% endfor %}
+  </div>
+  {% if beispiel %}<h3 style="margin-top:14px">Erste Zeilen</h3><div class="tabelle-rahmen"><table>
+    <thead><tr>{% for s in kopf %}<th>{{ s }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for z in beispiel %}<tr>{% for s in kopf %}<td>{{ z|get_item:s }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  </table></div>{% endif %}
+  <div class="aktionen" style="margin-top:12px"><button class="btn primaer" name="aktion" value="speichern">Profil speichern</button></div>
+</form>
+{% endif %}
+{% endblock %}

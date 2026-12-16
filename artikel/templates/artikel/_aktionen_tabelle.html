@@ -1,0 +1,10 @@
+{% load autivo %}<div class="tabelle-rahmen"><table>
+  <thead><tr><th>Artikel</th><th class="zahl">Aktion netto</th><th class="zahl">Aktion brutto</th><th class="zahl">VK netto</th>{% intern %}<th class="zahl">Marge</th>{% endintern %}<th>Zeitraum</th><th></th></tr></thead>
+  <tbody>{% for ap in liste %}<tr>
+    <td><a href="{% url 'artikel:detail' ap.artikel_id %}"><strong>{{ ap.artikel.artikelnummer }}</strong></a> {{ ap.artikel.bezeichnung }}{% if ap.bezeichnung %} <span class="gedimmt">· {{ ap.bezeichnung }}</span>{% endif %}</td>
+    <td class="zahl">{{ ap.preis_netto|euro }}</td><td class="zahl">{{ ap.preis_netto|brutto:ap.artikel.steuersatz|euro }}</td><td class="zahl">{{ ap.artikel.vk_netto|euro }}</td>
+    {% intern %}<td class="zahl">{{ ap.artikel.ek_netto|marge_zu:ap.preis_netto }}</td>{% endintern %}
+    <td>{{ ap.von|date:"d.m.Y" }} – {{ ap.bis|date:"d.m.Y"|default:"offen" }}</td>
+    <td class="zahl"><form method="post" action="{% url 'artikel:aktion_loeschen' ap.pk %}">{% csrf_token %}<button class="btn klein gefahr" title="Löschen">✕</button></form></td></tr>
+  {% empty %}<tr><td colspan="7" class="leer">Keine.</td></tr>{% endfor %}</tbody>
+</table></div>

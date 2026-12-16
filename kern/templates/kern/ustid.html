@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block titel %}USt-IdNr. prüfen – {{ partner.name }}{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>🧾 USt-IdNr. prüfen</h1>
+  <div class="unter">{{ partner.name }} · {{ partner.ust_id|default:"keine USt-IdNr. hinterlegt" }}</div></div>
+  <div class="aktionen"><a class="btn" href="{{ zurueck }}">Zurück</a></div></div>
+
+<div class="karte" style="margin-bottom:14px">
+  <p style="margin-top:0">Bestätigungsabfrage beim Bundeszentralamt für Steuern (kostenlos). Mit Name und Ort wird <strong>qualifiziert</strong>
+    abgefragt – das ist der Nachweis für steuerfreie innergemeinschaftliche Lieferungen. Jede Abfrage wird unveränderbar gespeichert.
+    Nur USt-IdNrn. aus anderen EU-Ländern sind abfragbar.</p>
+  <form method="post" data-warten="Frage beim BZSt an …">{% csrf_token %}<button class="btn primaer">Jetzt beim BZSt prüfen</button></form>
+</div>
+
+<div class="karte tabelle-rahmen"><h2>Nachweise</h2><table>
+  <thead><tr><th>Zeitpunkt</th><th>USt-IdNr.</th><th>Ergebnis</th><th>Abgleich</th><th>Von</th></tr></thead>
+  <tbody>{% for p in pruefungen %}
+    <tr><td>{{ p.zeitpunkt|date:"d.m.Y H:i" }}</td><td>{{ p.ust_id }}</td>
+      <td>{% if p.gueltig %}✅{% else %}❌{% endif %} {{ p.meldung }} <span class="gedimmt">({{ p.status }}{% if p.qualifiziert %}, qualifiziert{% endif %})</span></td>
+      <td>{% for feld, wert in p.ergebnis.items %}{{ feld }}: {% if wert == "A" %}✓{% elif wert == "B" %}✗{% else %}{{ wert }}{% endif %}{% if not forloop.last %}, {% endif %}{% empty %}–{% endfor %}</td>
+      <td>{{ p.benutzer|default:"–" }}</td></tr>
+  {% empty %}<tr><td colspan="5" class="leer">Noch nicht geprüft.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

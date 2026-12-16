@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Überweisungslauf {{ l.ausfuehrung|date:"d.m.Y" }}{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>💸 Überweisungen vom {{ l.ausfuehrung|date:"d.m.Y" }}</h1>
+  <div class="unter">{{ l.anzahl }} Zahlungen · {{ l.summe|euro }} · {{ l.get_status_display }} · {{ l.nachricht_id }}</div></div>
+  <div class="aktionen"><a class="btn" href="{% url 'sepa:ueberweisungen' %}">Zurück</a>
+    <a class="btn primaer" href="{% url 'sepa:ueberweisungsdatei' l.pk %}">⬇ Bankdatei (XML)</a></div></div>
+
+<div class="karte tabelle-rahmen"><table>
+  <thead><tr><th>Empfänger</th><th>Verwendungszweck</th><th>IBAN</th><th class="zahl">Betrag</th></tr></thead>
+  <tbody>{% for u in l.posten.all %}
+    <tr><td>{{ u.empfaenger }}</td><td>{{ u.zweck }}</td><td>{{ u.iban }}</td><td class="zahl">{{ u.betrag|euro }}</td></tr>{% endfor %}</tbody>
+</table></div>
+
+{% if l.status == 'erstellt' %}
+<div class="karte" style="margin-top:14px">
+  <p>Datei im Online-Banking hochladen und freigeben. Sobald die Bank ausgeführt hat:</p>
+  <form method="post" style="display:inline">{% csrf_token %}<input type="hidden" name="aktion" value="ausgefuehrt">
+    <button class="btn primaer">✓ Ausgeführt – als bezahlt buchen</button></form>
+  <form method="post" style="display:inline" onsubmit="return confirm('Lauf verwerfen? Nur wenn die Datei NICHT bei der Bank eingereicht wurde.')">{% csrf_token %}
+    <input type="hidden" name="aktion" value="verwerfen"><button class="btn">Verwerfen</button></form>
+</div>{% else %}<p class="gedimmt">Gebucht am {{ l.gebucht_am|date:"d.m.Y H:i" }}.</p>{% endif %}
+{% endblock %}

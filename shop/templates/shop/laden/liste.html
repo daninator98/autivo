@@ -1,0 +1,16 @@
+{% extends "shop/laden/basis.html" %}
+{% block titel %}{{ titel }}{% endblock %}
+{% block inhalt %}
+<h1>{{ titel }}</h1>
+<form method="get" class="sh-filter">{% if q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}
+  <label>Hersteller <select name="hersteller" onchange="this.form.submit()"><option value="">alle</option>{% for h in hersteller_liste %}<option{% if h == hersteller %} selected{% endif %}>{{ h }}</option>{% endfor %}</select></label>
+  <label>Sortieren <select name="sort" onchange="this.form.submit()">{% for k, n in sortierungen %}<option value="{{ k }}"{% if k == sort %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></label>
+  <label><input type="checkbox" name="lager" value="1"{% if lager %} checked{% endif %} onchange="this.form.submit()"> nur sofort lieferbar</label>
+  <span class="sh-umschalter"><button name="ansicht" value="kacheln" title="Kacheln"{% if ansicht == 'kacheln' %} class="aktiv"{% endif %}>▦</button><button name="ansicht" value="liste" title="Liste"{% if ansicht == 'liste' %} class="aktiv"{% endif %}>☰</button></span>
+</form>
+<p class="sh-grau">{{ gesamt }} Artikel{% if seiten > 1 %} · Seite {{ seite }} von {{ seiten }}{% endif %}</p>
+<div class="sh-raster {{ ansicht }}">{% for z in zeilen %}{% include "shop/laden/_karte.html" %}{% empty %}<p>Keine Artikel gefunden. Rufen Sie uns gern an{% if firma.telefon %}: {{ firma.telefon }}{% endif %} – wir besorgen fast jedes Teil.</p>{% endfor %}</div>
+{% if seiten > 1 %}<nav class="sh-seiten" aria-label="Seiten">{% if vor %}<a class="sh-knopf hell" href="?{{ parameter }}{% if parameter %}&amp;{% endif %}seite={{ vor }}">← zurück</a>{% endif %}
+  <span>Seite {{ seite }} von {{ seiten }}</span>
+  {% if weiter %}<a class="sh-knopf hell" href="?{{ parameter }}{% if parameter %}&amp;{% endif %}seite={{ weiter }}">weiter →</a>{% endif %}</nav>{% endif %}
+{% endblock %}

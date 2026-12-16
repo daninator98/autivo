@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Teile für {{ beleg }}{% endblock %}
+{% block inhalt %}
+<div class="kopf">
+  <div><h1>Teile bestellen für {{ beleg }}</h1><div class="unter">{{ beleg.kunde.name|default:"ohne Kunde" }} · Wenn die Ware eingeht, erscheint der Kunde unter „Kunden benachrichtigen“.</div></div>
+  <div class="aktionen"><a class="btn" href="{% url 'belege:detail' beleg.pk %}">Zum Beleg</a></div>
+</div>
+<div class="karte">
+  <h2>Fehlt noch</h2>
+  <table>
+    <thead><tr><th>Artikel</th><th class="zahl">Benötigt</th><th class="zahl">Bestand</th><th class="zahl">Zu bestellen</th><th>Bester Lieferant</th>{% intern %}<th class="zahl">EK</th>{% endintern %}</tr></thead>
+    <tbody>
+    {% for f in fehl %}
+      <tr><td>{{ f.artikel.artikelnummer }} {{ f.artikel.bezeichnung }}{% if f.artikel.pk != f.position.artikel_id %} <span class="gedimmt">(aus Set {{ f.position.artikelnummer }})</span>{% endif %}</td><td class="zahl">{{ f.position.menge|zahl }}</td>
+        <td class="zahl">{{ f.artikel.bestand|zahl }}</td><td class="zahl"><strong>{{ f.menge|zahl }}</strong></td>
+        <td>{% if f.angebot %}{{ f.angebot.lieferant }} <span class="gedimmt">({% if f.angebot.tage == 0 %}heute{% else %}{{ f.angebot.tage }} T.{% endif %})</span>{% else %}<span class="minus">kein Angebot</span>{% endif %}</td>
+        {% intern %}<td class="zahl">{% if f.angebot %}{{ f.angebot.ek_netto|euro }}{% endif %}</td>{% endintern %}</tr>
+    {% empty %}<tr><td colspan="6" class="leer">Alles am Lager oder bereits bestellt.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  {% if fehl %}<form method="post" class="filter" style="margin-top:14px">{% csrf_token %}<button class="btn primaer">Fehlende Teile in Bestellentwürfe legen</button>
+    <label class="checkbox" style="font-weight:400;display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" name="strecke" value="1"> Streckengeschäft: Lieferant liefert direkt an den Kunden</label></form>{% endif %}
+</div>
+{% if bestellt %}
+<div class="karte"><h2>Bereits für diesen Auftrag bestellt</h2><table>
+  {% for p in bestellt %}<tr><td>{{ p.bezeichnung }}</td><td class="zahl">{{ p.menge|zahl }}</td>
+    <td><a href="{% url 'einkauf:bestellung' p.bestellung_id %}">{{ p.bestellung.nummer|default:"Entwurf" }}</a> bei {{ p.bestellung.lieferant }}</td>
+    <td>{{ p.bestellung.get_status_display }}</td><td class="zahl">geliefert {{ p.geliefert|zahl }}</td></tr>{% endfor %}
+</table></div>
+{% endif %}
+{% endblock %}

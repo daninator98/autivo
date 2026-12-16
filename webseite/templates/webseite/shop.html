@@ -1,0 +1,22 @@
+{% extends "webseite/basis.html" %}
+{% block inhalt %}
+<section class="w-held"><div class="w-breite"><div><h1>Autivo Shop – Ihr eigener Teile-Shop</h1>
+  <p class="gross">Ihr Online-Shop unter Ihrer eigenen Domain – mit Ihren Artikeln, Preisen und Beständen direkt aus Autivo.</p>
+  <div class="w-aktionen"><a class="w-knopf" href="{{ app_registrieren }}">Kostenlos testen</a><a class="w-knopf zweit" style="color:#fff !important" href="{% url 'webseite:preise' %}">Preise</a></div></div></div></section>
+<section class="w-abschnitt"><div class="w-breite w-raster2">
+  <div><h2>Für Privat- und Geschäftskunden</h2><ul class="w-liste">
+    <li>Große Suche nach Artikel-, EAN-, Hersteller- und OE-Nummer</li>
+    <li>Verfügbarkeit als Ampel oder Stückzahl – live aus Ihrem Lager</li>
+    <li>Privatkunden sehen Bruttopreise, Geschäftskunden ihre eigenen Nettopreise und Rabatte</li>
+    <li>Werkstätten: Schnellbestellung, Bestellverlauf, Nachbestellen, Rechnungen und E-Rechnung, Merklisten, Liefertour</li>
+    <li>Abholung oder Versand, Vorkasse, Online-Zahlung, Rechnung und Lastschrift für freigegebene Kunden</li>
+    <li>Für Handy, Tablet und PC</li></ul></div>
+  <div><h2>Direkt in Ihrer Warenwirtschaft</h2><ul class="w-liste">
+    <li>Jede Bestellung wird sofort ein Auftrag mit Reservierung</li>
+    <li>Fehlende Ware wird automatisch beim Lieferanten nachbestellt</li>
+    <li>Kommissionierung in Kisten, Benachrichtigung bei Versand und Abholbereitschaft</li>
+    <li>Eigene Domain in wenigen Schritten verbinden – Zertifikat (https) automatisch</li>
+    <li>Ihr Logo und Ihre Farben, Ihre Rechtstexte</li>
+    <li>Add-on zu jedem Grundpaket mit Teilehandel</li></ul></div>
+</div></section>
+{% endblock %}

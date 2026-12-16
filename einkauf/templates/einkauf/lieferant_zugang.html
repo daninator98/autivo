@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block titel %}{{ l }} – Online-Abfrage{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>🔐 {{ l }} – Online-Abfrage &amp; Vorrang</h1>
+  <div class="unter">Für den Bestpreis-Vergleich (F6 in der Belegerfassung). Zugangsdaten gelten nur für Ihre Firma und werden verschlüsselt gespeichert.</div></div>
+  <div class="aktionen"><a class="btn" href="{% url 'einkauf:lieferant' l.pk %}">Zurück</a></div></div>
+<div class="raster-2">
+<form method="post" class="karte" autocomplete="off">{% csrf_token %}<input type="hidden" name="aktion" value="zugang">
+  <h2>Zugang zum Lieferanten</h2>
+  <label>Schnittstelle <select name="adapter">{% for k, n in schnittstellen %}<option value="{{ k }}"{% if k == z.adapter %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></label>
+  <label>Adresse (falls nötig) <input type="url" name="url" value="{{ z.url }}"></label>
+  <label>Benutzer / Kundennummer <input type="text" name="benutzer" value="{{ z.benutzer }}"></label>
+  <label>Passwort / API-Schlüssel <input type="password" name="geheim" placeholder="{% if z.hat_geheim %}•••••• gespeichert – leer lassen = unverändert{% else %}noch nicht hinterlegt{% endif %}" autocomplete="new-password"></label>
+  {% if z.hat_geheim %}<label><input type="checkbox" name="geheim_loeschen" value="1"> gespeichertes Passwort löschen</label>{% endif %}
+  <label><input type="checkbox" name="aktiv" value="1"{% if z.aktiv %} checked{% endif %}> Online-Abfrage aktiv</label>
+  {% if z.letzter_fehler %}<p class="fehler">Letzter Fehler: {{ z.letzter_fehler }}</p>{% endif %}
+  <div style="margin-top:8px"><button class="btn primaer">Speichern</button>
+    <button class="btn" name="aktion" value="testen" formnovalidate>Verbindung testen</button></div>
+  <p class="gedimmt">Echte Lieferanten-Schnittstellen werden ergänzt, sobald Zugang und Beschreibung des Lieferanten vorliegen. Bis dahin zählt der Stand der importierten Preisliste.</p>
+</form>
+<div class="karte"><h2>Vorrang-Regeln</h2>
+  <p class="gedimmt">Bei „bester“ wird dieser Lieferant bevorzugt – für eine Marke, einen Kunden oder beides. Kunde vor Marke vor allgemein; Rang 1 zuerst.</p>
+  <table>{% for r in regeln %}<tr><td>Rang {{ r.rang }}</td><td>{{ r.hersteller|default:"alle Marken" }}</td><td>{{ r.kunde.name|default:"alle Kunden" }}</td>
+    <td><form method="post">{% csrf_token %}<input type="hidden" name="aktion" value="vorrang_weg"><button class="btn-link" name="regel" value="{{ r.pk }}">entfernen</button></form></td></tr>
+  {% empty %}<tr><td class="leer">Keine Regeln.</td></tr>{% endfor %}</table>
+  <form method="post" class="filter" style="flex-wrap:wrap;margin-top:8px">{% csrf_token %}<input type="hidden" name="aktion" value="vorrang">
+    <input type="text" name="hersteller" placeholder="Marke (leer = alle)" aria-label="Marke">
+    <select name="kunde" aria-label="Kunde"><option value="">alle Kunden</option>{% for k in kunden %}<option value="{{ k.pk }}">{{ k.name }}</option>{% endfor %}</select>
+    <input type="number" name="rang" value="1" min="1" max="99" style="width:5em" aria-label="Rang">
+    <button class="btn">＋ Regel</button></form>
+</div>
+</div>
+{% endblock %}

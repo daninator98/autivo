@@ -1,0 +1,7 @@
+{% extends "shop/laden/basis.html" %}
+{% block titel %}{{ seite_titel }}{% endblock %}
+{% block inhalt %}
+<h1>{{ seite_titel }}</h1>
+<div class="sh-box sh-pre">{{ text|default:"Wird noch ergänzt." }}</div>
+{% if seite == 'widerruf' %}<p><a href="/service/widerruf/">→ Widerrufsformular</a></p>{% endif %}
+{% endblock %}

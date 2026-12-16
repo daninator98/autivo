@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block titel %}Touren verwalten{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>Touren</h1><div class="unter">Feste Liefertouren. Kunden bekommen ihre Tour in den Kundendaten.</div></div>
+  <div class="aktionen"><a class="btn" href="{% url 'touren:planung' %}">Zur Planung</a>{% if darf.buero %}<a class="btn primaer" href="{% url 'touren:tour_neu' %}">+ Tour</a>{% endif %}</div></div>
+<div class="tabelle-rahmen"><table>
+  <thead><tr><th>Tour</th><th>Tage</th><th>Fahrer</th><th class="zahl">Kunden</th><th>Aktiv</th></tr></thead>
+  <tbody>{% for t in touren %}<tr><td>{% if darf.buero %}<a href="{% url 'touren:tour' t.pk %}">{{ t }}</a>{% else %}{{ t }}{% endif %}{% if t.notiz %}<br><span class="gedimmt">{{ t.notiz }}</span>{% endif %}</td>
+    <td>{{ t.tage_text }}</td><td>{{ t.fahrer|default:"–" }}</td><td class="zahl">{{ t.kunden.count }}</td><td>{% if t.aktiv %}ja{% else %}nein{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="5" class="leer">Noch keine Touren.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

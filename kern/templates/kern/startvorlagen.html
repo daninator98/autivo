@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block titel %}Startseiten-Vorlagen{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>Startseiten-Vorlagen je Rolle</h1>
+  <div class="unter">Neue Benutzer bekommen die Vorlage ihrer Rolle. Apps, die eine Rolle nicht darf, werden ihr nie angezeigt.</div></div>
+  <div class="aktionen"><a class="btn" href="{% url 'rechte' %}">Rechte & Sonderrechte</a></div></div>
+<nav class="reiter" aria-label="Rollen">{% for r in rollen %}<a href="?rolle={{ r|urlencode }}" class="{% if r == gewaehlt %}aktiv{% endif %}">{{ r }}</a>{% endfor %}</nav>
+<div class="raster-2">
+  <div class="karte">
+    <h2>Vorlage „{{ gewaehlt }}“ {% if eigen %}<span class="marke-status entwurf">angepasst</span>{% else %}<span class="marke-status grau">eingebaut</span>{% endif %}</h2>
+    <ol class="vorlage-liste" id="vorlage-liste" aria-label="Icons der Vorlage"></ol>
+    <div class="aktionen">
+      <button type="button" class="btn primaer" id="vorlage-speichern">Vorlage speichern</button>
+      <button type="button" class="btn" id="vorlage-standard">Eingebaute Vorlage wiederherstellen</button>
+      <span id="vorlage-status" class="gedimmt" role="status"></span>
+    </div>
+  </div>
+  <div class="karte">
+    <h2>Hinzufügen</h2>
+    <div class="feld"><label for="vorlage-app">App</label>
+      <select id="vorlage-app">{% regroup katalog by gruppe as gruppen %}{% for g in gruppen %}<optgroup label="{{ g.grouper }}">{% for a in g.list %}<option value="{{ a.k }}">{{ a.icon }} {{ a.titel }}</option>{% endfor %}</optgroup>{% endfor %}</select></div>
+    <div class="feld"><label for="vorlage-ziel">Wohin</label><select id="vorlage-ziel"><option value="">Startseite (oberste Ebene)</option></select></div>
+    <button type="button" class="btn" id="vorlage-app-hinzu">＋ App hinzufügen</button>
+    <hr>
+    <div class="feld"><label for="vorlage-ordner">Neuer Ordner</label><input id="vorlage-ordner" maxlength="40" placeholder="z. B. Auswertungen"></div>
+    <button type="button" class="btn" id="vorlage-ordner-hinzu">📁 Ordner anlegen</button>
+    <hr>
+    <p class="gedimmt">Sonderrechte dieser Rolle: EK/Marge sehen <strong>{{ vorgabe.ek_sehen|yesno:"ja,nein" }}</strong>,
+      Startseite anpassen <strong>{{ vorgabe.anpassen_erlaubt|yesno:"ja,nein" }}</strong> – ändern unter <a href="{% url 'rechte' %}">Rechte</a>.</p>
+  </div>
+</div>
+{{ layout|json_script:"vorlage-layout" }}
+{{ katalog|json_script:"vorlage-katalog" }}
+{% csrf_token %}
+<script>
+(function () {
+  var layout = JSON.parse(document.getElementById("vorlage-layout").textContent);
+  var katalog = {}; JSON.parse(document.getElementById("vorlage-katalog").textContent).forEach(function (a) { katalog[a.k] = a; });
+  var liste = document.getElementById("vorlage-liste"), ziel = document.getElementById("vorlage-ziel");
+  var url = "{% url 'startvorlage_speichern' gewaehlt %}", status = document.getElementById("vorlage-status");
+  function knopf(text, titel, fn) { var b = document.createElement("button"); b.type = "button"; b.className = "btn klein"; b.textContent = text; b.title = titel; b.setAttribute("aria-label", titel); b.addEventListener("click", fn); return b; }
+  function eintrag(e, eltern, i) {
+    var li = document.createElement("li"), name = document.createElement("span");
+    if (e.t === "app") name.textContent = (katalog[e.k] ? katalog[e.k].icon + " " + katalog[e.k].titel : e.k);
+    else if (e.t === "ordner") name.textContent = "📁 " + e.name;
+    else name.textContent = (e.icon || "🔗") + " " + e.name;
+    li.appendChild(name);
+    var werkzeug = document.createElement("span"); werkzeug.className = "vorlage-werkzeug";
+    werkzeug.appendChild(knopf("↑", "nach oben", function () { if (i > 0) { eltern.splice(i - 1, 0, eltern.splice(i, 1)[0]); zeichnen(); } }));
+    werkzeug.appendChild(knopf("↓", "nach unten", function () { if (i < eltern.length - 1) { eltern.splice(i + 1, 0, eltern.splice(i, 1)[0]); zeichnen(); } }));
+    werkzeug.appendChild(knopf("✕", "entfernen", function () { eltern.splice(i, 1); zeichnen(); }));
+    li.appendChild(werkzeug);
+    if (e.t === "ordner") {
+      var ul = document.createElement("ol");
+      e.kinder.forEach(function (k, j) { ul.appendChild(eintrag(k, e.kinder, j)); });
+      li.appendChild(ul);
+    }
+    return li;
+  }
+  function zeichnen() {
+    liste.innerHTML = "";
+    layout.elemente.forEach(function (e, i) { liste.appendChild(eintrag(e, layout.elemente, i)); });
+    var wert = ziel.value; ziel.innerHTML = '<option value="">Startseite (oberste Ebene)</option>';
+    layout.elemente.forEach(function (e, i) { if (e.t === "ordner") { var o = document.createElement("option"); o.value = i; o.textContent = "Ordner „" + e.name + "“"; ziel.appendChild(o); } });
+    ziel.value = wert;
+    status.textContent = "";
+  }
+  document.getElementById("vorlage-app-hinzu").addEventListener("click", function () {
+    var k = document.getElementById("vorlage-app").value;
+    (ziel.value === "" ? layout.elemente : layout.elemente[+ziel.value].kinder).push({ t: "app", k: k }); zeichnen();
+  });
+  document.getElementById("vorlage-ordner-hinzu").addEventListener("click", function () {
+    var f = document.getElementById("vorlage-ordner"); if (!f.value.trim()) return;
+    layout.elemente.push({ t: "ordner", name: f.value.trim(), kinder: [] }); f.value = ""; zeichnen();
+  });
+  function senden(daten) {
+    return fetch(url, { method: "POST", credentials: "same-origin",
+      headers: { "Content-Type": "application/json", "X-CSRFToken": document.querySelector("input[name=csrfmiddlewaretoken]").value },
+      body: JSON.stringify(daten) }).then(function (r) { if (!r.ok) throw new Error("Speichern fehlgeschlagen"); return r; });
+  }
+  document.getElementById("vorlage-speichern").addEventListener("click", function () {
+    senden({ layout: layout }).then(function () { window.location.reload(); }, function (e) { status.textContent = e.message; });
+  });
+  document.getElementById("vorlage-standard").addEventListener("click", function () {
+    if (confirm("Eingebaute Vorlage für diese Rolle wiederherstellen?")) senden({ standard: true }).then(function () { window.location.reload(); });
+  });
+  zeichnen();
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,7 @@
+{% load static %}<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block titel %}Autivo{% endblock %} – Autivo</title>
+<link rel="stylesheet" href="{% static 'css/autivo.css' %}">
+<link rel="icon" type="image/png" sizes="32x32" href="{% static 'app/favicon-32.png' %}">{% block kopf_extra %}{% endblock %}</head>
+<body class="schlicht"><main class="inhalt schlicht-inhalt">{% if messages %}{% for m in messages %}<div class="meldung {{ m.tags }}">{{ m }}</div>{% endfor %}{% endif %}
+{% block inhalt %}{% endblock %}</main></body></html>

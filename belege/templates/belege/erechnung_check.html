@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block titel %}E-Rechnung bereit?{% endblock %}
+{% block inhalt %}
+<div class="kopf">
+  <div><h1>E-Rechnung bereit?</h1><div class="unter">Prüft die Angaben, die für gültige E-Rechnungen (XRechnung, ZUGFeRD) nötig sind.</div></div>
+</div>
+<div class="karte" style="margin-bottom:14px">{% if alles_ok %}<strong>✅ Alles bereit.</strong> Rechnungen und Gutschriften werden als gültige E-Rechnung erzeugt.{% else %}<strong>⚠️ Noch nicht alles bereit.</strong> Bitte die rot markierten Punkte ergänzen.{% endif %}</div>
+<div class="karte tabelle-rahmen"><table>
+  <tbody>{% for p in punkte %}
+  <tr><td style="width:2em;font-size:20px">{% if p.ok is None %}ℹ️{% elif p.ok %}✅{% else %}❌{% endif %}</td>
+    <td><strong>{{ p.titel }}</strong><div class="gedimmt">{{ p.text }}</div></td>
+    <td class="zahl">{% if p.link %}<a class="btn klein" href="{{ p.link }}">Öffnen</a>{% endif %}</td></tr>
+  {% endfor %}</tbody>
+</table></div>
+<p class="gedimmt" style="margin-top:14px">So wird bezahlt angegeben: Bar und Karte als bereits bezahlt (ohne Bankverbindung),
+  Lastschrift mit Mandat und Gläubiger-ID, sonst Überweisung mit IBAN. Die Bestellnummer des Kunden aus dem Beleg wird mit übertragen.</p>
+{% endblock %}

@@ -1,0 +1,163 @@
+{% extends "base.html" %}{% load autivo static %}
+{% block titel %}{{ b }}{% endblock %}
+{% block inhalt %}
+<div class="kopf">
+  <div>
+    <h1>{% if b.ist_anzahlung %}Anzahlungsrechnung{% else %}{{ b.get_typ_display }}{% endif %} – Belegdetails <span class="marke-status entwurf">Entwurf</span></h1>
+    <div class="unter">Die Belegnummer wird beim Abschließen vergeben.
+      {% if b.vorgaenger %} Erstellt aus <a href="{% url 'belege:detail' b.vorgaenger_id %}">{{ b.vorgaenger }}</a>.{% endif %}</div>
+  </div>
+  <div class="aktionen">
+    {% if platz_link %}<a class="btn primaer" href="{{ platz_link }}" title="Zurück in die Belegerfassung">⌨ Zur Belegerfassung</a>{% endif %}
+    <a class="btn" href="{% url 'belege:druck' b.pk %}" target="_blank">Vorschau</a>
+    <form method="post" action="{% url 'belege:loeschen' b.pk %}" onsubmit="return confirm('Entwurf wirklich löschen?')">{% csrf_token %}<button class="btn gefahr">Entwurf löschen</button></form>
+  </div>
+</div>
+
+<div class="karte">
+  <h2>Positionen</h2>
+  <p class="gedimmt">{% if platz_link %}Positionen werden in der <a href="{{ platz_link }}">Belegerfassung</a> erfasst. {% endif %}Hier: Kopfdaten (Fahrzeug,
+    Zahlungsart, Leistungsdatum, Laufkunde) und Zusatzfunktionen.</p>
+  {% if b.typ != 'BO' %}
+  <div class="filter" style="margin-top:12px">
+    {% if b.typ != 'GU' and not b.ist_anzahlung %}<form method="post" action="{% url 'belege:belegrabatt' b.pk %}" data-vorher-sichern class="filter" style="margin:0">{% csrf_token %}
+      <input type="text" name="prozent" class="klein" placeholder="%" aria-label="Zusatzrabatt auf den ganzen Beleg in Prozent">
+      <button class="btn" title="Rabatt auf den ganzen Beleg (0 = entfernen)">Zusatzrabatt</button></form>{% endif %}
+    {% if versand_moeglich %}<form method="post" action="{% url 'belege:versand' b.pk %}" data-vorher-sichern style="margin:0">{% csrf_token %}
+      <button class="btn" title="Nach Gewicht laut Artikelstamm und Staffel in den Firmendaten">📦 Versandkosten berechnen</button></form>{% endif %}
+    {% if b.typ == 'GU' %}<form method="post" action="{% url 'belege:rueckgabegebuehr' b.pk %}" data-vorher-sichern class="filter" style="margin:0">{% csrf_token %}
+      <input type="text" name="prozent" value="{{ rueckgabe_vorschlag|default_if_none:'' }}" class="klein" placeholder="%" aria-label="Rückgabegebühr in Prozent">
+      <button class="btn">Rücknahmegebühr abziehen</button></form>{% endif %}
+  </div>
+  {% endif %}
+</div>
+
+<form method="post">
+  {% csrf_token %}
+  <input type="hidden" name="details" value="1">
+  <div class="karte"><div style="display:flex;justify-content:flex-end">{% include "belege/_summen.html" %}</div></div>
+
+  <div class="karte">
+    <h2>Kopfdaten</h2>
+    <div class="formular-raster">
+      <div class="feld">
+        <label for="{{ kopf.kunde.id_for_label }}">Kunde</label>
+        <div class="feld-mit-knopf">{{ kopf.kunde }}
+          <a class="btn" href="{% url 'kunden:neu' %}" data-inline data-inline-titel="Neuer Kunde" title="Neuen Kunden anlegen, ohne den Beleg zu verlassen">＋ Neu</a></div>
+        {% for f in kopf.kunde.errors %}<div class="fehler">{{ f }}</div>{% endfor %}
+      </div>
+      <div class="feld" id="fahrzeug-feld" data-json="{% url 'kunden:fahrzeuge_json' 0 %}" data-neu="{% url 'kunden:fahrzeug_neu' 0 %}">
+        <label>Fahrzeug</label>
+        {% with gewaehlt=kopf.fahrzeug_gewaehlt %}
+        <div class="chips" id="fahrzeug-chips" role="radiogroup" aria-label="Fahrzeug">
+          <label class="chip"><input type="radio" name="{{ kopf.fahrzeug.html_name }}" value=""{% if not gewaehlt %} checked{% endif %}> ohne</label>
+          {% for f in kopf.fahrzeuge %}
+          <label class="chip{% if f.hu_ueberfaellig %} warnung{% endif %}"><input type="radio" name="{{ kopf.fahrzeug.html_name }}" value="{{ f.pk }}"{% if gewaehlt == f.pk|stringformat:"s" %} checked{% endif %}> 🚗 {{ f }}{% if f.hu_ueberfaellig %} · HU fällig{% endif %}</label>
+          {% endfor %}
+          <a class="chip chip-neu" id="fahrzeug-neu" href="{% if b.kunde_id %}{% url 'kunden:fahrzeug_neu' b.kunde_id %}{% else %}#{% endif %}" data-inline data-inline-titel="Neues Fahrzeug"{% if not b.kunde_id %} aria-disabled="true"{% endif %}>＋ Fahrzeug</a>
+        </div>
+        {% endwith %}
+        <div class="hilfe" id="fahrzeug-hilfe">{% if not b.kunde_id %}Erst einen Kunden wählen – dann erscheinen seine Fahrzeuge.{% endif %}</div>
+      </div>
+    </div>
+    {% include "teile/felder.html" with form=kopf felder=kopf_felder %}
+    {% if textbausteine %}
+    <div class="filter" style="margin-top:8px">
+      <label for="textbaustein" class="gedimmt">Textbaustein in die Bemerkung einfügen:</label>
+      <select id="textbaustein" data-ziel="{{ kopf.bemerkung.id_for_label }}">
+        <option value="">– wählen –</option>
+        {% for t in textbausteine %}<option value="{{ forloop.counter0 }}">{{ t.titel }}</option>{% endfor %}
+      </select>
+      {{ textbausteine|json_script:"textbausteine-daten" }}
+    </div>
+    {% endif %}
+    {% if b.typ == 'RE' and b.lastschrift_ohne_mandat %}<p class="karte hinweis-gelb">SEPA-Lastschrift gewählt, aber der Kunde hat kein aktives Mandat – die Rechnung wird dann als Überweisung gedruckt.</p>{% endif %}
+  </div>
+
+  {% if kredit and kredit.ueber %}
+  <div class="karte hinweis-gelb">
+    <strong>Kreditlimit überschritten:</strong> offen {{ kredit.offen|euro }} + dieser Beleg {{ kredit.neu|euro }} – Limit {{ kredit.limit|euro }}.
+    {% if darf.buero %}<label style="display:block;margin-top:6px"><input type="checkbox" name="kreditlimit_freigabe" value="1"> Trotzdem freigeben (Büro/Chef)</label>
+    {% else %}Abschließen nur nach Freigabe durch Büro oder Chef.{% endif %}
+  </div>
+  {% endif %}
+  <div class="aktionen">
+    <button type="submit" class="btn" id="beleg-speichern" title="Strg+S">Speichern</button>
+    <button type="submit" name="abschliessen" value="1" class="btn erfolg"
+      onclick="return confirm('Beleg jetzt abschließen? Danach ist er unveränderbar und bekommt seine endgültige Nummer.')">
+      Speichern &amp; abschließen</button>
+  </div>
+</form>
+<script>
+(function () {
+  "use strict";
+  var tb = document.getElementById("textbaustein");
+  if (tb) tb.addEventListener("change", function () {
+    var daten = JSON.parse(document.getElementById("textbausteine-daten").textContent), t = daten[tb.value];
+    var ziel = document.getElementById(tb.getAttribute("data-ziel"));
+    if (t && ziel) { ziel.value = ziel.value.trim() ? ziel.value.replace(/\s+$/, "") + "\n\n" + t.text : t.text; ziel.focus(); }
+    tb.value = "";
+  });
+})();
+(function () {
+  "use strict";
+  var feld = document.getElementById("fahrzeug-feld"), chips = document.getElementById("fahrzeug-chips");
+  var kunde = document.getElementById("{{ kopf.kunde.id_for_label }}"), neu = document.getElementById("fahrzeug-neu");
+  var hilfe = document.getElementById("fahrzeug-hilfe"), name = "{{ kopf.fahrzeug.html_name }}";
+
+  function chip(wert, text, gewaehlt, warnung) {
+    var l = document.createElement("label"), r = document.createElement("input");
+    l.className = "chip" + (warnung ? " warnung" : "");
+    r.type = "radio"; r.name = name; r.value = wert; r.checked = !!gewaehlt;
+    l.appendChild(r); l.appendChild(document.createTextNode(" " + text));
+    return l;
+  }
+  function fahrzeugeLaden(kundePk, waehlen) {
+    Array.prototype.slice.call(chips.querySelectorAll("label.chip")).forEach(function (c) { c.remove(); });
+    chips.insertBefore(chip("", "ohne", !waehlen), neu);
+    if (!kundePk) {
+      neu.setAttribute("aria-disabled", "true"); neu.href = "#";
+      hilfe.textContent = "Erst einen Kunden wählen – dann erscheinen seine Fahrzeuge.";
+      return;
+    }
+    neu.removeAttribute("aria-disabled"); neu.href = feld.dataset.neu.replace("/0/", "/" + kundePk + "/");
+    hilfe.textContent = "";
+    fetch(feld.dataset.json.replace("/0/", "/" + kundePk + "/"), { credentials: "same-origin" })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        d.fahrzeuge.forEach(function (f) {
+          chips.insertBefore(chip(f.pk, "🚗 " + f.text + (f.hu_ueberfaellig ? " · HU fällig" : ""),
+                                  String(f.pk) === String(waehlen), f.hu_ueberfaellig), neu);
+        });
+        if (!d.fahrzeuge.length) hilfe.textContent = "Noch kein Fahrzeug – mit „＋ Fahrzeug“ anlegen.";
+      });
+  }
+  if (kunde) kunde.addEventListener("change", function () { fahrzeugeLaden(this.value); });
+
+  // Ungespeicherte Kopfänderungen nicht verlieren, wenn eine Zusatzfunktion ausgelöst wird
+  var haupt = feld.closest("form"), geaendert = false;
+  haupt.addEventListener("input", function () { geaendert = true; });
+  haupt.addEventListener("change", function () { geaendert = true; });
+  Array.prototype.slice.call(document.querySelectorAll("form[data-vorher-sichern]")).forEach(function (f) {
+    f.addEventListener("submit", function (e) {
+      if (!geaendert) return;
+      e.preventDefault();
+      fetch(haupt.getAttribute("action") || window.location.pathname,
+            { method: "POST", body: new FormData(haupt), credentials: "same-origin" })
+        .then(function () { f.submit(); }, function () { f.submit(); });
+    });
+  });
+
+  document.addEventListener("autivo:angelegt", function (e) {
+    var d = e.detail;
+    if (d.art === "kunde" && kunde) {
+      kunde.add(new Option(d.text, d.pk, true, true));
+      kunde.value = String(d.pk);
+      fahrzeugeLaden(d.pk);
+    } else if (d.art === "fahrzeug") {
+      fahrzeugeLaden(d.kunde, d.pk);
+    }
+  });
+})();
+</script>
+{% endblock %}

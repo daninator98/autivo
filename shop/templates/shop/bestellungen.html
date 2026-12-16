@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Shop-Bestellungen{% endblock %}
+{% block inhalt %}
+{% include "shop/_kopf.html" %}
+<div class="filter" style="margin-bottom:10px"><a class="btn{% if not status %} primaer{% endif %}" href="?">alle</a>{% for k, n in stati %}<a class="btn{% if status == k %} primaer{% endif %}" href="?status={{ k }}">{{ n }}</a>{% endfor %}</div>
+<div class="karte tabelle-rahmen"><table>
+  <thead><tr><th>Nr.</th><th>Datum</th><th>Kunde</th><th>Lieferung / Zahlung</th><th class="zahl">Summe</th><th>Status</th><th>Auftrag</th><th></th></tr></thead>
+  <tbody>{% for b in liste %}<tr>
+    <td><strong>{{ b.nummer }}</strong></td><td>{{ b.angelegt|date:"d.m.Y H:i" }}</td><td>{{ b.name }}<br><span class="gedimmt">{{ b.email }}</span></td>
+    <td>{{ b.get_lieferart_display }} · {{ b.get_zahlart_display }}{% if b.bezahlt_am %} ✅{% endif %}{% if b.gutschein_code %}<br><span class="gedimmt">Gutschein {{ b.gutschein_code }}</span>{% endif %}</td>
+    <td class="zahl">{{ b.summe_brutto|euro }}</td><td><span class="marke-status entwurf">{{ b.get_status_display }}</span></td>
+    <td>{% if b.beleg %}<a href="{% url 'belege:detail' b.beleg.pk %}">{{ b.beleg }}</a>{% endif %}</td>
+    <td><form method="post" action="{% url 'shop:bestellung_status' b.pk %}" class="filter">{% csrf_token %}<input type="hidden" name="weiter" value="{{ request.get_full_path }}">
+      <select name="status" aria-label="Status">{% for k, n in stati %}<option value="{{ k }}"{% if k == b.status %} selected{% endif %}>{{ n }}</option>{% endfor %}</select><button class="btn">Setzen</button></form></td></tr>
+  {% empty %}<tr><td colspan="8" class="leer">Noch keine Shop-Bestellungen.</td></tr>{% endfor %}</tbody></table></div>
+<p class="gedimmt">„versendet“ und „abholbereit“ informieren den Kunden per E-Mail (mit Sendungsnummer, falls am Lieferschein/Auftrag hinterlegt).</p>
+{% endblock %}

@@ -1,0 +1,57 @@
+{% load static autivo %}<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><title>Z-Bon {{ a.nummer }}</title>
+<link rel="stylesheet" href="{% static 'css/autivo.css' %}">
+<style>@media print { @page { size: 80mm auto; margin: 2mm; } }</style>
+</head>
+<body class="bon-seite">
+<div class="nur-bildschirm" style="text-align:center;margin-top:16px;display:flex;gap:8px;justify-content:center">
+  <a class="btn primaer" href="{% url 'kasse:kassenbuch' %}">Zum Kassenbuch</a>
+  <button class="btn" onclick="window.print()">Drucken</button>
+</div>
+<div class="bon-papier">
+  <h1>{{ firma.name }}</h1>
+  <div class="mitte">TAGESABSCHLUSS<br><strong style="font-size:16px">Z-BON Nr. {{ a.nummer }}</strong></div>
+  {% if a.kasse.ist_simulation %}<div class="warnung-bon">TSE-SIMULATION – NUR TEST</div>{% endif %}
+  <div class="linie"></div>
+  <table>
+    <tr><td>Kasse</td><td class="zahl">{{ a.kasse.name }} ({{ a.kasse.seriennummer }})</td></tr>
+    <tr><td>Von</td><td class="zahl">{{ a.beginn|date:"d.m.Y H:i"|default:"Beginn" }}</td></tr>
+    <tr><td>Bis</td><td class="zahl">{{ a.ende|date:"d.m.Y H:i" }}</td></tr>
+    <tr><td>Erstellt von</td><td class="zahl">{{ a.benutzer|default:"–" }}</td></tr>
+  </table>
+  <div class="linie"></div>
+  <table>
+    <tr><td>Bons</td><td class="zahl">{{ a.anzahl_bons }}</td></tr>
+    <tr><td>Stornos</td><td class="zahl">{{ a.anzahl_stornos }}</td></tr>
+    <tr class="summe"><td>Umsatz brutto</td><td class="zahl">{{ a.umsatz_brutto|euro }}</td></tr>
+    <tr><td>davon bar</td><td class="zahl">{{ a.umsatz_bar|euro }}</td></tr>
+    <tr><td>davon Karte</td><td class="zahl">{{ a.umsatz_karte|euro }}</td></tr>
+    {% if a.gutschein_verkauf or a.gutschein_einloesung %}
+    <tr><td>darin Gutscheinverkauf (o. USt)</td><td class="zahl">{{ a.gutschein_verkauf|euro }}</td></tr>
+    <tr><td>Gutscheine eingelöst</td><td class="zahl">{{ a.gutschein_einloesung|euro }}</td></tr>{% endif %}
+  </table>
+  <div class="linie"></div>
+  <table>
+    <tr><th>MwSt.</th><th class="zahl">Netto</th><th class="zahl">Steuer</th><th class="zahl">Brutto</th></tr>
+    {% for s in a.je_steuersatz %}<tr><td>{{ s.satz|zahl }}%</td><td class="zahl">{{ s.netto|euro }}</td><td class="zahl">{{ s.steuer|euro }}</td><td class="zahl">{{ s.brutto|euro }}</td></tr>{% endfor %}
+  </table>
+  <div class="linie"></div>
+  <table>
+    <tr><td>Anfangsbestand</td><td class="zahl">{{ a.anfangsbestand|euro }}</td></tr>
+    <tr><td>+ Barumsatz</td><td class="zahl">{{ a.umsatz_bar|euro }}</td></tr>
+    <tr><td>+ Einlagen</td><td class="zahl">{{ a.einlagen|euro }}</td></tr>
+    <tr><td>− Entnahmen</td><td class="zahl">{{ a.entnahmen|euro }}</td></tr>
+    <tr><td><strong>Soll</strong></td><td class="zahl"><strong>{{ a.bar_soll|euro }}</strong></td></tr>
+    <tr><td><strong>Ist (gezählt)</strong></td><td class="zahl"><strong>{{ a.bar_ist|euro }}</strong></td></tr>
+    <tr><td>Differenz</td><td class="zahl">{{ a.differenz|euro }}</td></tr>
+  </table>
+  {% if a.zaehlprotokoll %}
+  <div class="linie"></div>
+  <div>Zählprotokoll:</div>
+  <table>{% for wert, anzahl in a.zaehlprotokoll.items %}<tr><td>{{ anzahl }} × {{ wert|euro }}</td></tr>{% endfor %}</table>
+  {% endif %}
+  {% if a.bemerkung %}<div class="linie"></div><div>{{ a.bemerkung }}</div>{% endif %}
+</div>
+<script>{% if drucken %}window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 200); });{% endif %}</script>
+<script src="{% static 'js/app.js' %}"></script>
+</body></html>

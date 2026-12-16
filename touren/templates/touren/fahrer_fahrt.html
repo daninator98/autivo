@@ -1,0 +1,51 @@
+{% extends "touren/fahrer_basis.html" %}{% load static %}
+{% block titel %}{{ f.titel }}{% endblock %}
+{% block inhalt %}
+<div class="fahrer-app">
+<div class="kopf"><div><h1>{{ f.titel }}</h1>{% if f.fahrzeug %}<div class="unter">🚐 {{ f.fahrzeug }}</div>{% endif %}<div class="unter">{{ f.datum|date:"d.m.Y" }} · {{ offen }} von {{ stopps|length }} offen · {{ f.get_status_display }}
+  {% if f.km_berechnet %} · {{ f.km_berechnet }} km / ca. {{ f.fahrzeit_min }} min{% endif %}</div></div>
+  <div class="aktionen"><a class="btn" href="{% url 'touren:fahrer' %}">Zurück</a></div></div>
+
+{% if f.km_start is None and scan.belege %}
+<a class="karte fahrer-form" href="{% url 'touren:fahrer_scannen' f.pk %}" style="display:block;text-decoration:none">
+  {% if scan.vollstaendig %}✅ Alles gescannt ({{ scan.belege|length }} Belege{% if scan.kisten %}, {{ scan.kisten|length }} Kisten{% endif %}){% else %}📦 <strong>Belege{% if scan.kisten %} &amp; Kisten{% endif %} scannen</strong>: {{ scan.gescannt }} von {{ scan.gesamt }}{% if scan_pflicht %} – nötig vor der Abfahrt{% endif %}{% endif %}</a>
+{% endif %}
+{% if f.km_start is None %}
+<form method="post" class="karte fahrer-form">{% csrf_token %}<input type="hidden" name="aktion" value="start">
+  <div class="feld"><label for="fahrzeug">Fahrzeug</label><select id="fahrzeug" name="fahrzeug" required class="fahrer-eingabe">
+    <option value="">– wählen –</option>{% for fz in fahrzeuge %}<option value="{{ fz.pk }}" data-km="{{ fz.km_stand }}" {% if fz.pk|stringformat:"s" == fz_vorgabe|stringformat:"s" %}selected{% endif %}>{{ fz }} (zuletzt {{ fz.km_stand }} km)</option>{% endfor %}</select></div>
+  <div class="feld"><label for="km_start">Kilometerstand jetzt (Tacho)</label>
+    <input type="number" id="km_start" name="km_start" inputmode="numeric" min="0" required value="{{ km_vorgabe }}" class="fahrer-eingabe"></div>
+  {% if luecke %}<label class="fahrer-warnung"><input type="checkbox" name="luecke_ok" value="1" required> Ja, der Tachostand stimmt (Lücke wird vermerkt)</label>{% endif %}
+  <button class="btn erfolg fahrer-knopf">▶ Tour starten</button>
+  {% if navi_intern and stopps %}<div class="gedimmt">Danach öffnet sich die Navigation{% if f.km_start is None %} – die Fahrt wird ab jetzt aufgezeichnet{% endif %}.</div>{% endif %}
+</form>
+{% endif %}
+
+{% if navi_intern and f.km_start is not None and f.km_ende is None %}<a class="btn primaer fahrer-knopf" href="{% url 'touren:fahrer_navi' f.pk %}">🧭 Navigation</a>
+{% elif navi and not navi_intern %}<a class="btn primaer fahrer-knopf" href="{{ navi }}" target="_blank" rel="noopener">🧭 Navigation starten</a>{% endif %}
+
+{% include "touren/_stoppliste.html" with fahrer_app=True %}
+{% if f.status != 'fertig' %}
+<details class="karte"><summary><strong>＋ Zwischenstopp (Tanken, Großhändler …)</strong></summary>
+  <form method="post" style="margin-top:10px">{% csrf_token %}<input type="hidden" name="aktion" value="sonder">
+    <div class="zweck-auswahl">{% for z in zwecke %}<label class="chip"><input type="radio" name="zweck" value="{{ z }}" required> {{ z }}</label>{% endfor %}</div>
+    <input type="text" name="zweck_frei" placeholder="oder eigener Zweck" style="margin-top:6px">
+    <input type="text" name="adresse" placeholder="Adresse (Straße, PLZ Ort)" required style="margin-top:6px">
+    <button class="btn fahrer-knopf">Zwischenstopp eintragen</button>
+  </form>
+</details>{% endif %}
+
+{% if f.km_start is not None and f.km_ende is None %}
+<form method="post" class="karte fahrer-form" id="ende">{% csrf_token %}<input type="hidden" name="aktion" value="ende">
+  <div class="feld"><label for="km_ende">Kilometerstand bei Rückkehr (Tacho)</label>
+    <input type="number" id="km_ende" name="km_ende" inputmode="numeric" min="{{ f.km_start }}" required class="fahrer-eingabe">
+    <div class="gedimmt">Start: {{ f.km_start }} km{% if f.km_berechnet %} · berechnet ca. {{ f.km_berechnet }} km{% endif %}{% if f.km_gps %} · GPS bisher {{ f.km_gps }} km{% endif %}</div></div>
+  <button class="btn gefahr fahrer-knopf"{% if offen %} onclick="return confirm('Es sind noch {{ offen }} Stopps offen. Fahrt trotzdem beenden?')"{% endif %}>■ Fahrt beenden</button>
+</form>
+{% elif f.km_ende %}
+<div class="karte">Gefahren: <strong>{{ f.km_gefahren }} km</strong> ({{ f.km_start }} → {{ f.km_ende }}){% if f.km_gps %} · GPS {{ f.km_gps }} km{% endif %}{% if f.km_hinweis %}<div class="fahrer-warnung">{{ f.km_hinweis }}</div>{% endif %}</div>
+{% endif %}
+</div>
+<script src="{% static 'js/fahrer.js' %}"></script>
+{% endblock %}

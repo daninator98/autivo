@@ -1,0 +1,89 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Reifensatz R{{ s.pk }}{% endblock %}
+{% block inhalt %}
+<div class="kopf">
+  <div><h1>🛞 {{ s.kennzeichen|default:"Reifensatz" }} · {{ s.get_saison_display }}</h1>
+    <div class="unter">R{{ s.pk }} · {% if darf.theke %}<a href="{% url 'kunden:detail' s.kunde_id %}">{{ s.kunde.name }}</a>{% else %}{{ s.kunde.name }}{% endif %} ·
+      <span class="marke-status reifen-{{ s.status }}">{{ s.get_status_display }}</span></div></div>
+  <div class="aktionen">
+    <a class="btn primaer" href="{% url 'werkstatt:reifen_etikett' s.pk %}" target="_blank">🏷️ Etikett drucken</a>
+    <a class="btn" href="{% url 'werkstatt:reifen_bearbeiten' s.pk %}">Bearbeiten</a>
+  </div>
+</div>
+{% if etikett_zeigen %}<div class="karte hinweis-gruen">✅ Eingelagert. <a href="{% url 'werkstatt:reifen_etikett' s.pk %}" target="_blank"><strong>Etikett jetzt drucken</strong></a></div>{% endif %}
+{% if zu_gering and s.status != 'entsorgt' %}<div class="karte hinweis-rot">⚠️ Profil nur noch {{ s.profil_min|mm }} mm – Kunde auf neue Reifen ansprechen.</div>{% endif %}
+<div class="raster-2">
+  <div>
+    <div class="karte">
+      <div class="lagerplatz-gross">{{ s.lagerort|default:"nicht im Lager" }}</div>
+      <table class="daten">
+        <tr><th>Reifen</th><td>{{ s.anzahl }} × {{ s.hersteller }} {{ s.modell }}</td></tr>
+        <tr><th>Dimension</th><td>{{ s.dimension|default:"–" }}</td></tr>
+        <tr><th>DOT</th><td>{{ s.dot|default:"–" }}{% if s.dot_jahr %} (Baujahr {{ s.dot_jahr }}){% endif %}</td></tr>
+        <tr><th>Felgen</th><td>{% if s.mit_felgen %}ja{% if s.felgenart %}, {{ s.get_felgenart_display }}{% endif %}{% else %}nein{% endif %} · RDKS {% if s.rdks %}ja{% else %}nein{% endif %}</td></tr>
+        <tr><th>Fahrzeug</th><td>{% if s.fahrzeug %}{{ s.fahrzeug }}{% else %}–{% endif %}</td></tr>
+        <tr><th>Eingelagert</th><td>{{ s.eingelagert_am|date:"d.m.Y"|default:"–" }} · Gebühr {{ s.lagergebuehr|euro }}</td></tr>
+        {% if s.zustand %}<tr><th>Zustand</th><td class="pre">{{ s.zustand }}</td></tr>{% endif %}
+      </table>
+      <div class="profil-bild">
+        <div><span>VL</span><strong>{{ s.profil_vl|mm }}</strong></div>
+        <div><span>VR</span><strong>{{ s.profil_vr|mm }}</strong></div>
+        <div><span>HL</span><strong>{{ s.profil_hl|mm }}</strong></div>
+        <div><span>HR</span><strong>{{ s.profil_hr|mm }}</strong></div>
+      </div>
+    </div>
+    <div class="karte">
+      <h2>Fotos</h2>
+      <div class="foto-raster">
+        {% for f in fotos %}<figure><a href="{% url 'werkstatt:reifen_foto' f.pk %}" target="_blank"><img src="{% url 'werkstatt:reifen_foto' f.pk %}" alt="Reifenfoto" loading="lazy"></a>
+          <form method="post" action="{% url 'werkstatt:reifen_foto_loeschen' f.pk %}" onsubmit="return confirm('Foto löschen?')">{% csrf_token %}<button class="btn link klein">löschen</button></form></figure>
+        {% empty %}<p class="gedimmt">Noch keine Fotos – unter „Bearbeiten“ hinzufügen.</p>{% endfor %}
+      </div>
+    </div>
+    <div class="karte">
+      <h2>Historie</h2>
+      <div class="tabelle-rahmen"><table>
+        <thead><tr><th>Wann</th><th>Was</th><th>Platz</th><th>Profil VL/VR/HL/HR</th><th>Wer</th></tr></thead>
+        <tbody>{% for h in historie %}
+          <tr><td>{{ h.zeit|date:"d.m.Y H:i" }}</td><td>{{ h.get_aktion_display }}{% if h.notiz %}<br><span class="gedimmt">{{ h.notiz }}</span>{% endif %}</td>
+            <td>{{ h.lagerort|default:"–" }}</td><td>{% for p in h.profile %}{{ p|mm }}{% if not forloop.last %} / {% endif %}{% empty %}–{% endfor %}</td>
+            <td>{% if h.benutzer %}{{ h.benutzer.get_full_name|default:h.benutzer.username }}{% else %}–{% endif %}</td></tr>
+        {% endfor %}</tbody>
+      </table></div>
+    </div>
+  </div>
+  <div>
+    <div class="karte">
+      <h2>Aktionen</h2>
+      {% if s.im_lager %}
+        <form method="post" action="{% url 'werkstatt:reifen_aktion' s.pk %}">{% csrf_token %}
+          {% if s.status == 'eingelagert' %}<button name="aktion" value="bereitstellen" class="btn gross">📦 Zur Abholung bereitstellen</button>{% endif %}
+          <button name="aktion" value="auslagern" class="btn gross primaer" onclick="return confirm('Satz auslagern? Der Platz wird frei.')">✅ Ausgelagert / mitgegeben</button>
+        </form>
+        <form method="post" action="{% url 'werkstatt:reifen_aktion' s.pk %}" style="margin-top:14px">{% csrf_token %}
+          {% include "teile/felder.html" with form=platz %}
+          <button name="aktion" value="umlagern" class="btn">Umlagern</button>
+        </form>
+      {% elif s.status == 'ausgelagert' %}
+        <form method="post" action="{% url 'werkstatt:reifen_aktion' s.pk %}">{% csrf_token %}
+          {% include "teile/felder.html" with form=platz %}
+          <button name="aktion" value="einlagern" class="btn primaer">Wieder einlagern</button>
+        </form>
+      {% endif %}
+      {% if s.status != 'entsorgt' %}
+      <form method="post" action="{% url 'werkstatt:reifen_aktion' s.pk %}" style="margin-top:14px" onsubmit="return confirm('Satz wirklich als entsorgt markieren?')">{% csrf_token %}
+        <input type="hidden" name="notiz" value="Entsorgung">
+        <button name="aktion" value="entsorgen" class="btn klein gefahr">Entsorgt</button>
+      </form>
+      {% endif %}
+    </div>
+    <div class="karte">
+      <h2>Profiltiefe messen</h2>
+      <form method="post" action="{% url 'werkstatt:reifen_aktion' s.pk %}">{% csrf_token %}
+        {% include "teile/felder.html" with form=profil %}
+        <button name="aktion" value="profil" class="btn primaer">Speichern</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

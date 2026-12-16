@@ -1,0 +1,145 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}{{ b }}{% endblock %}
+{% block inhalt %}
+<div class="kopf">
+  <div>
+    <h1>Bestellung {{ b.nummer|default:"(Entwurf)" }} <span class="marke-status {% if b.ist_entwurf %}entwurf{% elif b.status == 'geliefert' %}abgeschlossen{% else %}offen{% endif %}">{{ b.get_status_display }}</span>{% if b.strecke %} <span class="marke-status grau" title="Lieferant liefert direkt an den Kunden">🚚 Strecke</span>{% endif %}</h1>
+    <div class="unter">bei <strong>{{ b.lieferant }}</strong>{% if b.lieferant.kundennummer %} · unsere Kd.-Nr. {{ b.lieferant.kundennummer }}{% endif %}
+      {% if b.bestellt_am %} · bestellt {{ b.bestellt_am|date:"d.m.Y H:i" }} von {{ b.bestellt_von }} ({{ b.versandweg }}){% endif %}</div>
+    {% if b.strecke %}<div class="unter pre">Direkt an: {{ b.lieferanschrift }}</div>{% endif %}
+  </div>
+  <div class="aktionen">
+    <a class="btn" href="{% url 'einkauf:druck' b.pk %}" target="_blank">Bestellformular</a>
+    <a class="btn" href="{% url 'einkauf:csv' b.pk %}">CSV</a>
+    {% if b.status == 'teilgeliefert' or b.status == 'geliefert' %}<a class="btn" href="{% url 'artikel:etiketten' %}?bestellung={{ b.pk }}" target="_blank" rel="noopener" title="Je gelieferte Einheit ein Etikett">🏷️ Etiketten</a>{% endif %}
+    {% if b.lieferant.webshop_url %}<a class="btn" href="{{ b.lieferant.webshop_url }}" target="_blank" rel="noopener">Webshop öffnen</a>{% endif %}
+    {% if darf.lager and b.status == 'entwurf' or darf.lager and b.status == 'bestellt' %}
+    <form method="post" action="{% url 'einkauf:stornieren' b.pk %}" onsubmit="return confirm('{% if b.ist_entwurf %}Entwurf löschen?{% else %}Bestellung stornieren?{% endif %}')">{% csrf_token %}
+      <button class="btn gefahr">{% if b.ist_entwurf %}Entwurf löschen{% else %}Stornieren{% endif %}</button></form>
+    {% endif %}
+  </div>
+</div>
+
+{% if b.ist_entwurf %}
+<form method="post">
+  {% csrf_token %}
+  <div class="karte">
+    <h2>Positionen</h2>
+    <div class="tabelle-rahmen"><table>
+      <thead><tr><th>Lief.-Art.-Nr.</th><th>Artikel</th><th>Für Kunde</th><th>Menge</th><th class="zahl">EK netto</th><th class="zahl">Summe</th><th>Entf.</th></tr></thead>
+      <tbody>
+      {% for p in positionen %}
+        <tr><td>{{ p.lieferanten_artnr }}</td>
+          <td>{% if p.artikel %}<a href="{% url 'artikel:detail' p.artikel_id %}">{{ p.artikel.artikelnummer }}</a>{% endif %} {{ p.bezeichnung }}<br>
+            <span class="gedimmt">Bestand {{ p.artikel.bestand|zahl }} · Mindest {{ p.artikel.mindestbestand|zahl }}</span></td>
+          <td>{% if p.kundenbeleg %}<a href="{% url 'belege:detail' p.kundenbeleg_id %}">{{ p.kundenbeleg }}</a><br><span class="gedimmt">{{ p.kundenbeleg.kunde.name }}</span>{% endif %}</td>
+          <td><input type="text" name="menge_{{ p.pk }}" value="{{ p.menge|zahl }}" class="klein"></td>
+          <td class="zahl">{{ p.ek_netto|euro }}</td><td class="zahl">{{ p.gesamt_netto|euro }}</td>
+          <td><input type="checkbox" name="weg_{{ p.pk }}" value="1"></td></tr>
+      {% empty %}<tr><td colspan="7" class="leer">Leer. Über Teileanfrage oder Bestellvorschlag füllen.</td></tr>{% endfor %}
+      </tbody>
+      <tfoot><tr><td colspan="5">Summe netto{% if b.lieferant.mindestbestellwert %} <span class="gedimmt">(Mindestbestellwert {{ b.lieferant.mindestbestellwert|euro }})</span>{% endif %}</td><td class="zahl">{{ b.summe_netto|euro }}</td><td></td></tr></tfoot>
+    </table></div>
+    <div class="feld" style="margin-top:14px"><label>Bemerkung an den Lieferanten</label><textarea name="bemerkung" rows="2">{{ b.bemerkung }}</textarea></div>
+    <button class="btn" type="submit">Speichern</button>
+  </div>
+</form>
+{% if darf.lager and positionen %}
+<form method="post" action="{% url 'einkauf:versenden' b.pk %}" class="karte">
+  {% csrf_token %}
+  <h2>Bestellung absenden</h2>
+  <p>Eingestellte Anbindung: <strong>{{ b.lieferant.get_anbindung_display }}</strong> ({{ b.lieferant.get_status_display }}) → wird gesendet <strong>{{ adapter.beschreibung }}</strong>.</p>
+  <div class="filter">
+    <select name="weg">{% for w, n in wege %}<option value="{{ w }}">{{ n }}</option>{% endfor %}</select>
+    <button class="btn erfolg" type="submit" onclick="return confirm('Bestellung jetzt an {{ b.lieferant|escapejs }} senden?')">Bestellung absenden</button>
+  </div>
+  <p class="gedimmt" style="margin:0">Ohne SMTP-Einstellungen werden E-Mails nur als Datei in <code>daten/mails</code> abgelegt und nicht wirklich verschickt.</p>
+</form>
+{% endif %}
+
+{% else %}
+<div class="karte">
+  <h2>Positionen</h2>
+  {% if b.status == 'bestellt' or b.status == 'teilgeliefert' %}
+  <form method="post" action="{% url 'einkauf:wareneingang' b.pk %}">
+    {% csrf_token %}
+    {% if darf.lager %}
+    <div class="filter we-scan">
+      <input type="search" id="we-scan" placeholder="Ware scannen: jeder Scan zählt 1 Stück" data-scan="zaehlen" autocomplete="off" style="flex:1;min-width:200px">
+      <span class="gedimmt">Beim ersten Scan werden alle Mengen auf 0 gesetzt, dann zählt jeder Scan 1 Stück. Mit Kamera: Teil kurz aus dem Bild nehmen, bevor das nächste gleiche kommt.</span>
+    </div>
+    <div id="we-meldung" aria-live="polite"></div>
+    {% endif %}
+  {% endif %}
+  <div class="tabelle-rahmen"><table>
+    <thead><tr><th>Lief.-Art.-Nr.</th><th>Artikel</th><th>Für Kunde</th><th class="zahl">Bestellt</th><th class="zahl">Geliefert</th><th class="zahl">EK netto</th>
+      {% if b.status == 'bestellt' or b.status == 'teilgeliefert' %}<th>Jetzt eingegangen</th>{% endif %}</tr></thead>
+    <tbody>
+    {% for p in positionen %}
+      <tr data-codes="{{ p.lieferanten_artnr }}|{% if p.artikel %}{{ p.artikel.artikelnummer }}|{{ p.artikel.ean }}|{{ p.artikel.herstellernummer }}{% endif %}" data-name="{{ p.bezeichnung }}"><td>{{ p.lieferanten_artnr }}</td>
+        <td>{% if p.artikel %}<a href="{% url 'artikel:detail' p.artikel_id %}">{{ p.artikel.artikelnummer }}</a>{% endif %} {{ p.bezeichnung }}</td>
+        <td>{% if p.kundenbeleg %}<a href="{% url 'belege:detail' p.kundenbeleg_id %}">{{ p.kundenbeleg }}</a>{% endif %}</td>
+        <td class="zahl">{{ p.menge|zahl }}</td>
+        <td class="zahl {% if p.geliefert >= p.menge %}plus{% endif %}">{{ p.geliefert|zahl }}</td>
+        <td class="zahl">{{ p.ek_netto|euro }}</td>
+        {% if b.status == 'bestellt' or b.status == 'teilgeliefert' %}
+        <td>{% if p.offen > 0 %}<input type="text" name="ein_{{ p.pk }}" value="{{ p.offen|zahl }}" class="klein" data-offen="{{ p.offen|stringformat:'s' }}">{% else %}<span class="plus">komplett</span>{% endif %}</td>
+        {% endif %}</tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% if b.status == 'bestellt' or b.status == 'teilgeliefert' %}
+    {% if darf.lager %}
+    <h3 style="margin-top:16px">Wareneingang buchen</h3>
+    <div class="filter">
+      <input type="text" name="lieferschein_nr" placeholder="Lieferschein-Nr. des Lieferanten" style="width:260px">
+      <label class="checkbox" style="font-weight:400;display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" name="ek_uebernehmen" value="1" checked> EK-Preise in Artikel übernehmen</label>
+      <button class="btn erfolg" type="submit" name="komplett" value="1" title="Alle offenen Mengen wie bestellt">{% if b.strecke %}✓ Zustellung beim Kunden bestätigt{% else %}✓ Komplett wie bestellt{% endif %}</button>
+      <button class="btn" type="submit" title="Mengen aus der Spalte „Jetzt eingegangen“">Mit diesen Mengen buchen</button>
+      <a class="btn" href="{% url 'einkauf:wareneingaenge' %}?lieferant={{ b.lieferant_id }}">📄 Lieferschein-Datei</a>
+    </div>
+    {% endif %}
+  </form>
+  {% endif %}
+</div>
+{% if wareneingaenge %}
+<div class="karte"><h2>Wareneingänge</h2><table>
+  {% for w in wareneingaenge %}<tr><td>{{ w.zeit|date:"d.m.Y H:i" }}</td><td>LS {{ w.lieferschein_nr|default:"–" }}</td><td class="gedimmt">{{ w.benutzer }}</td></tr>{% endfor %}
+</table></div>
+{% endif %}
+{% endif %}
+<script>
+/* Wareneingang per Scan zählen (Kamera oder Hand-Scanner). Zählt nur im Formular – gebucht wird erst mit dem Knopf. */
+(function () {
+  var feld = document.getElementById("we-scan"), meldung = document.getElementById("we-meldung"), begonnen = false;
+  if (!feld) return;
+  function norm(s) { return String(s || "").replace(/[\s.\-\/]/g, "").toUpperCase(); }
+  function melden(text, fehler) {
+    meldung.className = "scan-meldung" + (fehler ? " fehler" : ""); meldung.textContent = text;
+  }
+  function zaehlen(code) {
+    var c = norm(code); if (!c) return;
+    var zeile = null;
+    document.querySelectorAll("tr[data-codes]").forEach(function (tr) {
+      if (zeile) return;
+      if (tr.getAttribute("data-codes").split("|").some(function (x) { return x && norm(x) === c; })) zeile = tr;
+    });
+    var ein = zeile && zeile.querySelector("input[name^=ein_]");
+    if (!ein) { melden("✗ " + code + ": nicht in dieser Bestellung (oder schon komplett).", true); return; }
+    if (!begonnen) {
+      document.querySelectorAll("input[name^=ein_]").forEach(function (i) { i.value = "0"; });
+      begonnen = true;
+    }
+    var n = (parseFloat(ein.value.replace(",", ".")) || 0) + 1, offen = parseFloat(ein.getAttribute("data-offen")) || 0;
+    ein.value = String(n).replace(".", ",");
+    zeile.classList.remove("scan-treffer"); void zeile.offsetWidth; zeile.classList.add("scan-treffer");
+    melden((n > offen ? "⚠ " : "✓ ") + zeile.getAttribute("data-name") + ": " + n + " von " + offen +
+           (n > offen ? " – mehr als offen!" : ""), n > offen);
+  }
+  feld.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); zaehlen(feld.value); feld.value = ""; }
+  });
+  feld.addEventListener("autivo:scan", function (e) { zaehlen(e.detail.code); feld.value = ""; });
+})();
+</script>
+{% endblock %}

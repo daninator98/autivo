@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Gutschein {{ g.code }}{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>🎁 {{ g.code }}</h1>
+  <div class="unter">Restwert <strong>{{ g.restwert|euro }}</strong> von {{ g.wert|euro }} · gültig bis {{ g.gueltig_bis|date:"d.m.Y" }} · {{ g.status }}</div></div>
+  <div class="aktionen"><a class="btn" href="{% url 'kasse:gutscheine' %}">Alle Gutscheine</a>
+    {% if not nur_steuerberater %}<a class="btn" href="{% url 'kasse:gutschein_druck' g.pk %}" target="_blank">Drucken</a>{% endif %}</div></div>
+<div class="karte">
+  <h2>Verlauf</h2>
+  <table>
+    <tr><th>Zeit</th><th>Art</th><th class="zahl">Betrag</th><th>Bon</th><th>Benutzer</th></tr>
+    {% for b in buchungen %}<tr><td>{{ b.zeit|date:"d.m.Y H:i" }}</td><td>{{ b.get_art_display }}</td><td class="zahl">{{ b.betrag|euro }}</td>
+      <td>{% if b.kassenvorgang %}<a href="{% url 'kasse:bon' b.kassenvorgang.beleg_id %}">{{ b.kassenvorgang.beleg.nummer }}</a>{% endif %}</td><td>{{ b.benutzer|default:"" }}</td></tr>
+    {% empty %}<tr><td colspan="5" class="leer">Keine Buchungen.</td></tr>{% endfor %}
+  </table>
+</div>
+{% if darf.buero and not nur_steuerberater %}
+<form method="post" class="karte">{% csrf_token %}
+  <h2>{% if g.gesperrt %}Gesperrt{% else %}Sperren{% endif %}</h2>
+  <label for="notiz">Notiz</label> <input type="text" id="notiz" name="notiz" value="{{ g.notiz }}" placeholder="z. B. Verlust gemeldet am …">
+  {% if g.gesperrt %}<button class="btn" name="aktion" value="freigeben">Wieder freigeben</button>
+  {% else %}<button class="btn gefahr" name="aktion" value="sperren">Gutschein sperren</button>{% endif %}
+</form>
+{% endif %}
+{% endblock %}

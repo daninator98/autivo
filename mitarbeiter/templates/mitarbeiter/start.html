@@ -1,0 +1,60 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}Mitarbeiter{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>👥 Mitarbeiter</h1><div class="unter">Arbeitszeit, wer heute da ist, Touren und Monatsauswertung</div></div>
+  <div class="aktionen">
+    {% if team or stb %}<a class="btn" href="{% url 'mitarbeiter:monat' %}?monat={{ monat }}">📅 Monat &amp; Steuerberater</a>{% endif %}
+    {% if chef %}<a class="btn" href="{% url 'touren:fahrer_stammdaten' %}">Mitarbeiter &amp; Fahrzeuge</a>{% endif %}
+  </div></div>
+
+{% if eigen %}
+<div class="karte mitarbeiter-uhr">
+  <h2 style="margin-top:0">⏱ Meine Arbeitszeit heute</h2>
+  <p>{% if mein.offen and mein.pause %}☕ <strong>Pause</strong>{% elif mein.offen %}🟢 <strong>Arbeitet</strong> seit {{ mein.beginn|time:"H:i" }} Uhr{% elif mein.beginn %}⚪ Feierabend{% else %}Noch nicht begonnen{% endif %}
+    {% if mein.netto %} · heute {{ mein.netto }} h{% endif %}</p>
+  <form method="post" action="{% url 'mitarbeiter:stempeln' %}" class="aktionen">{% csrf_token %}
+    {% if not mein.offen %}<button class="btn erfolg gross" name="aktion" value="beginnen">▶ Arbeit beginnen</button>
+    {% elif mein.pause %}<button class="btn primaer gross" name="aktion" value="pause_ende">▶ Pause beenden</button>
+    {% else %}<button class="btn gross" name="aktion" value="pause">☕ Pause</button>
+      <button class="btn gefahr gross" name="aktion" value="beenden" onclick="return confirm('Arbeit für heute beenden?')">■ Arbeit beenden</button>{% endif %}
+  </form>
+  <p class="gedimmt">Vergessen zu stempeln oder falsch gedrückt? Bitte beim Chef melden – nur er kann Zeiten korrigieren (mit Protokoll).</p>
+</div>
+{% elif not stb %}
+<div class="karte gedimmt">Für dich ist noch keine Zeiterfassung eingerichtet. Der Chef richtet sie unter Benutzer &amp; Rechte → „⏱ Zeiterfassung einrichten“ ein.</div>
+{% endif %}
+
+{% if team %}
+<div class="kopf"><div><h2 style="margin:0">{% if heute %}Heute, {% endif %}{{ tag|date:"l, d.m.Y" }}</h2></div>
+  <div class="aktionen"><a class="btn" href="?tag={{ vortag }}" title="Vortag">◀</a>
+    <form method="get" style="display:inline"><input type="date" name="tag" value="{{ tag|date:'Y-m-d' }}" onchange="this.form.submit()"></form>
+    {% if not heute %}<a class="btn" href="?tag={{ folgetag }}" title="Folgetag">▶</a> <a class="btn" href="?">Heute</a>{% endif %}
+    <a class="btn" href="{% url 'mitarbeiter:tagesbericht' %}?tag={{ tag|date:'Y-m-d' }}&amp;druck=1">🖨 Tagesbericht</a>
+    <a class="btn" href="{% url 'mitarbeiter:tagesbericht' %}?tag={{ tag|date:'Y-m-d' }}&amp;pdf=1">⬇ PDF</a>
+    <a class="btn" href="{% url 'mitarbeiter:tagesbericht' %}?tag={{ tag|date:'Y-m-d' }}&amp;format=csv">CSV</a></div></div>
+
+<div class="karte"><h2 style="margin-top:0">Wer ist da</h2><div class="tabelle-rahmen"><table>
+  <thead><tr><th>Mitarbeiter</th><th>Stand</th><th>Beginn</th><th>Ende</th><th class="zahl">Pausen</th><th class="zahl">Arbeitszeit</th><th></th></tr></thead>
+  <tbody>{% for r in leute %}<tr><td><strong>{{ r.f.kuerzel }}</strong> {{ r.f.name }}{% if r.ist_fahrer %} 🚚{% endif %}</td>
+    <td>{{ r.status_text }}</td><td>{{ r.beginn|time:"H:i"|default:"–" }}</td><td>{{ r.ende|time:"H:i"|default:"–" }}</td>
+    <td class="zahl">{{ r.pausen_text }}</td><td class="zahl">{{ r.netto_text }}</td>
+    <td>{% if r.pruefen %}<span class="minus">⚠ prüfen</span>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="7" class="leer">Noch niemand mit Zeiterfassung.{% if chef %} <a href="{% url 'touren:fahrer_neu' %}">Einrichten</a>{% endif %}</td></tr>{% endfor %}</tbody>
+</table></div></div>
+
+<div class="karte"><h2 style="margin-top:0">🚚 Touren</h2><div class="tabelle-rahmen"><table>
+  <thead><tr><th>Tour</th><th>Fahrer</th><th>Fahrzeug</th><th>Stand</th><th class="zahl">Stopps</th><th>Unterwegs</th><th class="zahl">km Tacho</th><th class="zahl">km GPS</th><th></th></tr></thead>
+  <tbody>{% for r in fahrten %}<tr><td><a href="{% url 'touren:fahrt' r.f.pk %}">{{ r.f.titel }}</a></td><td>{{ r.fahrer }}</td>
+    <td>{{ r.f.fahrzeug|default:"–" }}</td><td>{{ r.f.get_status_display }}</td><td class="zahl">{{ r.erledigt }} / {{ r.gesamt }}</td>
+    <td>{% if r.beginn %}{{ r.beginn|time:"H:i" }}–{{ r.ende|time:"H:i"|default:"…" }}{% else %}–{% endif %}</td>
+    <td class="zahl">{{ r.f.km_gefahren|default:"–" }}</td><td class="zahl">{{ r.f.km_gps|default:"–" }}</td>
+    <td>{% if chef and r.f.km_start is not None %}<a class="btn klein" href="{% url 'mitarbeiter:strecke' r.f.pk %}">🗺 Strecke</a>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="9" class="leer">Keine Touren an diesem Tag.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% endif %}
+
+{% if stb %}
+<div class="karte"><p>Stundenzettel, Fahrtenbücher und das Monatspaket (PDF + CSV) finden Sie unter
+  <a href="{% url 'mitarbeiter:monat' %}?monat={{ monat }}">📅 Monat &amp; Steuerberater</a>.</p></div>
+{% endif %}
+{% endblock %}

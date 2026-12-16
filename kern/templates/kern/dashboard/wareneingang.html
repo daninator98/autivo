@@ -1,0 +1,6 @@
+<div class="dash-zahlen">
+  <div class="kennzahl"><div class="titel">Wareneingang offen</div><div class="wert">{{ d.annahmen }}</div>
+    <div class="gedimmt">{% if d.link_annahme %}<a href="{{ d.link_annahme }}">Lieferscheine annehmen</a>{% else %}angefangene Annahmen{% endif %}</div></div>
+  <div class="kennzahl"><div class="titel">Erwartete Lieferungen</div><div class="wert">{{ d.unterwegs }}</div><div class="gedimmt">Bestellungen unterwegs</div></div>
+  <div class="kennzahl {% if d.entwuerfe %}warnung{% endif %}"><div class="titel">Bestellentwürfe</div><div class="wert">{{ d.entwuerfe }}</div><div class="gedimmt">noch nicht abgeschickt</div></div>
+</div>

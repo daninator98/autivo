@@ -1,0 +1,16 @@
+{# Stopp aus dem Kundenstamm oder Sonderfahrt hinzufügen – Planung und Fahrer-App #}
+<details class="karte"{% if not stopps %} open{% endif %}><summary><strong>＋ Stopp hinzufügen</strong></summary>
+  <form method="post" class="stopp-kunde" style="margin-top:10px">{% csrf_token %}<input type="hidden" name="aktion" value="kunde">
+    <label for="kunde-suche">Kunde aus dem Kundenstamm</label>
+    <input type="search" id="kunde-suche" placeholder="Name, Ort oder Kundennummer" autocomplete="off" data-url="{% url 'touren:kunde_suche' %}" class="fahrer-eingabe">
+    <input type="hidden" name="kunde" id="kunde-id">
+    <div class="kunde-treffer" id="kunde-treffer"></div>
+  </form>
+  <form method="post" style="margin-top:14px">{% csrf_token %}<input type="hidden" name="aktion" value="sonder">
+    <label>Sonderfahrt (Zweck)</label>
+    <div class="zweck-auswahl">{% for z in zwecke %}<label class="chip"><input type="radio" name="zweck" value="{{ z }}" required> {{ z }}</label>{% endfor %}</div>
+    <input type="text" name="zweck_frei" placeholder="oder eigener Zweck" style="margin-top:6px">
+    <input type="text" name="adresse" placeholder="Adresse (Straße, PLZ Ort)" required style="margin-top:6px">
+    <button class="btn" style="margin-top:8px">Sonderfahrt hinzufügen</button>
+  </form>
+</details>

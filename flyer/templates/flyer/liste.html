@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block titel %}Angebotsflyer{% endblock %}
+{% block inhalt %}
+<div class="kopf"><div><h1>📣 Angebotsflyer</h1><div class="unter">Aktionsartikel mit Bild, Art.-Nr. und Preis – als A4 drucken oder als PDF verschicken.</div></div>
+  <form method="post">{% csrf_token %}<button class="btn primaer">+ Neuer Flyer</button></form></div>
+<div class="tabelle-rahmen"><table>
+  <thead><tr><th>Flyer</th><th>Artikel</th><th>Gültig bis</th><th>Erstellt</th><th></th></tr></thead>
+  <tbody>
+  {% for f in liste %}
+    <tr><td><a href="{% url 'flyer:bearbeiten' f.pk %}"><strong>{{ f.titel }}</strong></a></td><td>{{ f.posten.all|length }}</td>
+      <td>{{ f.gueltig_bis|date:"d.m.Y"|default:"–" }}</td><td class="gedimmt">{{ f.erstellt|date:"d.m.Y" }} {{ f.benutzer }}</td>
+      <td class="zahl"><a class="btn klein" href="{% url 'flyer:druck' f.pk %}" target="_blank">Ansehen / Drucken</a></td></tr>
+  {% empty %}<tr><td colspan="5" class="leer">Noch kein Flyer. „+ Neuer Flyer“ klicken.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

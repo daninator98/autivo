@@ -1,0 +1,80 @@
+{% extends "base.html" %}{% load autivo %}
+{% block titel %}{{ r }}{% endblock %}
+{% block inhalt %}
+<div class="kopf">
+  <div>
+    <h1>{% if r.gutschrift %}Gutschrift{% else %}Rechnung{% endif %} {{ r.rechnungsnummer|default:"(ohne Nummer)" }}
+      <span class="marke-status {% if r.status == 'offen' %}entwurf{% else %}abgeschlossen{% endif %}">{{ r.get_status_display }}</span></h1>
+    <div class="unter">{{ r.format }} · erfasst {{ r.erfasst_am|date:"d.m.Y H:i" }} von {{ r.erfasst_von }}{% if r.geprueft_von %} · geprüft von {{ r.geprueft_von }}{% endif %}</div>
+  </div>
+  <div class="aktionen">
+    <a class="btn" href="{% url 'einkauf:rechnung_datei' r.pk %}" target="_blank">Original öffnen</a>
+    {% if not nur_steuerberater %}<form method="post">{% csrf_token %}
+      {% if r.status == 'offen' %}<button name="aktion" value="geprueft" class="btn erfolg">Geprüft – zur Zahlung frei</button>
+      {% elif r.status == 'geprueft' %}<button name="aktion" value="bezahlt" class="btn primaer">Als bezahlt markieren</button>
+        <button name="aktion" value="offen" class="btn">Zurück auf „zu prüfen“</button>{% endif %}
+    </form>{% endif %}
+  </div>
+</div>
+
+{% if r.hinweise or abgleich_hinweise %}
+<ul class="meldungen">
+  {% for h in r.hinweise %}<li class="warning">{{ h }}</li>{% endfor %}
+  {% for h in abgleich_hinweise %}<li class="warning">{{ h }}</li>{% endfor %}
+</ul>
+{% endif %}
+
+<div class="raster-2">
+  <div class="karte">
+    <h2>Positionen und Abgleich mit der Bestellung {% if abweichungen %}<span class="marke-status offen">{{ abweichungen }} Abweichungen</span>{% elif r.bestellung %}<span class="marke-status abgeschlossen">passt</span>{% endif %}</h2>
+    <div class="tabelle-rahmen"><table>
+      <thead><tr><th>Art.-Nr.</th><th>Bezeichnung</th><th class="zahl">Menge</th><th class="zahl">Einzelpreis</th><th class="zahl">Gesamt netto</th><th>Abgleich</th></tr></thead>
+      <tbody>
+      {% for z in zeilen %}
+        <tr>
+          <td>{{ z.rechnung.artnr }}</td><td>{{ z.rechnung.bezeichnung }}</td>
+          <td class="zahl">{{ z.rechnung.menge|zahl }}</td><td class="zahl">{{ z.rechnung.einzelpreis_netto|euro }}</td>
+          <td class="zahl">{{ z.rechnung.gesamt_netto|euro }}</td>
+          <td>{% if z.status == 'ok' %}<span class="plus">✓ wie bestellt/geliefert</span>
+              {% elif z.status == 'offen' %}<span class="gedimmt">{{ z.text }}</span>
+              {% else %}<span class="minus">{{ z.text }}</span>{% endif %}</td>
+        </tr>
+      {% empty %}<tr><td colspan="6" class="leer">Keine Positionen erkannt.</td></tr>{% endfor %}
+      </tbody>
+      <tfoot>
+        <tr><td colspan="4">Netto</td><td class="zahl">{{ r.netto|euro }}</td><td></td></tr>
+        <tr><td colspan="4">Steuer</td><td class="zahl">{{ r.steuer|euro }}</td><td></td></tr>
+        <tr><td colspan="4">Brutto</td><td class="zahl">{{ r.brutto|euro }}</td><td></td></tr>
+      </tfoot>
+    </table></div>
+  </div>
+  <div>
+    <div class="karte">
+      <h2>Rechnungsdaten</h2>
+      <dl class="daten">
+        <dt>Lieferant lt. Rechnung</dt><dd>{{ r.lieferant_name|default:"–" }}</dd>
+        <dt>USt-IdNr.</dt><dd>{{ r.lieferant_ust_id|default:"–" }}</dd>
+        <dt>Rechnungsdatum</dt><dd>{{ r.datum|date:"d.m.Y"|default:"–" }}</dd>
+        <dt>Fällig</dt><dd>{{ r.faellig_am|date:"d.m.Y"|default:"–" }}</dd>
+        <dt>Bestellnr. lt. Rechnung</dt><dd>{{ r.bestellnummer|default:"–" }}</dd>
+        <dt>IBAN</dt><dd>{{ r.iban|default:"–" }}</dd>
+      </dl>
+    </div>
+    {% if not nur_steuerberater %}<form method="post" class="karte">
+      {% csrf_token %}
+      <input type="hidden" name="aktion" value="zuordnen">
+      <h2>Zuordnung</h2>
+      <div class="feld"><label>Lieferant</label><select name="lieferant">
+        <option value="">– nicht zugeordnet –</option>
+        {% for l in lieferanten %}<option value="{{ l.pk }}" {% if l.pk == r.lieferant_id %}selected{% endif %}>{{ l.name }}</option>{% endfor %}
+      </select></div>
+      <div class="feld"><label>Bestellung</label><select name="bestellung">
+        <option value="">– keine –</option>
+        {% for b in bestellungen %}<option value="{{ b.pk }}" {% if b.pk == r.bestellung_id %}selected{% endif %}>{{ b.nummer }} · {{ b.lieferant }} · {{ b.bestellt_am|date:"d.m.Y" }} · {{ b.get_status_display }}</option>{% endfor %}
+      </select></div>
+      <button class="btn" type="submit">Zuordnung speichern</button>
+      {% if r.bestellung %}<p><a href="{% url 'einkauf:bestellung' r.bestellung_id %}">Bestellung {{ r.bestellung.nummer }} öffnen</a></p>{% endif %}
+    </form>{% endif %}
+  </div>
+</div>
+{% endblock %}
